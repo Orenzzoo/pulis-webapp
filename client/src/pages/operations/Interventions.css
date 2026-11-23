@@ -1,0 +1,523 @@
+/* Operations: police intervention report. Uses the base styles from admin/ (see OperationsLayout). */
+.ops {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.ops__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.ops__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ops__side {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+}
+
+.ops__side .msgbox pre {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+/* ---------- Report form ---------- */
+.opsform {
+  padding: 0;
+}
+
+.opsform section + section {
+  border-top: 1px solid var(--border);
+}
+
+.opsform__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 24px 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.opsform__title span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.78rem;
+}
+
+.opsform .form {
+  padding-bottom: 22px;
+}
+
+.opsform__reset {
+  align-self: flex-start;
+}
+
+.opsform__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.opsform textarea::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- Just-logged banner ---------- */
+.ops__done {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: #c9ebd5;
+  background: var(--ok-soft);
+}
+
+.ops__done > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--ok);
+}
+
+.ops__done > header div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.ops__done small {
+  color: var(--ink-2);
+}
+
+/* ---------- Out now / back today ---------- */
+.teamlist {
+  padding: 16px 0 6px;
+}
+
+.teamlist .card__title {
+  padding: 0 18px 8px;
+}
+
+.teamlist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teamlist li + li {
+  border-top: 1px solid var(--border);
+}
+
+.teamlist button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 18px;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--muted);
+}
+
+.teamlist button:hover {
+  background: var(--surface-2);
+}
+
+.teamlist__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.teamlist__main strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.teamlist__main small {
+  font-size: 0.77rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamlist__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.teamlist__dot.is-out {
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-soft);
+}
+
+.teamlist__empty {
+  margin: 0;
+  padding: 4px 18px 12px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* detail panel shown in a modal */
+.ops__detail {
+  width: min(520px, 100%);
+}
+
+.ops__detail .detail {
+  position: static;
+  max-height: none;
+  overflow-y: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- Status ---------- */
+.status--ongoing   { background: var(--ok-soft);      color: var(--ok); }
+.status--completed { background: var(--neutral-soft); color: var(--ink-2); }
+
+.status--ongoing::before {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+.detail__group {
+  display: block;
+  font-weight: 600;
+}
+
+.detail__foot {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.btn--ok {
+  border: 1px solid transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+/* ---------- Group-chat message ---------- */
+.msgbox {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.msgbox header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.msgbox h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.msgbox pre {
+  margin: 12px;
+  padding: 12px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+}
+
+.form__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.form__hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.form__wide > .form__error {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  font-style: normal;
+}
+
+/* sector buttons 1-6 plus a sub-sector letter */
+.sectorpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sectorpick > button:not(.addsector) {
+  width: 48px;
+  height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sectorpick > button:not(.addsector):hover {
+  border-color: var(--blue);
+}
+
+.sectorpick > button.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+}
+
+.sectorpick.is-invalid > button:not(.addsector) {
+  border-color: var(--danger);
+}
+
+.form .sectorpick__sub {
+  width: 72px;
+  height: 44px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* patroller chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 6px 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.chips:focus-within {
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+
+.chips.is-invalid {
+  border-color: var(--danger);
+}
+
+.form .chips input,
+.form .chips input:focus {
+  flex: 1;
+  min-width: 160px;
+  height: 32px;
+  padding: 0 4px;
+  border: none;
+  box-shadow: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+
+.chip button:hover {
+  background: var(--blue-soft);
+  filter: brightness(0.92);
+}
+
+/* ---------- Add sector ---------- */
+.addsector {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--blue);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+button.addsector:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.addsector.is-open {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px;
+  border-style: solid;
+  border-color: var(--blue);
+  background: var(--surface);
+}
+
+.addsector__row {
+  display: flex;
+  gap: 4px;
+}
+
+.addsector__row input,
+.form .addsector__row input {
+  flex: 1;
+  width: 0;
+  min-width: 48px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.addsector__row button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.addsector__row button:first-of-type {
+  background: var(--blue);
+  color: var(--white);
+}
+
+.addsector__error {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+/* in the log form it sits in line with the sector buttons */
+.sectorpick__add {
+  height: 44px;
+  padding: 0 12px;
+}
+
+.sectorpick__add.is-open {
+  width: 190px;
+  height: auto;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .ops__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* on narrow screens the lists come first, the preview after the form */
+  .ops__side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 760px) {
+  /* keeps the activity field in the left column on desktop; not needed in one column */
+  .opsform .form__spacer {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .ops {
+    padding: 20px 16px 32px;
+  }
+
+  .opsform__title {
+    padding: 18px 16px 0;
+  }
+
+  .opsform .form {
+    padding: 14px 16px 18px;
+  }
+
+  .opsform__foot {
+    padding: 12px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status--ongoing::before {
+    animation: none;
+  }
+}

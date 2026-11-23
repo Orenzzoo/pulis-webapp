@@ -1,0 +1,89 @@
+// 24h Gantt: one row per batch, hours across. Overnight batches (e.g. 10PM–6AM)
+// are drawn as two segments. A vertical line marks the current time.
+// The chart scrolls sideways; batch labels stay pinned on the left.
+import { useEffect, useRef } from 'react'
+import { fmtHour } from '../utils/time.js'
+
+function segments(start, end) {
+  return start < end ? [[start, end]] : [[start, 24], [0, end]]
+}
+
+const pct = (h) => `${(h / 24) * 100}%`
+
+export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect }) {
+  const ticks = expanded ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24] : [0, 6, 12, 18, 24]
+  const now = new Date()
+  const nowHour = now.getHours() + now.getMinutes() / 60
+  const scrollRef = useRef(null)
+
+  // Bring the current time into view when the chart opens or changes size.
+  useEffect(() => {
+    const el = scrollRef.current
+    const line = el?.querySelector('.gantt__now')
+    if (!el || !line) return
+    // centre it in the visible track, i.e. the part not covered by the pinned labels
+    const labels = el.querySelector('.gantt__label')?.offsetWidth ?? 0
+    el.scrollLeft = line.offsetLeft - labels - (el.clientWidth - labels) / 2
+  }, [expanded])
+
+  return (
+    <div className="gantt-scroll" ref={scrollRef}>
+    <div className={`gantt ${expanded ? 'is-expanded' : ''}`}>
+      <div className="gantt__row gantt__row--axis" aria-hidden="true">
+        <span />
+        <div className="gantt__track">
+          {ticks.map((h) => (
+            <span key={h} className="gantt__tick" style={{ left: pct(h) }}>
+              {fmtHour(h)}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {shifts.map((shift) => {
+        const crew = personnel.filter((p) => p.shiftId === shift.id)
+        const onDuty = crew.filter((p) => p.status === 'on-duty').length
+        const segs = segments(shift.start, shift.end)
+        // label the longest piece of an overnight shift
+        const main = segs.reduce((best, seg, i) => (seg[1] - seg[0] > segs[best][1] - segs[best][0] ? i : best), 0)
+        const label = `${shift.name} · ${fmtHour(shift.start)}–${fmtHour(shift.end)} · ${crew.length} personnel`
+
+        return (
+          <div key={shift.id} className="gantt__row" style={{ '--shift': shift.color }}>
+            <button className="gantt__label" onClick={() => onSelect(shift.id)} title={label}>
+              <i />
+              <span>
+                <strong>{shift.name}</strong>
+                <small>{fmtHour(shift.start)}–{fmtHour(shift.end)}</small>
+              </span>
+            </button>
+            <div className="gantt__track">
+              {ticks.map((h) => (
+                <span key={h} className="gantt__grid" style={{ left: pct(h) }} />
+              ))}
+              {segs.map(([s, e], i) => (
+                <button
+                  key={i}
+                  className="gantt__bar"
+                  style={{ left: pct(s), width: pct(e - s) }}
+                  onClick={() => onSelect(shift.id)}
+                  title={label}
+                >
+                  {i === main && (
+                    <span>
+                      <strong>{crew.length}</strong>
+                      {expanded ? ` personnel · ${onDuty} on duty` : ''}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+
+      <span className="gantt__now" style={{ '--now': nowHour / 24 }} title={`Now · ${now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`} />
+    </div>
+    </div>
+  )
+}
