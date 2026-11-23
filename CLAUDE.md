@@ -52,9 +52,14 @@ client/src/
   Put helpers in `utils/`.
 
 ## Design
-- Colors come from the tokens in `client/src/index.css`: navy `#00007f`, PNP blue `#10479a`,
-  gold `#ffd95a`, white. Use `var(--…)`; don't hardcode new colors without adding a token.
-- Font: Exo 2 (Google Fonts, loaded in `index.html`).
+- Modern, card-based UI: light gray page (`--bg`), white cards with 1px `--border` and a
+  small shadow, 12–16px radius. No solid-color blocks or all-caps pill buttons.
+- Colors come from the tokens in `client/src/index.css`: navy `--navy` (top bar), PNP blue
+  `--blue` (primary buttons, links), gold `--gold` (small accents only). Use `var(--…)`;
+  don't hardcode new colors without adding a token.
+- Status colors are tinted pills: `--ok/-soft`, `--warn/-soft`, `--danger/-soft`,
+  `--info/-soft`. Reuse `.tag--*`, `.status--*` and `.btn--*` classes from `Admin.css`.
+- Font: Inter (Google Fonts, loaded in `index.html`). Sentence case for headings and buttons.
 - Assets: `client/src/assets/pulis-logo.jpg`, `client/src/assets/station-bg.jpg`.
 - Layout must work down to phone width.
 

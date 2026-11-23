@@ -48,7 +48,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
         aria-modal="true"
         aria-labelledby="new-request-title"
       >
-        <header className="modal__head" style={{ '--shift': 'var(--navy)' }}>
+        <header className="modal__head" style={{ '--shift': 'var(--blue)' }}>
           <div>
             <h2 id="new-request-title">Log a document request</h2>
             <p>For requests that came in by paper, phone or walk-in</p>

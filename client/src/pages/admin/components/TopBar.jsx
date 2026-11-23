@@ -1,44 +1,52 @@
-import { ClipboardList, House, Mail, Search, UserCircle } from 'lucide-react'
+import { FileText, House, Inbox, Mail, Megaphone, Search } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import logo from '../../../assets/pulis-logo.jpg'
 
-// Pages not built yet stay as plain buttons.
+// `to` set = built page; otherwise the item is shown but not yet clickable.
 const NAV = [
-  { key: 'documents', label: 'Documents', Icon: ClipboardList },
-  { key: 'messages', label: 'Communication', Icon: Mail },
+  { label: 'Home', Icon: House, to: '/admin', end: true },
+  { label: 'Requests', Icon: Inbox, to: '/admin/requests' },
+  { label: 'Documents', Icon: FileText },
+  { label: 'Messages', Icon: Mail },
+  { label: 'Directives', Icon: Megaphone },
 ]
 
 export default function TopBar() {
   return (
     <header className="topbar">
-      <div className="topbar__left">
-        <button className="topbar__icon" aria-label="Search" title="Search">
-          <Search size={18} strokeWidth={2.6} />
-        </button>
-        <span className="topbar__divider" />
-        <NavLink
-          to="/admin"
-          end
-          className={({ isActive }) => `topbar__icon ${isActive ? 'is-active' : ''}`}
-          aria-label="Home"
-          title="Home"
-        >
-          <House size={17} strokeWidth={2.4} />
-        </NavLink>
-        {NAV.map(({ key, label, Icon }) => (
-          <button key={key} className="topbar__icon" aria-label={label} title={label}>
-            <Icon size={17} strokeWidth={2.4} />
-          </button>
-        ))}
-        <button className="topbar__pill">DIRECTIVES</button>
-      </div>
+      <label className="topbar__search">
+        <Search size={16} />
+        <input placeholder="Search documents, requests, personnel" aria-label="Search" />
+      </label>
 
-      <div className="topbar__right">
-        <span className="topbar__dept">ADMIN DEPARTMENT</span>
-        <div className="topbar__profile">
-          <img src={logo} alt="PULIS" />
-          <UserCircle size={26} strokeWidth={2} />
-        </div>
+      <nav className="topbar__nav" aria-label="Main">
+        {NAV.map(({ label, Icon, to, end }) =>
+          to ? (
+            <NavLink
+              key={label}
+              to={to}
+              end={end}
+              className={({ isActive }) => `topbar__link ${isActive ? 'is-active' : ''}`}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </NavLink>
+          ) : (
+            <button key={label} className="topbar__link" disabled title={`${label} – coming soon`}>
+              <Icon size={17} />
+              <span>{label}</span>
+            </button>
+          ),
+        )}
+      </nav>
+
+      <div className="topbar__user">
+        <span className="topbar__dept">
+          <small>Signed in to</small>
+          Admin Department
+        </span>
+        <img className="topbar__logo" src={logo} alt="PULIS" />
+        <span className="topbar__avatar" aria-label="Admin Staff">AS</span>
       </div>
     </header>
   )

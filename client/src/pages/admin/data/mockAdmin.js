@@ -1,10 +1,10 @@
 // Placeholder data until the backend is ready.
 
 export const SHIFTS = [
-  { id: 'alpha', name: 'Batch Alpha', start: 6, end: 14, color: '#10479a' },
-  { id: 'bravo', name: 'Batch Bravo', start: 14, end: 22, color: '#f2b705' },
-  { id: 'charlie', name: 'Batch Charlie', start: 22, end: 6, color: '#00007f' },
-  { id: 'desk', name: 'Desk Duty', start: 8, end: 17, color: '#2f9e8f' },
+  { id: 'alpha', name: 'Batch Alpha', start: 6, end: 14, color: '#1d4ed8' },
+  { id: 'bravo', name: 'Batch Bravo', start: 14, end: 22, color: '#d97706' },
+  { id: 'charlie', name: 'Batch Charlie', start: 22, end: 6, color: '#4338ca' },
+  { id: 'desk', name: 'Desk Duty', start: 8, end: 17, color: '#0f766e' },
 ]
 
 const RANKS = ['PCpl', 'PSSg', 'PMSg', 'Pat', 'PSMS', 'PEMS', 'PLt', 'PCpt']

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { Inbox, Plus, Search } from 'lucide-react'
 import NewRequestModal from './components/NewRequestModal.jsx'
 import RequestDetail from './components/RequestDetail.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
@@ -14,10 +14,10 @@ export default function RequestsPage() {
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
-  const [creating, setCreating] = useState(false)
 
   const selectedId = params.get('id')
   const selected = requests.find((r) => r.id === selectedId)
+  const creating = params.get('new') === '1'
 
   const count = (id) => (id === 'all' ? requests.length : requests.filter((r) => r.status === id).length)
 
@@ -35,66 +35,84 @@ export default function RequestsPage() {
 
   function create(fields) {
     const request = store.createRequest(fields)
-    setCreating(false)
     setTab('all')
     select(request.id)
   }
 
   return (
     <main className={`requests ${selected ? 'has-detail' : ''}`}>
-      <section className="requests__main">
-        <header className="requests__head">
-          <h1>Document Requests</h1>
-          <div className="requests__tools">
-            <label className="search">
-              <Search size={16} />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search ID, document, department, name"
-                aria-label="Search requests"
-              />
-            </label>
-            <button className="btn btn--primary btn--icon" onClick={() => setCreating(true)}>
-              <Plus size={16} /> New request
-            </button>
-          </div>
-        </header>
+      <header className="page-head requests__head">
+        <div>
+          <h1>Document requests</h1>
+          <p>Track what other departments asked for and release documents when they're ready.</p>
+        </div>
+        <button className="btn btn--primary" onClick={() => setParams({ new: '1' })}>
+          <Plus size={16} /> New request
+        </button>
+      </header>
 
-        <nav className="tabs" aria-label="Filter by status">
-          {REQUEST_TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'is-active' : ''} onClick={() => setTab(t.id)}>
-              {t.label} <span>{count(t.id)}</span>
-            </button>
-          ))}
-        </nav>
+      <section className="card requests__main">
+        <div className="toolbar">
+          <nav className="segmented" aria-label="Filter by status">
+            {REQUEST_TABS.map((t) => (
+              <button key={t.id} className={tab === t.id ? 'is-active' : ''} onClick={() => setTab(t.id)}>
+                {t.label}
+                <span>{count(t.id)}</span>
+              </button>
+            ))}
+          </nav>
+          <label className="search">
+            <Search size={16} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by ID, document, department or name"
+              aria-label="Search requests"
+            />
+          </label>
+        </div>
 
         {shown.length === 0 ? (
-          <p className="requests__empty">No requests match.</p>
+          <div className="empty">
+            <Inbox size={28} />
+            <p>No requests match.</p>
+          </div>
         ) : (
-          <ul className="reqlist">
+          <div className="reqtable" role="table" aria-label="Requests">
+            <div className="reqtable__head" role="row">
+              <span role="columnheader">Request</span>
+              <span role="columnheader">Department</span>
+              <span role="columnheader">Due</span>
+              <span role="columnheader">Status</span>
+            </div>
             {shown.map((r) => (
-              <li key={r.id}>
-                <button
-                  className={`reqlist__item ${r.id === selectedId ? 'is-selected' : ''}`}
-                  onClick={() => select(r.id)}
-                >
-                  <span className="reqlist__id">{r.id}</span>
-                  <span className="reqlist__main">
-                    <strong>{r.title}</strong>
-                    <small>{r.department} · {r.requester}</small>
-                  </span>
-                  <span className={`reqlist__due ${isOverdue(r) ? 'is-overdue' : ''}`}>
-                    {isOverdue(r) ? 'Overdue · ' : ''}{fmtDue(r.due)}
-                  </span>
-                  <span className="reqlist__tags">
-                    {r.urgent && isOpen(r) && <span className="tag tag--incident">Urgent</span>}
-                    <span className={`status status--${r.status}`}>{REQUEST_STATUS[r.status]}</span>
-                  </span>
-                </button>
-              </li>
+              <button
+                key={r.id}
+                role="row"
+                className={`reqtable__row ${r.id === selectedId ? 'is-selected' : ''}`}
+                onClick={() => select(r.id)}
+              >
+                <span className="reqtable__main" role="cell">
+                  <strong>{r.title}</strong>
+                  <small>
+                    {r.id}
+                    {r.urgent && isOpen(r) && <span className="tag tag--warn">Urgent</span>}
+                  </small>
+                </span>
+                <span className="reqtable__dept" role="cell">
+                  {r.department}
+                  <small>{r.requester}</small>
+                </span>
+                <span className={`reqtable__due ${isOverdue(r) ? 'is-overdue' : ''}`} role="cell">
+                  {fmtDue(r.due)}
+                  {isOverdue(r) && <small>Overdue</small>}
+                </span>
+                <span role="cell">
+                  <span className={`status status--${r.status}`}>{REQUEST_STATUS[r.status]}</span>
+                </span>
+              </button>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
@@ -108,7 +126,9 @@ export default function RequestsPage() {
         />
       )}
 
-      {creating && <NewRequestModal departments={store.departments} onCreate={create} onClose={() => setCreating(false)} />}
+      {creating && (
+        <NewRequestModal departments={store.departments} onCreate={create} onClose={() => setParams({})} />
+      )}
     </main>
   )
 }

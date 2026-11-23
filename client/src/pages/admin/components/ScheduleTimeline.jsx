@@ -1,63 +1,74 @@
-// Vertical 24h timeline. Each shift is a column; overnight shifts
-// (e.g. 10PM–6AM) are drawn as two segments.
+// 24h Gantt: one row per batch, hours across. Overnight batches (e.g. 10PM–6AM)
+// are drawn as two segments. A vertical line marks the current time.
 import { fmtHour } from '../utils/time.js'
 
 function segments(start, end) {
   return start < end ? [[start, end]] : [[start, 24], [0, end]]
 }
 
+const pct = (h) => `${(h / 24) * 100}%`
+
 export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect }) {
-  const step = expanded ? 2 : 3
-  const ticks = Array.from({ length: 24 / step + 1 }, (_, i) => i * step)
+  const ticks = expanded ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24] : [0, 6, 12, 18, 24]
+  const now = new Date()
+  const nowHour = now.getHours() + now.getMinutes() / 60
 
   return (
-    <div className={`timeline ${expanded ? 'is-expanded' : ''}`}>
-      <div className="timeline__axis">
-        {ticks.map((h) => (
-          <span key={h} style={{ top: `${(h / 24) * 100}%` }}>
-            {fmtHour(h)}
-          </span>
-        ))}
+    <div className={`gantt ${expanded ? 'is-expanded' : ''}`}>
+      <div className="gantt__row gantt__row--axis" aria-hidden="true">
+        <span />
+        <div className="gantt__track">
+          {ticks.map((h) => (
+            <span key={h} className="gantt__tick" style={{ left: pct(h) }}>
+              {fmtHour(h)}
+            </span>
+          ))}
+        </div>
       </div>
 
-      <div className="timeline__cols">
-        {ticks.map((h) => (
-          <div key={h} className="timeline__grid" style={{ top: `${(h / 24) * 100}%` }} />
-        ))}
+      {shifts.map((shift) => {
+        const crew = personnel.filter((p) => p.shiftId === shift.id)
+        const onDuty = crew.filter((p) => p.status === 'on-duty').length
+        const segs = segments(shift.start, shift.end)
+        // label the longest piece of an overnight shift
+        const main = segs.reduce((best, seg, i) => (seg[1] - seg[0] > segs[best][1] - segs[best][0] ? i : best), 0)
+        const label = `${shift.name} · ${fmtHour(shift.start)}–${fmtHour(shift.end)} · ${crew.length} personnel`
 
-        {shifts.map((shift) => {
-          const crew = personnel.filter((p) => p.shiftId === shift.id)
-          const segs = segments(shift.start, shift.end)
-          // label the longest piece of an overnight shift
-          const main = segs.reduce((best, seg, i) => (seg[1] - seg[0] > segs[best][1] - segs[best][0] ? i : best), 0)
-          return (
-            <div key={shift.id} className="timeline__col">
+        return (
+          <div key={shift.id} className="gantt__row" style={{ '--shift': shift.color }}>
+            <button className="gantt__label" onClick={() => onSelect(shift.id)} title={label}>
+              <i />
+              <span>
+                <strong>{shift.name}</strong>
+                <small>{fmtHour(shift.start)}–{fmtHour(shift.end)}</small>
+              </span>
+            </button>
+            <div className="gantt__track">
+              {ticks.map((h) => (
+                <span key={h} className="gantt__grid" style={{ left: pct(h) }} />
+              ))}
               {segs.map(([s, e], i) => (
                 <button
                   key={i}
-                  className="timeline__block"
-                  style={{
-                    top: `${(s / 24) * 100}%`,
-                    height: `${((e - s) / 24) * 100}%`,
-                    '--shift': shift.color,
-                  }}
+                  className="gantt__bar"
+                  style={{ left: pct(s), width: pct(e - s) }}
                   onClick={() => onSelect(shift.id)}
-                  title={`${shift.name} · ${fmtHour(shift.start)}–${fmtHour(shift.end)} · ${crew.length} personnel`}
+                  title={label}
                 >
-                  {expanded && i === main && (
-                    <>
-                      <strong>{shift.name}</strong>
-                      <small>{fmtHour(shift.start)}–{fmtHour(shift.end)}</small>
-                      <small>{crew.length} personnel</small>
-                    </>
+                  {i === main && (
+                    <span>
+                      <strong>{crew.length}</strong>
+                      {expanded ? ` personnel · ${onDuty} on duty` : ''}
+                    </span>
                   )}
-                  {!expanded && i === main && <strong>{crew.length}</strong>}
                 </button>
               ))}
             </div>
-          )
-        })}
-      </div>
+          </div>
+        )
+      })}
+
+      <span className="gantt__now" style={{ '--now': nowHour / 24 }} title={`Now · ${now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`} />
     </div>
   )
 }

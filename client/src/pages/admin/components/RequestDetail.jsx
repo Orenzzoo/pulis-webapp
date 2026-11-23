@@ -132,8 +132,8 @@ export default function RequestDetail({ request, documents, store, onClose }) {
           <small>{request.id}</small>
           <h2>{request.title}</h2>
           <span className={`status status--${request.status}`}>{REQUEST_STATUS[request.status]}</span>
-          {request.urgent && isOpen(request) && <span className="tag tag--incident">Urgent</span>}
-          {overdue && <span className="tag tag--urgent">Overdue</span>}
+          {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
+          {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
         <button className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />

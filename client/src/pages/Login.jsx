@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import logo from '../assets/pulis-logo.jpg'
 import './Login.css'
 
@@ -7,6 +8,7 @@ export default function Login() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   // No backend yet — any login goes to the admin side.
   function handleSubmit(e) {
@@ -18,32 +20,59 @@ export default function Login() {
     <main className="login">
       <div className="login__overlay" />
 
-      <form className="login__card" onSubmit={handleSubmit}>
+      <section className="login__panel">
         <img className="login__logo" src={logo} alt="PULIS – Police Unified Local Information System" />
 
-        <div className="login__fields">
-          <input
-            className="login__input"
-            placeholder="Username"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <input
-            className="login__input"
-            type="password"
-            placeholder="Password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button className="login__btn" type="submit">
-            LOGIN
-          </button>
-        </div>
-      </form>
+        <form className="login__card" onSubmit={handleSubmit}>
+          <div className="login__intro">
+            <h1>Sign in</h1>
+            <p>Use the account issued by your system administrator.</p>
+          </div>
 
-      <p className="login__footer">PNP San Jose del Monte City Police Station</p>
+          <label className="login__field">
+            <span>Username</span>
+            <div className="login__input">
+              <User size={17} />
+              <input
+                autoComplete="username"
+                placeholder="e.g. jdelacruz"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+          </label>
+
+          <label className="login__field">
+            <span>Password</span>
+            <div className="login__input">
+              <Lock size={17} />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="login__reveal"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
+
+          <button className="login__btn" type="submit">
+            Sign in
+          </button>
+
+          <p className="login__help">Forgot your password? Ask the Admin department to reset it.</p>
+        </form>
+      </section>
+
+      <p className="login__footer">PNP San Jose del Monte City Police Station · Authorized personnel only</p>
     </main>
   )
 }
