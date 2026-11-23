@@ -1,0 +1,226 @@
+import { useState } from 'react'
+import { Download, FileText, X } from 'lucide-react'
+import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
+
+// Release form: attach an existing document, upload a new one, or mark released physically.
+function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCancel }) {
+  const [mode, setMode] = useState('existing')
+  const [docId, setDocId] = useState('')
+  const [file, setFile] = useState(null)
+  const [type, setType] = useState('personnel_record')
+  const [refNo, setRefNo] = useState('')
+  const [physical, setPhysical] = useState(false)
+  const [error, setError] = useState('')
+
+  function submit() {
+    if (mode === 'existing') {
+      if (!docId) return setError('Choose the document to release.')
+      return onRelease(docId)
+    }
+    if (mode === 'upload') {
+      if (!file) return setError('Choose a file to upload.')
+      return onUpload({ type, title: request.title, refNo: refNo.trim(), department: request.department }, file)
+    }
+    if (!physical) return setError('Tick the box to confirm the paper copy was handed over.')
+    return onRelease(null)
+  }
+
+  const pick = (m) => () => {
+    setMode(m)
+    setError('')
+  }
+
+  return (
+    <div className="release">
+      <div className="release__modes" role="tablist">
+        <button role="tab" aria-selected={mode === 'existing'} onClick={pick('existing')}>From PULIS</button>
+        <button role="tab" aria-selected={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
+        <button role="tab" aria-selected={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
+      </div>
+
+      {mode === 'existing' && (
+        <label>
+          Document
+          <select value={docId} onChange={(e) => setDocId(e.target.value)}>
+            <option value="">Select a document…</option>
+            {documents.map((d) => (
+              <option key={d.id} value={d.id}>{d.refNo || d.id} — {d.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {mode === 'upload' && (
+        <>
+          <label>
+            File (PDF, image or Word)
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" onChange={(e) => setFile(e.target.files[0] ?? null)} />
+          </label>
+          <div className="form__row">
+            <label>
+              Type
+              <select value={type} onChange={(e) => setType(e.target.value)}>
+                {docTypes.map((t) => (
+                  <option key={t.id} value={t.id}>{t.label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Reference no.
+              <input value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="Optional" />
+            </label>
+          </div>
+        </>
+      )}
+
+      {mode === 'physical' && (
+        <label className="form__check">
+          <input type="checkbox" checked={physical} onChange={(e) => setPhysical(e.target.checked)} />
+          The paper copy was handed to {request.requester}
+        </label>
+      )}
+
+      {error && <p className="form__error">{error}</p>}
+      <div className="detail__actions">
+        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn--primary" onClick={submit}>Release</button>
+      </div>
+    </div>
+  )
+}
+
+function DeclineForm({ onDecline, onCancel }) {
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+
+  function submit() {
+    if (!reason.trim()) return setError('Give a reason so the requester knows why.')
+    onDecline(reason.trim())
+  }
+
+  return (
+    <div className="release">
+      <label>
+        Reason for declining
+        <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+      </label>
+      {error && <p className="form__error">{error}</p>}
+      <div className="detail__actions">
+        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn--danger" onClick={submit}>Decline request</button>
+      </div>
+    </div>
+  )
+}
+
+export default function RequestDetail({ request, documents, store, onClose }) {
+  const [mode, setMode] = useState(null) // null | 'release' | 'decline'
+  const released = documents.find((d) => d.id === request.documentId)
+  const overdue = isOverdue(request)
+
+  function upload(fields, file) {
+    const doc = store.addDocument(fields, file)
+    store.releaseRequest(request.id, doc.id)
+    setMode(null)
+  }
+
+  return (
+    <aside className="detail" aria-label={`Request ${request.id}`}>
+      <header className="detail__head">
+        <div>
+          <small>{request.id}</small>
+          <h2>{request.title}</h2>
+          <span className={`status status--${request.status}`}>{REQUEST_STATUS[request.status]}</span>
+          {request.urgent && isOpen(request) && <span className="tag tag--incident">Urgent</span>}
+          {overdue && <span className="tag tag--urgent">Overdue</span>}
+        </div>
+        <button className="modal__close" onClick={onClose} aria-label="Close details">
+          <X size={20} />
+        </button>
+      </header>
+
+      <dl className="detail__facts">
+        <dt>Department</dt>
+        <dd>{request.department}</dd>
+        <dt>Requested by</dt>
+        <dd>{request.requester}</dd>
+        <dt>Due</dt>
+        <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
+        <dt>Logged</dt>
+        <dd>{fmtWhen(request.createdAt)}</dd>
+      </dl>
+
+      {request.status === 'released' && (
+        <div className="detail__result">
+          {released ? (
+            <>
+              <FileText size={18} />
+              <span>
+                <strong>{released.title}</strong>
+                <small>{released.refNo || released.id}</small>
+              </span>
+              {released.file && (
+                <a className="btn btn--ghost" href={released.file.url} download={released.file.name}>
+                  <Download size={14} /> Open
+                </a>
+              )}
+            </>
+          ) : (
+            <span>Released as a paper copy.</span>
+          )}
+        </div>
+      )}
+
+      {request.status === 'declined' && (
+        <div className="detail__result detail__result--declined">
+          <span><strong>Reason:</strong> {request.declineReason}</span>
+        </div>
+      )}
+
+      {isOpen(request) && mode === null && (
+        <div className="detail__actions">
+          {request.status === 'pending' && (
+            <button className="btn btn--ghost" onClick={() => store.startRequest(request.id)}>Start preparing</button>
+          )}
+          <button className="btn btn--primary" onClick={() => setMode('release')}>Release</button>
+          <button className="btn btn--ghost btn--ghost-danger" onClick={() => setMode('decline')}>Decline</button>
+        </div>
+      )}
+
+      {mode === 'release' && (
+        <ReleaseForm
+          request={request}
+          documents={documents}
+          docTypes={store.docTypes}
+          onRelease={(docId) => {
+            store.releaseRequest(request.id, docId)
+            setMode(null)
+          }}
+          onUpload={upload}
+          onCancel={() => setMode(null)}
+        />
+      )}
+
+      {mode === 'decline' && (
+        <DeclineForm
+          onDecline={(reason) => {
+            store.declineRequest(request.id, reason)
+            setMode(null)
+          }}
+          onCancel={() => setMode(null)}
+        />
+      )}
+
+      <h3 className="panel__title detail__history-title">History</h3>
+      <ol className="detail__history">
+        {[...request.history].reverse().map((h, i) => (
+          <li key={i}>
+            <strong>{h.action}</strong>
+            <small>{h.by} · {fmtWhen(h.at)}</small>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}
