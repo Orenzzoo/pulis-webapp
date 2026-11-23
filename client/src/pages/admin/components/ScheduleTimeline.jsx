@@ -1,5 +1,7 @@
 // 24h Gantt: one row per batch, hours across. Overnight batches (e.g. 10PM–6AM)
 // are drawn as two segments. A vertical line marks the current time.
+// The chart scrolls sideways; batch labels stay pinned on the left.
+import { useEffect, useRef } from 'react'
 import { fmtHour } from '../utils/time.js'
 
 function segments(start, end) {
@@ -12,8 +14,20 @@ export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect
   const ticks = expanded ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24] : [0, 6, 12, 18, 24]
   const now = new Date()
   const nowHour = now.getHours() + now.getMinutes() / 60
+  const scrollRef = useRef(null)
+
+  // Bring the current time into view when the chart opens or changes size.
+  useEffect(() => {
+    const el = scrollRef.current
+    const line = el?.querySelector('.gantt__now')
+    if (!el || !line) return
+    // centre it in the visible track, i.e. the part not covered by the pinned labels
+    const labels = el.querySelector('.gantt__label')?.offsetWidth ?? 0
+    el.scrollLeft = line.offsetLeft - labels - (el.clientWidth - labels) / 2
+  }, [expanded])
 
   return (
+    <div className="gantt-scroll" ref={scrollRef}>
     <div className={`gantt ${expanded ? 'is-expanded' : ''}`}>
       <div className="gantt__row gantt__row--axis" aria-hidden="true">
         <span />
@@ -69,6 +83,7 @@ export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect
       })}
 
       <span className="gantt__now" style={{ '--now': nowHour / 24 }} title={`Now · ${now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`} />
+    </div>
     </div>
   )
 }

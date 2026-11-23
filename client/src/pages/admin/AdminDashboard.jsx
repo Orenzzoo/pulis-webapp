@@ -6,6 +6,7 @@ import ScheduleTimeline from './components/ScheduleTimeline.jsx'
 import ShiftModal from './components/ShiftModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo, fmtDue, isOverdue } from './utils/date.js'
+import { DOC_STATUS } from './utils/documents.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }
 
@@ -124,7 +125,10 @@ export default function AdminDashboard() {
               icon={FileUp}
               items={recentUploads}
               limit={4}
+              moreTo="/admin/documents"
+              onSelect={(d) => navigate(`/admin/documents?id=${d.id}`)}
               renderMeta={(d) => `${d.department} · ${fmtAgo(d.createdAt)}`}
+              renderTag={(d) => <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>}
             />
           </>
         )}

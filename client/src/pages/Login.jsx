@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
-import logo from '../assets/pulis-logo.jpg'
+import logo from '../assets/pulis-logo.png'
 import './Login.css'
 
 export default function Login() {

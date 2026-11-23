@@ -41,10 +41,10 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
 
       {mode === 'existing' && (
         <label>
-          Document
+          Document (approved or released only)
           <select value={docId} onChange={(e) => setDocId(e.target.value)}>
             <option value="">Select a document…</option>
-            {documents.map((d) => (
+            {documents.filter((d) => d.status === 'approved' || d.status === 'released').map((d) => (
               <option key={d.id} value={d.id}>{d.refNo || d.id} — {d.title}</option>
             ))}
           </select>
@@ -120,7 +120,7 @@ export default function RequestDetail({ request, documents, store, onClose }) {
   const overdue = isOverdue(request)
 
   function upload(fields, file) {
-    const doc = store.addDocument(fields, file)
+    const doc = store.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${request.id}` })
     store.releaseRequest(request.id, doc.id)
     setMode(null)
   }

@@ -1,7 +1,10 @@
 import { useMemo, useReducer } from 'react'
 import { AdminStoreContext } from './context.js'
 import { adminReducer } from './reducer.js'
+import { displayName } from '../utils/account.js'
+import { canDecline, NEXT_STEP } from '../utils/documents.js'
 import {
+  ACCOUNT,
   DEPARTMENTS,
   DOC_TYPES,
   DOCUMENTS,
@@ -10,9 +13,11 @@ import {
   REQUESTS,
   SHIFTS,
 } from '../data/mockAdmin.js'
+import { FORM_TEMPLATES } from '../data/formTemplates.js'
 
 const initialState = {
-  currentUser: 'Admin Staff',
+  account: ACCOUNT,
+  currentUser: displayName(ACCOUNT),
   departments: DEPARTMENTS,
   docTypes: DOC_TYPES,
   requests: REQUESTS,
@@ -20,6 +25,7 @@ const initialState = {
   personnel: PERSONNEL,
   shifts: SHIFTS,
   issues: PERSONNEL_ISSUES,
+  formTemplates: FORM_TEMPLATES,
 }
 
 // Next sequential ID, keeping the digit width of existing IDs (DOC-552 -> DOC-553).
@@ -55,21 +61,42 @@ export default function AdminStoreProvider({ children }) {
       declineRequest: (id, reason) => dispatch({ type: 'request/decline', id, reason }),
 
       // Mock upload: the file lives in memory as an object URL until reload.
-      addDocument(fields, file) {
+      // New uploads start in review; `status` lets the request release flow file one as released.
+      addDocument(fields, file, { status = 'in_review', note = 'Uploaded' } = {}) {
+        const now = new Date().toISOString()
         const document = {
+          department: state.account.department,
+          refNo: '',
+          notes: '',
+          declineReason: '',
           ...fields,
           id: nextId('DOC', state.documents),
+          status,
           uploadedBy: state.currentUser,
-          createdAt: new Date().toISOString(),
-          file: file ? { name: file.name, size: file.size, url: URL.createObjectURL(file) } : null,
+          createdAt: now,
+          updatedAt: now,
+          file: file ? { name: file.name, size: file.size, type: file.type, url: URL.createObjectURL(file) } : null,
+          history: [{ at: now, by: state.currentUser, action: note }],
         }
         dispatch({ type: 'document/add', document })
         return document
       },
+      advanceDocument(id) {
+        const doc = state.documents.find((d) => d.id === id)
+        const step = doc && NEXT_STEP[doc.status]
+        if (step) dispatch({ type: 'document/status', id, status: step.to, note: step.note })
+      },
+      declineDocument(id, reason) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc && canDecline(doc)) dispatch({ type: 'document/status', id, status: 'declined', reason, note: `Declined: ${reason}` })
+      },
 
       saveShift: (change) => dispatch({ type: 'shift/save', ...change }),
+
+      // Mock: there is no backend yet, so password changes are not stored anywhere.
+      updateAccount: (fields) => dispatch({ type: 'account/update', fields }),
     }),
-    [state.requests, state.documents, state.currentUser],
+    [state.requests, state.documents, state.currentUser, state.account.department],
   )
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])

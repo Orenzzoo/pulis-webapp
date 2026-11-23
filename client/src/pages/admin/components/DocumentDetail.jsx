@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import { fmtWhen } from '../utils/date.js'
+import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
+
+// In review -> Validating -> Approved/Declined -> Released
+function StatusTracker({ doc }) {
+  return (
+    <ol className="tracker" aria-label="Review progress">
+      {docSteps(doc).map(({ label, state }) => (
+        <li key={label} className={`tracker__step is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+          <span className="tracker__dot">
+            {state === 'done' && <Check size={12} strokeWidth={3} />}
+            {state === 'failed' && <X size={12} strokeWidth={3} />}
+          </span>
+          <span className="tracker__label">{label}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose }) {
+  const [declining, setDeclining] = useState(false)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const next = NEXT_STEP[doc.status]
+
+  function decline() {
+    if (!reason.trim()) return setError('Give a reason so the uploader knows what to fix.')
+    onDecline(reason.trim())
+    setDeclining(false)
+  }
+
+  return (
+    <aside className="detail" aria-label={`Document ${doc.id}`}>
+      <header className="detail__head">
+        <div>
+          <small>{doc.refNo ? `${doc.id} · ${doc.refNo}` : doc.id}</small>
+          <h2>{doc.title}</h2>
+          <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
+        </div>
+        <button className="modal__close" onClick={onClose} aria-label="Close details">
+          <X size={20} />
+        </button>
+      </header>
+
+      <StatusTracker doc={doc} />
+
+      <dl className="detail__facts">
+        <dt>Type</dt>
+        <dd>{typeLabel}</dd>
+        <dt>Department</dt>
+        <dd>{doc.department}</dd>
+        <dt>Uploaded by</dt>
+        <dd>{doc.uploadedBy}</dd>
+        <dt>Uploaded</dt>
+        <dd>{fmtWhen(doc.createdAt)}</dd>
+        {doc.notes && (
+          <>
+            <dt>Notes</dt>
+            <dd>{doc.notes}</dd>
+          </>
+        )}
+      </dl>
+
+      <div className="docfile">
+        <FileText size={20} />
+        {doc.file ? (
+          <>
+            <span>
+              <strong>{doc.file.name}</strong>
+              <small>{fmtSize(doc.file.size)}</small>
+            </span>
+            <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
+              <ExternalLink size={14} /> View
+            </a>
+            <a className="btn btn--ghost btn--sm" href={doc.file.url} download={doc.file.name} aria-label="Download" title="Download">
+              <Download size={14} />
+            </a>
+          </>
+        ) : (
+          <span>
+            <strong>Sample record</strong>
+            <small>No file attached in this demo data.</small>
+          </span>
+        )}
+      </div>
+
+      {doc.status === 'declined' && (
+        <div className="detail__result detail__result--declined">
+          <span><strong>Reason:</strong> {doc.declineReason}</span>
+        </div>
+      )}
+
+      {!declining && (next || canDecline(doc)) && (
+        <div className="detail__actions">
+          {next && (
+            <button className="btn btn--primary" onClick={onAdvance}>{next.label}</button>
+          )}
+          {canDecline(doc) && (
+            <button className="btn btn--ghost btn--ghost-danger" onClick={() => setDeclining(true)}>Decline</button>
+          )}
+        </div>
+      )}
+
+      {declining && (
+        <div className="release">
+          <label>
+            Reason for declining
+            <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+          </label>
+          {error && <p className="form__error">{error}</p>}
+          <div className="detail__actions">
+            <button className="btn btn--ghost" onClick={() => setDeclining(false)}>Cancel</button>
+            <button className="btn btn--danger" onClick={decline}>Decline document</button>
+          </div>
+        </div>
+      )}
+
+      <h3 className="panel__title detail__history-title">History</h3>
+      <ol className="detail__history">
+        {[...doc.history].reverse().map((h, i) => (
+          <li key={i}>
+            <strong>{h.action}</strong>
+            <small>{h.by} · {fmtWhen(h.at)}</small>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}

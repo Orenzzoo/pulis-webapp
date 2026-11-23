@@ -23,6 +23,8 @@ sorting and manual routing. First user role being built: **Admin**.
 ## Stack
 - **Frontend:** React 19 + Vite in `client/`. Routing with `react-router-dom`. Icons from
   `lucide-react`. Plain CSS files per page (no Tailwind, no CSS-in-JS).
+  Fillable forms become PDFs in the browser with `pdf-lib` (`client/src/pages/admin/utils/pdf.js`,
+  templates in `data/formTemplates.js`); it's lazy-loaded, so keep it out of eager imports.
 - **Backend (planned):** Node + Express 5 in `server/`, PostgreSQL, session-cookie auth.
   Not built yet. See `docs/TechDesign-PULIS-MVP.md` for the data model, API and build order.
 - Until the API exists, admin pages read and write through the shared store in
@@ -60,7 +62,8 @@ client/src/
 - Status colors are tinted pills: `--ok/-soft`, `--warn/-soft`, `--danger/-soft`,
   `--info/-soft`. Reuse `.tag--*`, `.status--*` and `.btn--*` classes from `Admin.css`.
 - Font: Inter (Google Fonts, loaded in `index.html`). Sentence case for headings and buttons.
-- Assets: `client/src/assets/pulis-logo.jpg`, `client/src/assets/station-bg.jpg`.
+- Assets: `client/src/assets/pulis-logo.png` (light backgrounds), `pulis-logo-light.png` (navy top bar),
+  `station-bg.jpg`.
 - Layout must work down to phone width.
 
 ## Security and data

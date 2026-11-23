@@ -1,17 +1,20 @@
 import { FileText, House, Inbox, Mail, Megaphone, Search } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
-import logo from '../../../assets/pulis-logo.jpg'
+import logo from '../../../assets/pulis-logo-light.png' // white-text version for the dark bar
+import ProfileMenu from './ProfileMenu.jsx'
+import { useAdminStore } from '../store/useAdminStore.js'
 
 // `to` set = built page; otherwise the item is shown but not yet clickable.
 const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
   { label: 'Requests', Icon: Inbox, to: '/admin/requests' },
-  { label: 'Documents', Icon: FileText },
+  { label: 'Documents', Icon: FileText, to: '/admin/documents' },
   { label: 'Messages', Icon: Mail },
   { label: 'Directives', Icon: Megaphone },
 ]
 
 export default function TopBar() {
+  const { account } = useAdminStore()
   return (
     <header className="topbar">
       <label className="topbar__search">
@@ -43,10 +46,10 @@ export default function TopBar() {
       <div className="topbar__user">
         <span className="topbar__dept">
           <small>Signed in to</small>
-          Admin Department
+          {account.department}
         </span>
         <img className="topbar__logo" src={logo} alt="PULIS" />
-        <span className="topbar__avatar" aria-label="Admin Staff">AS</span>
+        <ProfileMenu />
       </div>
     </header>
   )
