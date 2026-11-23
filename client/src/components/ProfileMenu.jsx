@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, CircleHelp, KeyRound, LogOut, UserPen } from 'lucide-react'
 import AccountModal from './AccountModal.jsx'
-import { useAdminStore } from '../store/useAdminStore.js'
+import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
 
 export default function ProfileMenu() {
   const navigate = useNavigate()
-  const { account, updateAccount } = useAdminStore()
+  const { account, updateAccount, signOut: endSession } = useSession()
   const [open, setOpen] = useState(false)
   const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password'
   const ref = useRef(null)
@@ -31,9 +31,9 @@ export default function ProfileMenu() {
     setModalTab(tab)
   }
 
-  // No auth yet: signing out just returns to the login page.
   function signOut() {
     setOpen(false)
+    endSession()
     navigate('/')
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, FileUp, X } from 'lucide-react'
-import { todayInput } from '../utils/date.js'
+import { todayInput } from '../../../utils/date.js'
 
 function blankValues(template) {
   return Object.fromEntries(template.fields.map((f) => [f.key, f.today ? todayInput() : '']))

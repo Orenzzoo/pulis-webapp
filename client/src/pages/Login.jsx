@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
+import { useSession } from '../session/useSession.js'
 import logo from '../assets/pulis-logo.png'
 import './Login.css'
 
@@ -9,11 +10,14 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const { signIn } = useSession()
 
-  // No backend yet — any login goes to the admin side.
+  // No backend yet, so nothing is checked: "ops.staff" opens Operations, anything else
+  // (even blank) opens Admin. Each user lands on their role's home page.
   function handleSubmit(e) {
     e.preventDefault()
-    navigate('/admin')
+    const user = signIn(username)
+    navigate(user.home)
   }
 
   return (
@@ -69,6 +73,9 @@ export default function Login() {
           </button>
 
           <p className="login__help">Forgot your password? Ask the Admin department to reset it.</p>
+          <p className="login__demo">
+            No login yet: leave it blank for Admin, or type <code>ops.staff</code> for Operations.
+          </p>
         </form>
       </section>
 

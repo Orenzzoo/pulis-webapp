@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
-import { fmtWhen } from '../utils/date.js'
+import { fmtWhen } from '../../../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
 
 // In review -> Validating -> Approved/Declined -> Released

@@ -5,7 +5,7 @@ import DocList from './components/DocList.jsx'
 import ScheduleTimeline from './components/ScheduleTimeline.jsx'
 import ShiftModal from './components/ShiftModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
-import { fmtAgo, fmtDue, isOverdue } from './utils/date.js'
+import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
 import { DOC_STATUS } from './utils/documents.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }

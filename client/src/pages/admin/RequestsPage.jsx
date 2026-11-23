@@ -4,7 +4,7 @@ import { Inbox, Plus, Search } from 'lucide-react'
 import NewRequestModal from './components/NewRequestModal.jsx'
 import RequestDetail from './components/RequestDetail.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
-import { fmtDue, isOverdue } from './utils/date.js'
+import { fmtDue, isOverdue } from '../../utils/date.js'
 import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from './utils/requests.js'
 import './Requests.css'
 

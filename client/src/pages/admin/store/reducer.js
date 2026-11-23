@@ -1,6 +1,5 @@
 // Pure state updates for the admin store. When the API exists, the provider will call it
 // first and dispatch the server's response through these same actions.
-import { displayName } from '../utils/account.js'
 
 const OPEN = ['pending', 'in_progress']
 
@@ -17,7 +16,7 @@ function updateDocument(state, id, fn) {
 }
 
 export function adminReducer(state, action) {
-  const by = state.currentUser
+  const by = action.by // set by the provider from the signed-in account
   switch (action.type) {
     case 'request/create':
       return { ...state, requests: [action.request, ...state.requests] }
@@ -63,11 +62,6 @@ export function adminReducer(state, action) {
         shifts: state.shifts.map((s) => (s.id === shiftId ? { ...s, start, end } : s)),
         personnel: state.personnel.map((p) => (p.id in assign ? { ...p, shiftId: assign[p.id] } : p)),
       }
-    }
-
-    case 'account/update': {
-      const account = { ...state.account, ...action.fields }
-      return { ...state, account, currentUser: displayName(account) }
     }
 
     default:

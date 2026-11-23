@@ -1,20 +1,12 @@
-import { FileText, House, Inbox, Mail, Megaphone, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
-import logo from '../../../assets/pulis-logo-light.png' // white-text version for the dark bar
+import logo from '../assets/pulis-logo-light.png' // white-text version for the dark bar
 import ProfileMenu from './ProfileMenu.jsx'
-import { useAdminStore } from '../store/useAdminStore.js'
+import { useSession } from '../session/useSession.js'
 
-// `to` set = built page; otherwise the item is shown but not yet clickable.
-const NAV = [
-  { label: 'Home', Icon: House, to: '/admin', end: true },
-  { label: 'Requests', Icon: Inbox, to: '/admin/requests' },
-  { label: 'Documents', Icon: FileText, to: '/admin/documents' },
-  { label: 'Messages', Icon: Mail },
-  { label: 'Directives', Icon: Megaphone },
-]
-
-export default function TopBar() {
-  const { account } = useAdminStore()
+// Shared by every role. `nav` items with `to` are built pages; the rest show as "coming soon".
+export default function TopBar({ nav }) {
+  const { account } = useSession()
   return (
     <header className="topbar">
       <label className="topbar__search">
@@ -23,7 +15,7 @@ export default function TopBar() {
       </label>
 
       <nav className="topbar__nav" aria-label="Main">
-        {NAV.map(({ label, Icon, to, end }) =>
+        {nav.map(({ label, Icon, to, end }) =>
           to ? (
             <NavLink
               key={label}

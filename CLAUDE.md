@@ -27,28 +27,31 @@ sorting and manual routing. First user role being built: **Admin**.
   templates in `data/formTemplates.js`); it's lazy-loaded, so keep it out of eager imports.
 - **Backend (planned):** Node + Express 5 in `server/`, PostgreSQL, session-cookie auth.
   Not built yet. See `docs/TechDesign-PULIS-MVP.md` for the data model, API and build order.
-- Until the API exists, admin pages read and write through the shared store in
-  `client/src/pages/admin/store/`, seeded from `data/mockAdmin.js`. Pages never import
-  mock data directly; only the store does. Swapping to the API changes the store only.
+- Until the API exists, each role's pages read and write through that role's store
+  (`pages/admin/store/`, `pages/operations/store/`), seeded from its `data/` folder. Pages never
+  import mock data directly; only the store does. Swapping to the API changes the stores only.
+- Sign-in is mocked in `client/src/session/`: demo users in `mockUsers.js`. Nothing is
+  checked: `ops.staff` opens Operations, anything else (even blank) opens Admin. `RequireRole` keeps each role on its own pages.
 
 ## Structure
 ```
 client/src/
   App.jsx                    routes
   index.css                  theme tokens (colors, radius, font)
+  components/                shared by every role: TopBar, ProfileMenu, AccountModal
+  session/                   mock sign-in: SessionProvider, useSession, RequireRole, mockUsers
+  utils/                     shared helpers: account.js, date.js
   pages/Login.jsx
-  pages/admin/               one folder per role: admin/, later dept/, etc.
-    AdminLayout.jsx          store provider + TopBar + <Outlet/> for all /admin routes
-    AdminDashboard.jsx       /admin
-    RequestsPage.jsx         /admin/requests
-    Admin.css, Requests.css
-    components/              components used only by this role
-    store/                   shared state: context.js, reducer.js, AdminStoreProvider.jsx, useAdminStore.js
-    data/                    mock data, imported only by the store
-    utils/                   plain helpers (no JSX)
+  pages/admin/               Admin role (/admin): dashboard, requests, documents
+    AdminLayout.jsx          role guard + store provider + TopBar + <Outlet/>
+    Admin.css, Requests.css, Documents.css   (also the base styles other roles import for now)
+    components/  store/  data/  utils/
+  pages/operations/          Operations role (/operations): police intervention report
+    OperationsLayout.jsx, InterventionsPage.jsx, Interventions.css
+    components/  store/  data/  utils/
 ```
-- One folder per user role under `pages/`. Shared components move to `client/src/components/`
-  only once a second role needs them.
+- One folder per user role under `pages/`. A component moves to `client/src/components/`
+  once a second role needs it.
 - Keep files under ~300 lines. Split by component.
 - Files that export React components export only components (eslint `react-refresh` rule).
   Put helpers in `utils/`.

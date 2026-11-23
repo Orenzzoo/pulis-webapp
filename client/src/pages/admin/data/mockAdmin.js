@@ -122,15 +122,3 @@ export const DOCUMENTS = [
   { id: 'DOC-544', type: 'memorandum', title: 'Memo: Updated Duty Hours for Desk Officers', refNo: 'ADM-M 2026-31', department: 'Admin Department', uploadedBy: 'Admin Staff', status: 'released',
     history: trail([[-5, 9, 'Admin Staff', 'Uploaded'], [-5, 10, 'Admin Staff', 'Started validation'], [-5, 11, 'Admin Staff', 'Approved'], [-5, 13, 'Admin Staff', 'Released']]) },
 ].map((d) => ({ file: null, declineReason: '', notes: '', createdAt: d.history[0].at, updatedAt: d.history.at(-1).at, ...d }))
-
-// Signed-in account (mock until auth exists). Fake details only.
-export const ACCOUNT = {
-  username: 'admin.staff',
-  rank: 'PSSg',
-  firstName: 'Admin',
-  lastName: 'Staff',
-  email: 'admin.staff@pulis.local',
-  mobile: '',
-  department: 'Admin Department',
-  role: 'Admin',
-}

@@ -148,6 +148,23 @@
   color: var(--muted);
 }
 
+.login__demo {
+  margin: -6px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.login__demo code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
 .login__footer {
   position: absolute;
   bottom: 20px;

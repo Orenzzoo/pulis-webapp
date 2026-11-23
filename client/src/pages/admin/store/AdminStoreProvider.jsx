@@ -1,10 +1,10 @@
 import { useMemo, useReducer } from 'react'
 import { AdminStoreContext } from './context.js'
 import { adminReducer } from './reducer.js'
-import { displayName } from '../utils/account.js'
+import { displayName } from '../../../utils/account.js'
+import { useSession } from '../../../session/useSession.js'
 import { canDecline, NEXT_STEP } from '../utils/documents.js'
 import {
-  ACCOUNT,
   DEPARTMENTS,
   DOC_TYPES,
   DOCUMENTS,
@@ -16,8 +16,6 @@ import {
 import { FORM_TEMPLATES } from '../data/formTemplates.js'
 
 const initialState = {
-  account: ACCOUNT,
-  currentUser: displayName(ACCOUNT),
   departments: DEPARTMENTS,
   docTypes: DOC_TYPES,
   requests: REQUESTS,
@@ -37,10 +35,15 @@ function nextId(prefix, items) {
 }
 
 export default function AdminStoreProvider({ children }) {
-  const [state, dispatch] = useReducer(adminReducer, initialState)
+  const [state, rawDispatch] = useReducer(adminReducer, initialState)
+  const { account } = useSession()
+  const currentUser = displayName(account)
+  const department = account.department
 
-  const actions = useMemo(
-    () => ({
+  const actions = useMemo(() => {
+    // Every change is stamped with who made it (history entries, uploads).
+    const dispatch = (action) => rawDispatch({ ...action, by: currentUser })
+    return {
       createRequest(fields) {
         const now = new Date().toISOString()
         const request = {
@@ -51,7 +54,7 @@ export default function AdminStoreProvider({ children }) {
           releasedPhysically: false,
           declineReason: '',
           createdAt: now,
-          history: [{ at: now, by: state.currentUser, action: 'Logged request' }],
+          history: [{ at: now, by: currentUser, action: 'Logged request' }],
         }
         dispatch({ type: 'request/create', request })
         return request
@@ -65,18 +68,18 @@ export default function AdminStoreProvider({ children }) {
       addDocument(fields, file, { status = 'in_review', note = 'Uploaded' } = {}) {
         const now = new Date().toISOString()
         const document = {
-          department: state.account.department,
+          department,
           refNo: '',
           notes: '',
           declineReason: '',
           ...fields,
           id: nextId('DOC', state.documents),
           status,
-          uploadedBy: state.currentUser,
+          uploadedBy: currentUser,
           createdAt: now,
           updatedAt: now,
           file: file ? { name: file.name, size: file.size, type: file.type, url: URL.createObjectURL(file) } : null,
-          history: [{ at: now, by: state.currentUser, action: note }],
+          history: [{ at: now, by: currentUser, action: note }],
         }
         dispatch({ type: 'document/add', document })
         return document
@@ -92,13 +95,9 @@ export default function AdminStoreProvider({ children }) {
       },
 
       saveShift: (change) => dispatch({ type: 'shift/save', ...change }),
+    }
+  }, [state.requests, state.documents, currentUser, department])
 
-      // Mock: there is no backend yet, so password changes are not stored anywhere.
-      updateAccount: (fields) => dispatch({ type: 'account/update', fields }),
-    }),
-    [state.requests, state.documents, state.currentUser, state.account.department],
-  )
-
-  const value = useMemo(() => ({ ...state, ...actions }), [state, actions])
+  const value = useMemo(() => ({ ...state, currentUser, department, ...actions }), [state, currentUser, department, actions])
   return <AdminStoreContext.Provider value={value}>{children}</AdminStoreContext.Provider>
 }

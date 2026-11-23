@@ -5,7 +5,7 @@ import DocumentDetail from './components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
 import UploadDocumentModal from './components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
-import { fmtAgo } from './utils/date.js'
+import { fmtAgo } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from './utils/documents.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
@@ -15,7 +15,7 @@ const OTHERS = '__others'
 
 export default function DocumentsPage() {
   const store = useAdminStore()
-  const { documents, docTypes, departments, formTemplates, account } = store
+  const { documents, docTypes, departments, formTemplates, department } = store
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [scope, setScope] = useState('')
@@ -28,7 +28,7 @@ export default function DocumentsPage() {
   const template = formTemplates.find((t) => t.id === params.get('form'))
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
-  const mine = account.department
+  const mine = department
 
   const inScope = (d) =>
     !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
