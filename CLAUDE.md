@@ -23,8 +23,9 @@ sorting and manual routing. First user role being built: **Admin**.
 ## Stack
 - **Frontend:** React 19 + Vite in `client/`. Routing with `react-router-dom`. Icons from
   `lucide-react`. Plain CSS files per page (no Tailwind, no CSS-in-JS).
-  Fillable forms become PDFs in the browser with `pdf-lib` (`client/src/pages/admin/utils/pdf.js`,
-  templates in `data/formTemplates.js`); it's lazy-loaded, so keep it out of eager imports.
+  Fillable forms become PDFs in the browser with `pdf-lib` (`client/src/pages/admin/utils/pdf.js`
+  and `pdfBoxes.js`; templates in `data/forms/`, listed in `data/formTemplates.js`); it's
+  lazy-loaded, so keep it out of eager imports.
 - **Backend (planned):** Node + Express 5 in `server/`, PostgreSQL, session-cookie auth.
   Not built yet. See `docs/TechDesign-PULIS-MVP.md` for the data model, API and build order.
 - Until the API exists, each role's pages read and write through that role's store
