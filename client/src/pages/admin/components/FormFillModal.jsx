@@ -1,36 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, FileUp, X } from 'lucide-react'
+import FormField from './FormField.jsx'
 import { todayInput } from '../../../utils/date.js'
-
-function blankValues(template) {
-  return Object.fromEntries(template.fields.map((f) => [f.key, f.today ? todayInput() : '']))
-}
-
-function Field({ field, value, error, onChange }) {
-  const props = { value, onChange: (e) => onChange(e.target.value), placeholder: field.placeholder }
-  return (
-    <label className={`${error ? 'is-invalid' : ''} ${field.type === 'textarea' ? 'form__wide' : ''}`}>
-      {field.required ? field.label : (
-        <span>{field.label} <span className="form__opt">(optional)</span></span>
-      )}
-      {field.type === 'textarea' && <textarea rows={field.rows ?? 3} {...props} />}
-      {field.type === 'select' && (
-        <select {...props}>
-          <option value="">Select…</option>
-          {field.options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      )}
-      {(field.type === 'text' || field.type === 'date') && <input type={field.type} {...props} />}
-      {error && <em>{error}</em>}
-    </label>
-  )
-}
+import { blankValues, trimValues } from '../utils/forms.js'
 
 // Fill a template, preview the generated PDF, then download it or file it under Documents.
 export default function FormFillModal({ template, onSave, onClose }) {
-  const [values, setValues] = useState(() => blankValues(template))
+  const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
   const [preview, setPreview] = useState(null) // { blob, url, name }
   const [busy, setBusy] = useState(false)
@@ -40,7 +16,9 @@ export default function FormFillModal({ template, onSave, onClose }) {
   useEffect(() => () => preview && URL.revokeObjectURL(preview.url), [preview])
 
   const errors = {
-    ...Object.fromEntries(template.fields.map((f) => [f.key, f.required && !values[f.key].trim() && 'Required'])),
+    ...Object.fromEntries(
+      template.fields.filter((f) => f.key).map((f) => [f.key, f.required && !String(values[f.key]).trim() && 'Required']),
+    ),
     ...(template.validate?.(values) ?? {}),
   }
   const valid = !Object.values(errors).some(Boolean)
@@ -52,7 +30,7 @@ export default function FormFillModal({ template, onSave, onClose }) {
     setBusy(true)
     setFailed('')
     try {
-      const trimmed = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]))
+      const trimmed = trimValues(values)
       // pdf-lib is big, so it only loads when someone actually builds a PDF.
       const { pdfFileName, renderFormPdf } = await import('../utils/pdf.js')
       const blob = await renderFormPdf(template, trimmed)
@@ -82,7 +60,7 @@ export default function FormFillModal({ template, onSave, onClose }) {
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
-        className={`modal__card ${preview ? 'modal__card--wide' : ''}`}
+        className={`modal__card ${preview ? 'modal__card--wide' : template.fields.length > 16 ? 'modal__card--roomy' : ''}`}
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -118,8 +96,8 @@ export default function FormFillModal({ template, onSave, onClose }) {
           <form onSubmit={generate} noValidate>
             <div className="form form--grid">
               {template.fields.map((f) => (
-                <Field
-                  key={f.key}
+                <FormField
+                  key={f.key ?? f.label}
                   field={f}
                   value={values[f.key]}
                   error={tried && errors[f.key]}

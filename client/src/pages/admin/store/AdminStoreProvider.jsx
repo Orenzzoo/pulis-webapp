@@ -13,7 +13,7 @@ import {
   REQUESTS,
   SHIFTS,
 } from '../data/mockAdmin.js'
-import { FORM_TEMPLATES } from '../data/formTemplates.js'
+import { FORM_CATEGORIES, FORM_TEMPLATES } from '../data/formTemplates.js'
 
 const initialState = {
   departments: DEPARTMENTS,
@@ -24,6 +24,7 @@ const initialState = {
   shifts: SHIFTS,
   issues: PERSONNEL_ISSUES,
   formTemplates: FORM_TEMPLATES,
+  formCategories: FORM_CATEGORIES,
 }
 
 // Next sequential ID, keeping the digit width of existing IDs (DOC-552 -> DOC-553).

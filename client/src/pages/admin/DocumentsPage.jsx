@@ -15,7 +15,7 @@ const OTHERS = '__others'
 
 export default function DocumentsPage() {
   const store = useAdminStore()
-  const { documents, docTypes, departments, formTemplates, department } = store
+  const { documents, docTypes, departments, formTemplates, formCategories, department } = store
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [scope, setScope] = useState('')
@@ -151,25 +151,29 @@ export default function DocumentsPage() {
           )}
         </section>
       ) : (
-        <section className="requests__main formgrid" aria-label="Forms">
-          {formTemplates.map((t) => (
-            <article key={t.id} className="card formcard">
-              <span className="formcard__icon">
-                <FilePen size={20} />
-              </span>
-              <div>
-                <h2>{t.name}</h2>
-                <p>{t.description}</p>
-                <small>{typeLabel(t.docType)} · {t.fields.length} fields</small>
+        <section className="requests__main formgroups" aria-label="Forms">
+          {formCategories.map((category) => (
+            <div key={category} className="formgroup">
+              <h2 className="formgroup__title">{category}</h2>
+              <div className="formgrid">
+                {formTemplates.filter((t) => t.category === category).map((t) => (
+                  <article key={t.id} className="card formcard">
+                    <span className="formcard__icon">
+                      <FilePen size={20} />
+                    </span>
+                    <div>
+                      <h3>{t.name}</h3>
+                      <p>{t.description}</p>
+                      <small>{typeLabel(t.docType)} · {t.fields.filter((f) => f.type !== 'section').length} fields</small>
+                    </div>
+                    <button className="btn btn--primary btn--sm" onClick={() => go({ view: 'forms', form: t.id })}>
+                      Fill out
+                    </button>
+                  </article>
+                ))}
               </div>
-              <button className="btn btn--primary btn--sm" onClick={() => go({ view: 'forms', form: t.id })}>
-                Fill out
-              </button>
-            </article>
+            </div>
           ))}
-          <p className="formgrid__note">
-            These are sample layouts. Send us the station's real forms and we'll match the PDF to each one.
-          </p>
         </section>
       )}
 
