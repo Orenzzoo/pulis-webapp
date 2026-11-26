@@ -72,9 +72,12 @@ tools but reads fine for people.
    is free to take.
 2. **Comment under the area issue** with what you are taking, for example
    `Taking: Frontend > Personnel page. Branch: kai`. Others see it and pick something else.
-3. Work on your own branch. Merge `develop` into it first, then push to `develop`. Do not push to
+3. Open your own issue for it, titled `Frontend > Personnel page`, with `Part of #5` in it. This is
+   where you track the work.
+4. Work on your own branch. Merge `develop` into it first, then push to `develop`. Do not push to
    `main` (see CLAUDE.md L18-20).
-4. When you finish, comment again so the item can be ticked off.
+5. When you finish, close your issue and comment `Done: Frontend > Personnel page` under the area
+   issue so the item can be ticked off.
 
 If you are not sure where to start, the Docs and Station questions issues need no code.
 
