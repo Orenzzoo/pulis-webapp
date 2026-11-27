@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { FileUp, X } from 'lucide-react'
 import { fmtSize } from '../utils/documents.js'
+import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
+import '../WorkspaceDocumentDialogs.css'
 
 const MAX_BYTES = 25 * 1024 * 1024 // matches the Tech Design upload limit
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.docx'
 
-export default function UploadDocumentModal({ department, docTypes, onUpload, onClose }) {
+export default function UploadDocumentModal({ department, docTypes, onUpload, onClose, workspace = false }) {
   const [form, setForm] = useState({ title: '', type: docTypes[0]?.id ?? '', refNo: '', notes: '' })
   const [file, setFile] = useState(null)
   const [tried, setTried] = useState(false)
@@ -35,20 +37,19 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     onUpload({ ...form, title: form.title.trim(), refNo: form.refNo.trim(), notes: form.notes.trim() }, file)
   }
 
-  return (
-    <div className="modal" onMouseDown={onClose}>
+  const card = (
       <form
-        className="modal__card"
+        className={`modal__card${workspace ? ' document-upload-window' : ''}`}
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="upload-title"
+        role={workspace ? undefined : 'dialog'}
+        aria-modal={workspace ? undefined : 'true'}
+        aria-labelledby={workspace ? undefined : 'upload-title'}
       >
         <header className="modal__head">
           <div>
             <h2 id="upload-title">Upload a document</h2>
-            <p>It goes in for review under {department}.</p>
+            <p>{workspace ? `New documents start in review under ${department}.` : `It goes in for review under ${department}.`}</p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -57,7 +58,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
 
         <div className="form">
           <label className={`dropzone ${err('file') ? 'is-invalid' : ''} ${file ? 'has-file' : ''}`}>
-            <input type="file" accept={ACCEPT} onChange={pickFile} />
+            <input type="file" accept={ACCEPT} onChange={pickFile} aria-label={workspace ? 'Choose a file' : undefined} aria-invalid={Boolean(err('file'))} />
             <FileUp size={22} />
             {file ? (
               <span>
@@ -71,11 +72,11 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
               </span>
             )}
           </label>
-          {err('file') && <p className="form__error">{errors.file}</p>}
+          {err('file') && <p className="form__error" role="alert">{errors.file}</p>}
 
           <label className={err('title') ? 'is-invalid' : ''}>
             Title
-            <input value={form.title} onChange={set('title')} placeholder="e.g. Weekly Accomplishment Report" />
+            <input value={form.title} onChange={set('title')} placeholder="e.g. Weekly Accomplishment Report" aria-invalid={Boolean(err('title'))} />
             {err('title') && <em>{errors.title}</em>}
           </label>
           <div className="form__row">
@@ -103,6 +104,9 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
           <button type="submit" className="btn btn--primary">Upload</button>
         </footer>
       </form>
-    </div>
   )
+
+  return workspace ? (
+    <WorkspaceDialog labelledBy="upload-title" onClose={onClose}>{card}</WorkspaceDialog>
+  ) : <div className="modal" onMouseDown={onClose}>{card}</div>
 }

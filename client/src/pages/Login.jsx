@@ -1,23 +1,33 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
+import { usesWorkspace, workspaceDestination } from '../utils/workspaceNavigation.js'
+import WorkspaceViewLink from '../components/WorkspaceViewLink.jsx'
 import logo from '../assets/pulis-logo.png'
+import WorkspaceLogin from './WorkspaceLogin.jsx'
 import './Login.css'
 
 export default function Login() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const workspace = usesWorkspace(params)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const { signIn } = useSession()
+  const { signIn, demoAccounts, demoRoleFor } = useSession()
 
   // No backend yet, so nothing is checked: "ops.staff" opens Operations, anything else
   // (even blank) opens Admin. Each user lands on their role's home page.
   function handleSubmit(e) {
     e.preventDefault()
     const user = signIn(username)
-    navigate(user.home)
+    navigate(workspaceDestination(user.home, workspace))
+  }
+
+  if (workspace) {
+    return <WorkspaceLogin username={username} setUsername={setUsername} password={password} setPassword={setPassword}
+      demoAccounts={demoAccounts} demoRole={demoRoleFor(username)} onSubmit={handleSubmit} />
   }
 
   return (
@@ -76,6 +86,7 @@ export default function Login() {
           <p className="login__demo">
             No login yet: leave it blank for Admin, or type <code>ops.staff</code> for Operations.
           </p>
+          <div className="login__compare"><WorkspaceViewLink toWorkspace /></div>
         </form>
       </section>
 

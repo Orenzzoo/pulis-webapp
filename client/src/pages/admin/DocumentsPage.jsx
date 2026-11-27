@@ -1,12 +1,17 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { FilePen, FileText, Search, Upload } from 'lucide-react'
 import DocumentDetail from './components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
 import UploadDocumentModal from './components/UploadDocumentModal.jsx'
+import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
+import WorkspacePage, { WorkspaceSearch } from '../../components/WorkspacePage.jsx'
+import WorkspaceDocumentLibrary from './components/WorkspaceDocumentLibrary.jsx'
+import WorkspaceTemplates from './components/WorkspaceTemplates.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from './utils/documents.js'
+import { workspaceSearch, usesWorkspace } from '../../utils/workspaceNavigation.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
 
@@ -20,7 +25,9 @@ export default function DocumentsPage() {
   const [tab, setTab] = useState('all')
   const [scope, setScope] = useState('')
   const [query, setQuery] = useState('')
+  const [uploadNotice, setUploadNotice] = useState(null)
 
+  const workspace = usesWorkspace(params)
   const view = params.get('view') === 'forms' ? 'forms' : 'documents'
   const selectedId = params.get('id')
   const selected = view === 'documents' && documents.find((d) => d.id === selectedId)
@@ -38,12 +45,121 @@ export default function DocumentsPage() {
     .filter((d) => tab === 'all' || d.status === tab)
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
 
-  const go = (next) => setParams(next)
+  const go = (next) => setParams(workspaceSearch(next, workspace))
 
-  function upload(fields, file) {
+  function upload(fields, file, message = 'Demo document uploaded.') {
     const doc = store.addDocument(fields, file)
+    if (workspace) setUploadNotice({ id: doc.id, message })
     setTab('all')
     go({ id: doc.id })
+  }
+
+  function resetFilters() {
+    setQuery('')
+    setScope('')
+    setTab('all')
+  }
+
+  const uploadAction = (
+    <button className={`btn btn--primary${workspace ? ' workspace-toolbar-action' : ''}`} title={workspace ? 'Upload document' : undefined} onClick={() => go({
+      ...(view === 'forms' && { view }),
+      ...(workspace && selectedId && { id: selectedId }),
+      upload: '1',
+    })}>
+      <Upload size={16} aria-hidden="true" /> {workspace ? <span>Upload document</span> : 'Upload'}
+    </button>
+  )
+  const departmentOptions = (
+    <>
+      <option value="">All departments</option>
+      <option value={MINE}>Mine ({mine})</option>
+      <option value={OTHERS}>Other departments</option>
+      <optgroup label="Department">
+        {departments.map((d) => <option key={d}>{d}</option>)}
+      </optgroup>
+    </>
+  )
+  const detail = selected && (
+    <DocumentDetail
+      key={selected.id}
+      doc={selected}
+      typeLabel={typeLabel(selected.type)}
+      onAdvance={() => store.advanceDocument(selected.id)}
+      onDecline={(reason) => store.declineDocument(selected.id, reason)}
+      onClose={() => go({})}
+      workspace={workspace}
+    />
+  )
+  const dialogs = (
+    <>
+      {uploading && (
+        <UploadDocumentModal
+          department={mine}
+          docTypes={docTypes}
+          onUpload={upload}
+          onClose={() => go(view === 'forms' ? { view } : workspace && selectedId ? { id: selectedId } : {})}
+          workspace={workspace}
+        />
+      )}
+      {template && (
+        <FormFillModal
+          key={template.id}
+          template={template}
+          onSave={(fields, file) => upload(fields, file, 'Demo PDF saved to Documents.')}
+          onClose={() => go({ view: 'forms' })}
+          workspace={workspace}
+        />
+      )}
+    </>
+  )
+
+  if (workspace) {
+    return (
+      <WorkspacePage
+        title={view === 'forms' ? 'Forms' : 'Documents'}
+        search={view === 'documents' && <WorkspaceSearch label="Search documents" value={query} onChange={setQuery} />}
+        searchActive={Boolean(query)}
+        hideSearchOnMobile={Boolean(selected)}
+        actions={uploadAction}
+        footer={view === 'documents' && <span>{shown.length} {shown.length === 1 ? 'document' : 'documents'}</span>}
+        feedback={selected && selected.id === uploadNotice?.id && selected.status === 'in_review' ? uploadNotice.message : ''}
+      >
+        <div className="workspace-documents">
+          <nav className="document-view-nav" aria-label="Documents sections">
+            <Link to={{ search: workspaceSearch({}, true).toString() }} aria-current={view === 'documents' ? 'page' : undefined}>
+              <FileText size={16} aria-hidden="true" /> Library
+            </Link>
+            <Link to={{ search: workspaceSearch({ view: 'forms' }, true).toString() }} aria-current={view === 'forms' ? 'page' : undefined}>
+              <FilePen size={16} aria-hidden="true" /> Form templates
+            </Link>
+          </nav>
+          {view === 'documents' ? (
+            <WorkspaceDocumentLibrary
+              shown={shown}
+              selected={selected}
+              selectedId={selectedId}
+              focusSelection={Boolean(selected && selected.id === uploadNotice?.id)}
+              tab={tab}
+              onTab={setTab}
+              count={count}
+              scope={scope}
+              onScope={setScope}
+              departmentOptions={departmentOptions}
+              query={query}
+              onReset={resetFilters}
+              department={department}
+              typeLabel={typeLabel}
+              onSelect={(id) => go(id ? { id } : {})}
+            >
+              {detail}
+            </WorkspaceDocumentLibrary>
+          ) : (
+            <WorkspaceTemplates templates={formTemplates} typeLabel={typeLabel} onChoose={(form) => go({ view: 'forms', form })} />
+          )}
+        </div>
+        {dialogs}
+      </WorkspacePage>
+    )
   }
 
   return (
@@ -54,12 +170,11 @@ export default function DocumentsPage() {
           <p>Upload your department's files, see what other departments sent, and follow each one through review.</p>
         </div>
         <div className="page-head__actions">
+          <WorkspaceViewLink toWorkspace />
           <button className="btn btn--ghost" onClick={() => go({ view: 'forms' })}>
-            <FilePen size={16} /> Fill a form
+            <FilePen size={16} aria-hidden="true" /> Fill a form
           </button>
-          <button className="btn btn--primary" onClick={() => go({ ...(view === 'forms' && { view }), upload: '1' })}>
-            <Upload size={16} /> Upload
-          </button>
+          {uploadAction}
         </div>
       </header>
 
@@ -85,14 +200,7 @@ export default function DocumentsPage() {
             </nav>
             <div className="toolbar__filters">
               <select className="select" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Department">
-                <option value="">All departments</option>
-                <option value={MINE}>Mine ({mine})</option>
-                <option value={OTHERS}>Other departments</option>
-                <optgroup label="Department">
-                  {departments.map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </optgroup>
+                {departmentOptions}
               </select>
               <label className="search">
                 <Search size={16} />
@@ -173,34 +281,8 @@ export default function DocumentsPage() {
         </section>
       )}
 
-      {selected && (
-        <DocumentDetail
-          key={selected.id}
-          doc={selected}
-          typeLabel={typeLabel(selected.type)}
-          onAdvance={() => store.advanceDocument(selected.id)}
-          onDecline={(reason) => store.declineDocument(selected.id, reason)}
-          onClose={() => go({})}
-        />
-      )}
-
-      {uploading && (
-        <UploadDocumentModal
-          department={mine}
-          docTypes={docTypes}
-          onUpload={upload}
-          onClose={() => go(view === 'forms' ? { view } : {})}
-        />
-      )}
-
-      {template && (
-        <FormFillModal
-          key={template.id}
-          template={template}
-          onSave={upload}
-          onClose={() => go({ view: 'forms' })}
-        />
-      )}
+      {detail}
+      {dialogs}
     </main>
   )
 }

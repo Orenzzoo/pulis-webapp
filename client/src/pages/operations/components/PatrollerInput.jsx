@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 
 // Patroller names as removable chips. Enter or "Add" adds the typed name.
-export default function PatrollerInput({ value, onChange, suggestions, invalid }) {
+export default function PatrollerInput({ value, onChange, suggestions, invalid, describedBy }) {
   const [draft, setDraft] = useState('')
 
   function add() {
@@ -33,6 +33,8 @@ export default function PatrollerInput({ value, onChange, suggestions, invalid }
         }}
         placeholder={value.length ? 'Add another' : 'Rank and name, then Enter'}
         aria-label="Add patroller"
+        aria-invalid={Boolean(invalid)}
+        aria-describedby={describedBy}
       />
       <button type="button" className="btn btn--ghost btn--sm" onClick={add} disabled={!draft.trim()}>Add</button>
       <datalist id="personnel-names">

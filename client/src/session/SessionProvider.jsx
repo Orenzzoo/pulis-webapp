@@ -29,11 +29,14 @@ export default function SessionProvider({ children }) {
 
   const value = useMemo(() => {
     const account = users.find((u) => u.id === userId) ?? null
+    const findDemoUser = (username) => users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase())
     return {
       account,
+      demoAccounts: users.map(({ role, username }) => ({ role, username })),
+      demoRoleFor: (username) => findDemoUser(username)?.role ?? null,
       // No password check until the backend exists. Unknown usernames fall back to the first user (Admin).
       signIn(username) {
-        const user = users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase()) ?? users[0]
+        const user = findDemoUser(username) ?? users[0]
         setUserId(user.id)
         save(user.id)
         return user

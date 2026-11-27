@@ -1,0 +1,114 @@
+/* The workspace aliases the Admin tokens so shared forms follow its appearance. */
+:is(.workspace, .workspace-login) {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f5f7, #1c1c1e);
+  --surface: light-dark(#ffffff, #242426);
+  --surface-2: light-dark(#f2f2f6, #303033);
+  --border: light-dark(#dadae2, #47474f);
+  --border-strong: light-dark(#b4b4c0, #63636e);
+  --ink: light-dark(#222228, #f3f3f5);
+  --ink-2: light-dark(#404049, #d8d8df);
+  --muted: light-dark(#54545f, #b5b5be);
+  --blue: light-dark(#215dad, #2866b5);
+  --blue-hover: light-dark(#194d93, #245a9e);
+  --blue-soft: light-dark(#e1edfc, #233c56);
+  --info: light-dark(#255789, #b5d5ff);
+  --ok: light-dark(#235b40, #a4d7b6);
+  --warn: light-dark(#714900, #f1ca89);
+  --danger: light-dark(#922d37, #f5aab0);
+  --ok-soft: light-dark(#e7f3eb, #253a2e);
+  --warn-soft: light-dark(#fbf0dc, #3b3324);
+  --danger-soft: light-dark(#faecee, #422b30);
+  --info-soft: light-dark(#eaf2fc, #24384e);
+  --neutral-soft: light-dark(#eeeef3, #333339);
+  --workspace-sidebar: light-dark(#ebebf0, #2c2c2e);
+  --workspace-toolbar: light-dark(#f7f7fa, #29292c);
+  --workspace-inspector: light-dark(#f8f8fb, #29292d);
+  --workspace-raised: light-dark(#ffffff, #343437);
+  --workspace-hover: light-dark(#eeeef3, #36363b);
+  --workspace-pressed: light-dark(#e4e4eb, #414148);
+  --workspace-control: light-dark(#e8e8ee, #35353a);
+  --workspace-control-border: light-dark(#777784, #868692);
+  --workspace-selected-ink: light-dark(#204e89, #b5d5ff);
+  --workspace-selected-edge: light-dark(#4272a7, #94c2ff);
+  --workspace-thumb: var(--workspace-control-border);
+  --workspace-focus: light-dark(#1766c5, #94c2ff);
+  --workspace-action-pressed: light-dark(#153d77, #204d87);
+  --workspace-action-danger: light-dark(#922d37, #a33d48);
+  --workspace-action-danger-hover: light-dark(#77232c, #8a303b);
+  --workspace-action-danger-pressed: light-dark(#611c24, #722630);
+  --workspace-disabled-text: light-dark(#62626d, #aaaab3);
+  --workspace-disabled-fill: light-dark(#e9e9ef, #303035);
+  --workspace-overlay: light-dark(#17171c5c, #08080aa6);
+  --workspace-shadow-panel: none;
+  --workspace-shadow-menu: 0 4px 14px light-dark(#17171c26, #00000066);
+  --workspace-shadow-dialog: 0 8px 28px light-dark(#17171c33, #00000080);
+  --shadow-sm: var(--workspace-shadow-panel);
+  --shadow: var(--workspace-shadow-panel);
+  --shadow-lg: var(--workspace-shadow-dialog);
+  --ring: 0 0 0 var(--workspace-focus-width) var(--workspace-focus);
+  --workspace-radius-mark: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --workspace-space: var(--space-24);
+  --workspace-space-compact: var(--space-16);
+  --workspace-gap: var(--space-8);
+  --workspace-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* The existing root is 15px. Keep type and leading relative to it. */
+  --workspace-text: 1rem;
+  --workspace-leading: calc(22rem / 15);
+  --workspace-text-meta: calc(13rem / 15);
+  --workspace-leading-meta: 1.2rem;
+  --workspace-text-control: calc(14rem / 15);
+  --workspace-leading-control: calc(20rem / 15);
+  --workspace-leading-row: 1.4rem;
+  --workspace-text-section: 1.2rem;
+  --workspace-leading-section: 1.6rem;
+  --workspace-text-title: calc(22rem / 15);
+  --workspace-leading-title: calc(28rem / 15);
+  --workspace-text-display: 1.6rem;
+  --workspace-leading-display: 2rem;
+  --workspace-weight-normal: 400;
+  --workspace-weight-medium: 500;
+  --workspace-weight-semibold: 600;
+  --workspace-heading-tracking: -0.015em;
+  --workspace-control-height: 36px;
+  --workspace-field-height: var(--space-40);
+  --workspace-control-touch: 44px;
+  --workspace-icon-small: 14px;
+  --workspace-icon-size: 16px;
+  --workspace-icon-action: 20px;
+  --workspace-icon-empty: 24px;
+  --workspace-icon-stroke: 1.75;
+  --workspace-focus-width: 2px;
+  --workspace-focus-offset: 2px;
+  --workspace-motion-control: 110ms;
+  --workspace-motion-state: 145ms;
+  --workspace-motion-enter: 165ms;
+  --workspace-motion-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --workspace-transition: var(--workspace-motion-control) var(--workspace-motion-ease);
+  --workspace-toolbar-height: 56px;
+  --workspace-menu-width: 250px;
+  --workspace-modal-width: 480px;
+  --workspace-modal-wide: 920px;
+}
+
+:is(.workspace, .workspace-login)[data-appearance='light'] { color-scheme: only light; }
+:is(.workspace, .workspace-login)[data-appearance='dark'] { color-scheme: only dark; }
+
+@media (max-width: 47.5rem), (pointer: coarse) {
+  :is(.workspace, .workspace-login) {
+    --workspace-control-height: var(--workspace-control-touch);
+    --workspace-field-height: var(--workspace-control-touch);
+  }
+}

@@ -6,6 +6,7 @@ import RequestsPage from './pages/admin/RequestsPage.jsx'
 import DocumentsPage from './pages/admin/DocumentsPage.jsx'
 import OperationsLayout from './pages/operations/OperationsLayout.jsx'
 import InterventionsPage from './pages/operations/InterventionsPage.jsx'
+import './components/WorkspaceInteraction.css'
 
 export default function App() {
   return (

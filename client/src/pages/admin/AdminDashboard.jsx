@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, FileUp, Maximize2, Minimize2, Plus, ShieldAlert, UserMinus, Users } from 'lucide-react'
 import DocList from './components/DocList.jsx'
 import ScheduleTimeline from './components/ScheduleTimeline.jsx'
 import ShiftModal from './components/ShiftModal.jsx'
+import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
+import WorkspacePage from '../../components/WorkspacePage.jsx'
+import WorkspaceOverview from './components/WorkspaceOverview.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
 import { DOC_STATUS } from './utils/documents.js'
+import { workspaceDestination, usesWorkspace } from '../../utils/workspaceNavigation.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }
 
@@ -19,9 +23,12 @@ function greeting() {
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const workspace = usesWorkspace(params)
   const { shifts, personnel, requests, documents, issues, saveShift: storeShift } = useAdminStore()
   const [expanded, setExpanded] = useState(false)
   const [openShiftId, setOpenShiftId] = useState(null)
+  const [shiftFeedback, setShiftFeedback] = useState('')
 
   const total = personnel.length
   const count = (status) => personnel.filter((p) => p.status === status).length
@@ -45,98 +52,129 @@ export default function AdminDashboard() {
 
   function saveShift(change) {
     storeShift(change)
+    if (workspace) setShiftFeedback('Demo schedule saved.')
     setOpenShiftId(null)
   }
 
-  return (
-    <>
-      <main className={`dash ${expanded ? 'is-expanded' : ''}`}>
-        <header className="page-head area-head">
-          <div>
-            <p className="page-head__eyebrow">{today}</p>
-            <h1>{greeting()}, Admin</h1>
+  const requestsRoute = (query) => workspaceDestination('/admin/requests', workspace, query)
+  const documentsRoute = (query) => workspaceDestination('/admin/documents', workspace, query)
+  const newRequest = (
+    <button className={`btn btn--primary${workspace ? ' workspace-toolbar-action' : ''}`} title={workspace ? 'New request' : undefined} onClick={() => navigate(requestsRoute({ new: '1' }))}>
+      <Plus size={16} aria-hidden="true" /> {workspace ? <span>New request</span> : 'New request'}
+    </button>
+  )
+  const dashboard = workspace ? (
+    <WorkspacePage title="Overview" actions={newRequest} feedback={shiftFeedback} scroll>
+      <WorkspaceOverview
+        greeting={greeting()}
+        date={today}
+        stats={stats}
+        requests={upcoming}
+        issues={issues}
+        documents={recentUploads}
+        requestsRoute={requestsRoute}
+        documentsRoute={documentsRoute}
+        shifts={shifts}
+        personnel={personnel}
+        scheduleExpanded={expanded}
+        onToggleSchedule={() => setExpanded((value) => !value)}
+        onSelectShift={(id) => {
+          setShiftFeedback('')
+          setOpenShiftId(id)
+        }}
+      />
+    </WorkspacePage>
+  ) : (
+    <main className={`dash ${expanded ? 'is-expanded' : ''}`}>
+      <header className="page-head area-head">
+        <div>
+          <p className="page-head__eyebrow">{today}</p>
+          <h1>{greeting()}, Admin</h1>
+        </div>
+        <div className="page-head__actions"><WorkspaceViewLink toWorkspace />{newRequest}</div>
+      </header>
+
+      <section className="stats area-stats" aria-label="Daily admin monitoring">
+        {stats.map(({ label, value, note, tone, Icon }) => (
+          <div key={label} className={`stat stat--${tone}`}>
+            <span className="stat__icon">
+              <Icon size={18} />
+            </span>
+            <div>
+              <p className="stat__label">{label}</p>
+              <p className="stat__value">{value}</p>
+              <p className="stat__note">{note}</p>
+            </div>
           </div>
-          <button className="btn btn--primary" onClick={() => navigate('/admin/requests?new=1')}>
-            <Plus size={16} /> Log request
+        ))}
+      </section>
+
+      <DocList
+        className="area-requests"
+        title="Upcoming requests"
+        items={upcoming}
+        limit={expanded ? 10 : 7}
+        moreTo={requestsRoute()}
+        empty="No open requests. You're all caught up."
+        onSelect={(r) => navigate(requestsRoute({ id: r.id }))}
+        renderMeta={(r) => `${r.department} · ${fmtDue(r.due)}`}
+        renderTag={(r) =>
+          isOverdue(r) ? (
+            <span className="tag tag--danger">Overdue</span>
+          ) : (
+            r.urgent && <span className="tag tag--warn">Urgent</span>
+          )
+        }
+      />
+
+      <section className="card area-schedule">
+        <header className="card__head">
+          <div>
+            <h2 className="card__title">Personnel schedule</h2>
+            <p className="card__sub">Today's batches. Click a batch to see or edit who's assigned.</p>
+          </div>
+          <button className="btn btn--ghost btn--sm" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            {expanded ? 'Collapse' : 'Expand'}
           </button>
         </header>
+        <ScheduleTimeline shifts={shifts} personnel={personnel} expanded={expanded} onSelect={setOpenShiftId} />
+      </section>
 
-        <section className="stats area-stats" aria-label="Daily admin monitoring">
-          {stats.map(({ label, value, note, tone, Icon }) => (
-            <div key={label} className={`stat stat--${tone}`}>
-              <span className="stat__icon">
-                <Icon size={18} />
-              </span>
-              <div>
-                <p className="stat__label">{label}</p>
-                <p className="stat__value">{value}</p>
-                <p className="stat__note">{note}</p>
-              </div>
-            </div>
-          ))}
-        </section>
+      {!expanded && (
+        <>
+          <DocList
+            className="area-issues"
+            title="Personnel issues"
+            icon={AlertTriangle}
+            items={issues}
+            limit={4}
+            renderMeta={(i) => `Filed ${i.filed}`}
+            renderTag={(i) => <span className={`tag tag--${ISSUE_TONE[i.type] ?? 'neutral'}`}>{i.type}</span>}
+          />
+          <DocList
+            className="area-uploads"
+            title="Recent uploads"
+            icon={FileUp}
+            items={recentUploads}
+            limit={4}
+            moreTo={documentsRoute()}
+            onSelect={(d) => navigate(documentsRoute({ id: d.id }))}
+            renderMeta={(d) => `${d.department} · ${fmtAgo(d.createdAt)}`}
+            renderTag={(d) => <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>}
+          />
+        </>
+      )}
+    </main>
+  )
 
-        <DocList
-          className="area-requests"
-          title="Upcoming requests"
-          items={upcoming}
-          limit={expanded ? 10 : 7}
-          moreTo="/admin/requests"
-          empty="No open requests. You're all caught up."
-          onSelect={(r) => navigate(`/admin/requests?id=${r.id}`)}
-          renderMeta={(r) => `${r.department} · ${fmtDue(r.due)}`}
-          renderTag={(r) =>
-            isOverdue(r) ? (
-              <span className="tag tag--danger">Overdue</span>
-            ) : (
-              r.urgent && <span className="tag tag--warn">Urgent</span>
-            )
-          }
-        />
-
-        <section className="card area-schedule">
-          <header className="card__head">
-            <div>
-              <h2 className="card__title">Personnel schedule</h2>
-              <p className="card__sub">Today's batches. Click a batch to see or edit who's assigned.</p>
-            </div>
-            <button className="btn btn--ghost btn--sm" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              {expanded ? 'Collapse' : 'Expand'}
-            </button>
-          </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} expanded={expanded} onSelect={setOpenShiftId} />
-        </section>
-
-        {!expanded && (
-          <>
-            <DocList
-              className="area-issues"
-              title="Personnel issues"
-              icon={AlertTriangle}
-              items={issues}
-              limit={4}
-              renderMeta={(i) => `Filed ${i.filed}`}
-              renderTag={(i) => <span className={`tag tag--${ISSUE_TONE[i.type] ?? 'neutral'}`}>{i.type}</span>}
-            />
-            <DocList
-              className="area-uploads"
-              title="Recent uploads"
-              icon={FileUp}
-              items={recentUploads}
-              limit={4}
-              moreTo="/admin/documents"
-              onSelect={(d) => navigate(`/admin/documents?id=${d.id}`)}
-              renderMeta={(d) => `${d.department} · ${fmtAgo(d.createdAt)}`}
-              renderTag={(d) => <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>}
-            />
-          </>
-        )}
-      </main>
-
+  return (
+    <>
+      {dashboard}
       {openShift && (
         <ShiftModal
           key={openShift.id}
+          workspace={workspace}
           shift={openShift}
           shifts={shifts}
           personnel={personnel}

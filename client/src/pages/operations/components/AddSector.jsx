@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Check, Plus, X } from 'lucide-react'
 
 // "+ Add sector" button that turns into a small input. Names are short codes like "7".
@@ -6,11 +6,14 @@ export default function AddSector({ sectors, onAdd, className = '', label = 'Add
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const errorId = useId()
+  const trigger = useRef(null)
 
   function close() {
     setOpen(false)
     setName('')
     setError('')
+    requestAnimationFrame(() => trigger.current?.focus())
   }
 
   function submit() {
@@ -24,7 +27,7 @@ export default function AddSector({ sectors, onAdd, className = '', label = 'Add
 
   if (!open) {
     return (
-      <button type="button" className={`addsector ${className}`} onClick={() => setOpen(true)}>
+      <button ref={trigger} type="button" className={`addsector ${className}`} onClick={() => setOpen(true)}>
         <Plus size={16} /> {label}
       </button>
     )
@@ -53,6 +56,7 @@ export default function AddSector({ sectors, onAdd, className = '', label = 'Add
           placeholder={String(sectors.length + 1)}
           aria-label="New sector number"
           aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
         />
         <button type="button" onClick={submit} aria-label="Add">
           <Check size={15} />
@@ -61,7 +65,7 @@ export default function AddSector({ sectors, onAdd, className = '', label = 'Add
           <X size={15} />
         </button>
       </div>
-      {error && <small className="addsector__error">{error}</small>}
+      {error && <small id={errorId} className="addsector__error" role="alert">{error}</small>}
     </div>
   )
 }

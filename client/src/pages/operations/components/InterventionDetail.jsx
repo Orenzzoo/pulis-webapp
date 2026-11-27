@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { LogOut, X } from 'lucide-react'
 import MessageBox from './MessageBox.jsx'
 import { fmtWhen, todayInput } from '../../../utils/date.js'
@@ -12,71 +12,86 @@ import {
   toIso,
 } from '../utils/interventions.js'
 
-function LogOutForm({ item, onLogOut, onCancel }) {
+function LogOutForm({ item, onLogOut, onCancel, workspace }) {
   const [date, setDate] = useState(todayInput())
   const [time, setTime] = useState(nowTimeInput())
   const [remarks, setRemarks] = useState('')
   const [error, setError] = useState('')
+  const titleId = useId()
+  const errorId = useId()
+  const dateInput = useRef(null)
+  const timeInput = useRef(null)
 
-  function submit() {
-    if (!date || !time) return setError('Enter the time the team got back.')
+  function submit(event) {
+    event.preventDefault()
+    if (!date || !time) {
+      setError('Enter the time the team got back.')
+      const missingInput = date ? timeInput : dateInput
+      missingInput.current?.focus()
+      return
+    }
     const endAt = toIso(date, time)
-    if (new Date(endAt) <= new Date(item.startAt)) return setError('Time back must be after the time out.')
+    if (new Date(endAt) <= new Date(item.startAt)) {
+      setError(workspace ? 'Return time must be after departure.' : 'Time back must be after the time out.')
+      timeInput.current?.focus()
+      return
+    }
     onLogOut(endAt, remarks.trim())
   }
 
   return (
-    <div className="release">
+    <form className="release" onSubmit={submit} noValidate aria-labelledby={workspace ? titleId : undefined}>
+      {workspace && <h3 id={titleId}>Record team return</h3>}
       <div className="form__row">
         <label>
-          Date back
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          {workspace ? 'Return date' : 'Date back'}
+          <input ref={dateInput} autoFocus={workspace} type="date" value={date} aria-required="true"
+            aria-invalid={Boolean(error && !date)} aria-describedby={error ? errorId : undefined}
+            onChange={(e) => {
+              setDate(e.target.value)
+              setError('')
+            }} />
         </label>
         <label>
-          Time back
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          {workspace ? 'Return time' : 'Time back'}
+          <input ref={timeInput} type="time" value={time} aria-required="true"
+            aria-invalid={Boolean(error && date)} aria-describedby={error ? errorId : undefined}
+            onChange={(e) => {
+              setTime(e.target.value)
+              setError('')
+            }} />
         </label>
       </div>
       <label>
-        Remarks
+        {workspace ? <span>Remarks <span className="form__opt">(optional)</span></span> : 'Remarks'}
         <textarea rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. No untoward incident." />
       </label>
-      {error && <p className="form__error">{error}</p>}
+      {error && <p id={errorId} className="form__error" role="alert">{error}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit}>Log out team</button>
+        <button type="button" className="btn btn--ghost" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn btn--primary">{workspace ? 'Confirm return' : 'Log out team'}</button>
       </div>
-    </div>
+    </form>
   )
 }
 
-export default function InterventionDetail({ item, station, onLogOut, onClose }) {
+export default function InterventionDetail({ item, station, titleId, workspace, onLogOut, onClose }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const ongoing = isOngoing(item)
   const [msg, setMsg] = useState(ongoing ? 'in' : 'out')
+  const [returned, setReturned] = useState(false)
+  const reportSelect = useRef(null)
+  const returnAction = useRef(null)
 
-  return (
-    <aside className="detail" aria-label={`Intervention ${item.id}`}>
-      <header className="detail__head">
-        <div>
-          <small>{item.id} · {sectorLabel(item)}</small>
-          <h2>{item.activity}</h2>
-          <span className={`status status--${ongoing ? 'ongoing' : 'completed'}`}>
-            {ongoing ? `Out for ${fmtDuration(item.startAt)}` : 'Back'}
-          </span>
-        </div>
-        <button className="modal__close" onClick={onClose} aria-label="Close details">
-          <X size={20} />
-        </button>
-      </header>
-
+  const body = (
+    <>
       <dl className="detail__facts">
         <dt>Location</dt>
         <dd>{item.location}</dd>
-        <dt>Time out</dt>
+        <dt>{workspace ? 'Departure' : 'Time out'}</dt>
         <dd>{fmtWhen(item.startAt)}</dd>
-        <dt>Time back</dt>
-        <dd>{ongoing ? '—' : `${fmtWhen(item.endAt)} (${fmtDuration(item.startAt, item.endAt)})`}</dd>
+        <dt>{workspace ? 'Return' : 'Time back'}</dt>
+        <dd>{ongoing ? (workspace ? 'Team is still out' : '—') : `${fmtWhen(item.endAt)} (${fmtDuration(item.startAt, item.endAt)})`}</dd>
         <dt>Supervisor</dt>
         <dd>{item.commander}</dd>
         <dt>Team leader</dt>
@@ -102,8 +117,8 @@ export default function InterventionDetail({ item, station, onLogOut, onClose })
 
       {ongoing && !loggingOut && (
         <div className="detail__actions">
-          <button className="btn btn--primary" onClick={() => setLoggingOut(true)}>
-            <LogOut size={15} /> Team is back – log out
+          <button ref={returnAction} className="btn btn--primary" onClick={() => setLoggingOut(true)}>
+            <LogOut size={15} aria-hidden="true" /> {workspace ? 'Record team return' : 'Team is back – log out'}
           </button>
         </div>
       )}
@@ -111,28 +126,52 @@ export default function InterventionDetail({ item, station, onLogOut, onClose })
       {loggingOut && (
         <LogOutForm
           item={item}
+          workspace={workspace}
           onLogOut={(endAt, remarks) => {
             onLogOut(endAt, remarks)
             setLoggingOut(false)
             setMsg('out')
+            setReturned(true)
+            if (workspace) requestAnimationFrame(() => reportSelect.current?.focus())
           }}
-          onCancel={() => setLoggingOut(false)}
+          onCancel={() => {
+            setLoggingOut(false)
+            if (workspace) requestAnimationFrame(() => returnAction.current?.focus())
+          }}
         />
       )}
 
       {!ongoing && (
-        <nav className="segmented" aria-label="Report to copy">
-          <button className={msg === 'in' ? 'is-active' : ''} onClick={() => setMsg('in')}>Log-in report</button>
-          <button className={msg === 'out' ? 'is-active' : ''} onClick={() => setMsg('out')}>Log-out report</button>
-        </nav>
+        <div className="segmented ops-report-select" role="group" aria-label="Report to copy">
+          <button type="button" className={msg === 'in' ? 'is-active' : ''} aria-pressed={msg === 'in'} onClick={() => setMsg('in')}>Log-in report</button>
+          <button ref={reportSelect} type="button" className={msg === 'out' ? 'is-active' : ''} aria-pressed={msg === 'out'} onClick={() => setMsg('out')}>Log-out report</button>
+        </div>
       )}
       {msg === 'in' || ongoing ? (
-        <MessageBox title="Log-in report for the group chat" text={loginMessage(item, station)} />
+        <MessageBox title="Log-in report for the group chat" text={loginMessage(item, station)} workspace={workspace} />
       ) : (
-        <MessageBox title="Log-out report for the group chat" text={logoutMessage(item, station)} />
+        <MessageBox title="Log-out report for the group chat" text={logoutMessage(item, station)} workspace={workspace} />
       )}
 
       <p className="detail__foot">Logged by {item.loggedBy}</p>
+    </>
+  )
+
+  return (
+    <aside className="detail" aria-label={`Intervention ${item.id}`}>
+      <header className="detail__head">
+        <div>
+          <small>{item.id} · {sectorLabel(item)}</small>
+          <h2 id={titleId}>{item.activity}</h2>
+          <span className={`status status--${ongoing ? 'ongoing' : 'completed'}`} role={workspace ? 'status' : undefined}>
+            {ongoing ? `Out for ${fmtDuration(item.startAt)}` : workspace ? (returned ? 'Return recorded' : 'Returned') : 'Back'}
+          </span>
+        </div>
+        <button className="modal__close" onClick={onClose} aria-label="Close details">
+          <X size={20} aria-hidden="true" />
+        </button>
+      </header>
+      {workspace ? <section className="ops-detail-body" aria-label="Report details" tabIndex={0}>{body}</section> : body}
     </aside>
   )
 }

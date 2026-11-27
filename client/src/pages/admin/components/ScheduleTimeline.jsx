@@ -2,11 +2,7 @@
 // are drawn as two segments. A vertical line marks the current time.
 // The chart scrolls sideways; batch labels stay pinned on the left.
 import { useEffect, useRef } from 'react'
-import { fmtHour } from '../utils/time.js'
-
-function segments(start, end) {
-  return start < end ? [[start, end]] : [[start, 24], [0, end]]
-}
+import { fmtHour, shiftSegments } from '../utils/time.js'
 
 const pct = (h) => `${(h / 24) * 100}%`
 
@@ -43,7 +39,7 @@ export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect
       {shifts.map((shift) => {
         const crew = personnel.filter((p) => p.shiftId === shift.id)
         const onDuty = crew.filter((p) => p.status === 'on-duty').length
-        const segs = segments(shift.start, shift.end)
+        const segs = shiftSegments(shift.start, shift.end)
         // label the longest piece of an overnight shift
         const main = segs.reduce((best, seg, i) => (seg[1] - seg[0] > segs[best][1] - segs[best][0] ? i : best), 0)
         const label = `${shift.name} · ${fmtHour(shift.start)}–${fmtHour(shift.end)} · ${crew.length} personnel`

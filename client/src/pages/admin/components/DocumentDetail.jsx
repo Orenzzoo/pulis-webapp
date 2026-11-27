@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
 import { fmtWhen } from '../../../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
+import DocumentAttachment from './DocumentAttachment.jsx'
 
 // In review -> Validating -> Approved/Declined -> Released
 function StatusTracker({ doc }) {
@@ -20,25 +21,82 @@ function StatusTracker({ doc }) {
   )
 }
 
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose }) {
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, workspace = false }) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const heading = useRef(null)
+  const declineButton = useRef(null)
   const next = NEXT_STEP[doc.status]
 
   function decline() {
     if (!reason.trim()) return setError('Give a reason so the uploader knows what to fix.')
     onDecline(reason.trim())
     setDeclining(false)
+    if (workspace) heading.current?.focus()
   }
 
+  function cancelDecline() {
+    setDeclining(false)
+    if (!workspace) return
+    setError('')
+    requestAnimationFrame(() => declineButton.current?.focus({ preventScroll: true }))
+  }
+
+  const reviewActions = declining ? (
+    <div className="release">
+      <label>
+        Reason for declining
+        <textarea
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'document-decline-error' : undefined}
+          autoFocus
+        />
+      </label>
+      {error && <p className="form__error" id="document-decline-error" role="alert">{error}</p>}
+      <div className="detail__actions">
+        <button className="btn btn--ghost" onClick={cancelDecline}>Cancel</button>
+        <button className="btn btn--danger" onClick={decline}>Decline document</button>
+      </div>
+    </div>
+  ) : (next || canDecline(doc)) && (
+    <div className="detail__actions">
+      {next && (
+        <button className="btn btn--primary" onClick={() => {
+          onAdvance()
+          if (workspace && next.to === 'released') heading.current?.focus()
+        }}>{next.label}</button>
+      )}
+      {canDecline(doc) && (
+        <button ref={declineButton} className="btn btn--ghost btn--ghost-danger" onClick={() => setDeclining(true)}>Decline</button>
+      )}
+    </div>
+  )
+
+  const history = (
+    <>
+      <h3 className="panel__title detail__history-title">History</h3>
+      <ol className="detail__history">
+        {[...doc.history].reverse().map((entry, index) => (
+          <li key={index}>
+            <strong>{entry.action}</strong>
+            <small>{entry.by} · {fmtWhen(entry.at)}</small>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+
   return (
-    <aside className="detail" aria-label={`Document ${doc.id}`}>
+    <aside className={`detail${workspace ? ' document-detail--workspace' : ''}`} aria-label={`Document ${doc.id}`}>
       <header className="detail__head">
         <div>
           <small>{doc.refNo ? `${doc.id} · ${doc.refNo}` : doc.id}</small>
-          <h2>{doc.title}</h2>
-          <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
+          <h2 ref={heading} tabIndex={workspace ? -1 : undefined}>{doc.title}</h2>
+          <span className={`status status--${doc.status}`} role={workspace ? 'status' : undefined}>{DOC_STATUS[doc.status]}</span>
         </div>
         <button className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
@@ -47,7 +105,41 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
 
       <StatusTracker doc={doc} />
 
-      <dl className="detail__facts">
+      {workspace && reviewActions}
+      <DocumentFacts doc={doc} typeLabel={typeLabel} workspace={workspace} />
+
+      {workspace ? <DocumentAttachment file={doc.file} /> : (
+        <div className="docfile">
+          <FileText size={20} />
+          {doc.file ? (
+            <>
+              <span><strong>{doc.file.name}</strong><small>{fmtSize(doc.file.size)}</small></span>
+              <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
+                <ExternalLink size={14} /> View
+              </a>
+              <a className="btn btn--ghost btn--sm" href={doc.file.url} download={doc.file.name} aria-label="Download" title="Download">
+                <Download size={14} />
+              </a>
+            </>
+          ) : <span><strong>Sample record</strong><small>No file attached in this demo data.</small></span>}
+        </div>
+      )}
+
+      {doc.status === 'declined' && (
+        <div className="detail__result detail__result--declined">
+          <span><strong>Reason:</strong> {doc.declineReason}</span>
+        </div>
+      )}
+
+      {!workspace && reviewActions}
+      {workspace ? <section className="record-history">{history}</section> : history}
+    </aside>
+  )
+}
+
+function DocumentFacts({ doc, typeLabel, workspace }) {
+  const facts = (
+    <dl className="detail__facts">
         <dt>Type</dt>
         <dd>{typeLabel}</dd>
         <dt>Department</dt>
@@ -62,71 +154,12 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
             <dd>{doc.notes}</dd>
           </>
         )}
-      </dl>
-
-      <div className="docfile">
-        <FileText size={20} />
-        {doc.file ? (
-          <>
-            <span>
-              <strong>{doc.file.name}</strong>
-              <small>{fmtSize(doc.file.size)}</small>
-            </span>
-            <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
-              <ExternalLink size={14} /> View
-            </a>
-            <a className="btn btn--ghost btn--sm" href={doc.file.url} download={doc.file.name} aria-label="Download" title="Download">
-              <Download size={14} />
-            </a>
-          </>
-        ) : (
-          <span>
-            <strong>Sample record</strong>
-            <small>No file attached in this demo data.</small>
-          </span>
-        )}
-      </div>
-
-      {doc.status === 'declined' && (
-        <div className="detail__result detail__result--declined">
-          <span><strong>Reason:</strong> {doc.declineReason}</span>
-        </div>
-      )}
-
-      {!declining && (next || canDecline(doc)) && (
-        <div className="detail__actions">
-          {next && (
-            <button className="btn btn--primary" onClick={onAdvance}>{next.label}</button>
-          )}
-          {canDecline(doc) && (
-            <button className="btn btn--ghost btn--ghost-danger" onClick={() => setDeclining(true)}>Decline</button>
-          )}
-        </div>
-      )}
-
-      {declining && (
-        <div className="release">
-          <label>
-            Reason for declining
-            <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
-          </label>
-          {error && <p className="form__error">{error}</p>}
-          <div className="detail__actions">
-            <button className="btn btn--ghost" onClick={() => setDeclining(false)}>Cancel</button>
-            <button className="btn btn--danger" onClick={decline}>Decline document</button>
-          </div>
-        </div>
-      )}
-
-      <h3 className="panel__title detail__history-title">History</h3>
-      <ol className="detail__history">
-        {[...doc.history].reverse().map((h, i) => (
-          <li key={i}>
-            <strong>{h.action}</strong>
-            <small>{h.by} · {fmtWhen(h.at)}</small>
-          </li>
-        ))}
-      </ol>
-    </aside>
+    </dl>
   )
+  return workspace ? (
+    <section>
+      <h3 className="detail__section-heading">Document details</h3>
+      {facts}
+    </section>
+  ) : facts
 }

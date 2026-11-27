@@ -55,3 +55,10 @@ export function fmtSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+export function documentPreviewKind(file) {
+  if (!file?.url?.startsWith('blob:')) return null
+  if (file.type === 'application/pdf' && navigator.pdfViewerEnabled !== false) return 'pdf'
+  if (file.type === 'image/jpeg' || file.type === 'image/png') return 'image'
+  return null
+}

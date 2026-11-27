@@ -1,0 +1,47 @@
+.workspace .shift-editor {
+  width: min(47rem, 100%);
+  max-height: min(50rem, calc(100dvh - var(--space-32)));
+  overflow: hidden;
+}
+.shift-editor :is(.modal__head, .modal__foot) { flex: none; }
+.workspace .shift-editor__body {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-16) var(--workspace-space);
+  scroll-padding-block: var(--space-12);
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-thumb) transparent;
+}
+.shift-editor .modal__times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10rem));
+  gap: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.shift-roster-title {
+  margin: var(--space-20) 0 var(--space-8);
+  font-size: var(--workspace-text);
+  line-height: var(--workspace-leading-row);
+  font-weight: var(--workspace-weight-semibold);
+}
+.shift-editor .modal__list { padding: 0; border-top: 1px solid var(--border); overflow: visible; }
+.shift-editor .modal__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, auto) minmax(8rem, 12rem);
+  gap: var(--space-12);
+  opacity: 1;
+}
+.shift-editor .modal__list li.is-moving { opacity: 1; background: var(--workspace-toolbar); }
+.shift-editor .modal__person { overflow-wrap: anywhere; }
+.shift-editor .modal__person strong { font-size: var(--workspace-text); }
+.shift-editor .modal__person small { font-size: var(--workspace-text-meta); }
+.shift-editor .modal__list .badge { justify-self: start; }
+.shift-editor .modal__add { padding: var(--space-12) 0 0; }
+.shift-editor .modal__add select { width: 0; }
+
+@media (max-width: 33rem) {
+  .shift-editor .modal__list li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); }
+  .shift-editor .modal__list select { grid-column: 1 / -1; width: 100%; }
+}

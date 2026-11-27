@@ -371,12 +371,26 @@
   font-weight: 500;
 }
 
-.release__modes button[aria-selected='true'] {
+.release__modes button[aria-pressed='true'] {
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
   box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
 }
+
+.request-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+.request-dialog:not([open]) { display: none; }
+.request-dialog::backdrop { background: transparent; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {

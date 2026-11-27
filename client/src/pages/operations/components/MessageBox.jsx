@@ -1,29 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 
 // Report text styled like a chat bubble, with a button to copy it for Viber.
-export default function MessageBox({ title, text }) {
-  const [copied, setCopied] = useState(false)
+export default function MessageBox({ title, text, workspace, headingRef, draft = false }) {
+  const [feedback, setFeedback] = useState(null)
+  const reset = useRef(null)
+  const result = feedback?.text === text ? feedback.result : null
+  const copied = result === 'copied'
+  const Heading = headingRef && workspace ? 'h2' : 'h3'
+
+  useEffect(() => () => clearTimeout(reset.current), [])
 
   async function copy() {
+    clearTimeout(reset.current)
     try {
       await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      setFeedback({ text, result: 'copied' })
+      reset.current = setTimeout(() => setFeedback(null), 2000)
     } catch {
-      setCopied(false)
+      setFeedback({ text, result: 'failed' })
     }
   }
 
   return (
-    <section className="msgbox">
+    <section className={draft ? 'msgbox msgbox--draft' : 'msgbox'}>
       <header>
-        <h3>{title}</h3>
-        <button type="button" className={`btn btn--sm ${copied ? 'btn--ok' : 'btn--ghost'}`} onClick={copy}>
-          {copied ? <Check size={14} /> : <Copy size={14} />}
+        {draft ? (
+          <div>
+            <Heading ref={headingRef} tabIndex={-1}>{title}</Heading>
+            <p>Log the departure to save this report.</p>
+          </div>
+        ) : <Heading ref={headingRef} tabIndex={headingRef && workspace ? -1 : undefined}>{title}</Heading>}
+        <button type="button" className={`btn btn--sm ${copied ? 'btn--ok' : 'btn--ghost'}`} onClick={copy}
+          aria-label={workspace ? `Copy ${title.toLowerCase()}` : undefined}>
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </header>
+      <span className="ops-visually-hidden" role="status">{copied && 'Report copied.'}</span>
+      {result === 'failed' && <p className="msgbox__error" role="alert">Couldn’t copy. Select the report text and copy it manually.</p>}
       <pre>{text}</pre>
     </section>
   )

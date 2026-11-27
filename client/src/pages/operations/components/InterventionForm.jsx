@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { cloneElement, useId, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import AddSector from './AddSector.jsx'
 import PatrollerInput from './PatrollerInput.jsx'
@@ -6,10 +6,14 @@ import { blankForm, defaultInformation, formToReport, validateForm } from '../ut
 
 // The whole report on one page: type, check the preview, log it.
 // Controlled by the page (`onChange` is its setState), which also shows the live group-chat preview.
-export default function InterventionForm({ value: f, onChange, sectors, activities, roster, onAddSector, onSave }) {
+export default function InterventionForm({ value: f, onChange, sectors, activities, roster, onAddSector, onSave, workspace }) {
   const [tried, setTried] = useState(false)
+  const [patrollerInputKey, setPatrollerInputKey] = useState(0)
+  const formId = useId()
   const errors = validateForm(f)
   const err = (key) => tried && errors[key]
+  const invalid = Object.values(errors).some(Boolean)
+  const Heading = workspace ? 'h3' : 'h2'
 
   // Functional update so quick successive edits never overwrite each other.
   const update = (patch) => onChange((cur) => ({ ...cur, ...patch }))
@@ -18,27 +22,49 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
   function submit(e) {
     e.preventDefault()
     setTried(true)
-    if (Object.values(errors).some(Boolean)) {
+    if (invalid) {
       // Jump to the first problem once the error styles have rendered.
       const formEl = e.currentTarget
-      requestAnimationFrame(() => formEl.querySelector('.is-invalid input, .is-invalid select, .is-invalid button')?.focus())
+      requestAnimationFrame(() => formEl.querySelector('.is-invalid input, .is-invalid select, .is-invalid [role="radio"]')?.focus())
       return
     }
     onSave(formToReport(f))
     setTried(false)
+    setPatrollerInputKey((key) => key + 1)
   }
 
-  const field = (key, label, input, hint) => (
-    <label className={err(key) ? 'is-invalid' : ''}>
-      {label}
-      {input}
-      {err(key) ? <em>{errors[key]}</em> : hint && <small>{hint}</small>}
-    </label>
-  )
+  function field(key, label, input, hint, control = key) {
+    const id = `${formId}-${control}`
+    const message = err(key) ? <em id={id}>{errors[key]}</em> : hint && <small id={id}>{hint}</small>
+    return (
+      <label className={err(key) ? 'is-invalid' : ''}>
+        <span id={`${id}-label`}>{label}</span>
+        {cloneElement(input, {
+          'aria-labelledby': `${id}-label`,
+          'aria-invalid': Boolean(err(key)),
+          'aria-required': key in errors ? true : undefined,
+          'aria-describedby': message ? id : undefined,
+        })}
+        {message}
+      </label>
+    )
+  }
   const optional = (label) => <span>{label} <span className="form__opt">(optional)</span></span>
+  const addSector = (label) => (
+    <AddSector className="sectorpick__add" label={label} sectors={sectors} onAdd={(sector) => {
+      onAddSector(sector)
+      update({ sector })
+    }} />
+  )
 
   return (
     <form className="card opsform" onSubmit={submit} noValidate>
+      {workspace && (
+        <header className="ops-editor-head">
+          <h2>Log a departure</h2>
+          <p>Enter the team’s details to prepare a report for the group chat.</p>
+        </header>
+      )}
       <datalist id="roster-names">
         {roster.map((name) => (
           <option key={name} value={name} />
@@ -46,13 +72,35 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       </datalist>
 
       <section>
-        <h2 className="opsform__title"><span>1</span> When and where</h2>
+        <Heading className="opsform__title">{!workspace && <span>1</span>} {workspace ? 'Departure details' : 'When and where'}</Heading>
         <div className="form form--grid">
           {field('date', 'Date', <input type="date" value={f.date} onChange={set('date')} />)}
-          {field('time', 'Time out', <input type="time" value={f.time} onChange={set('time')} />)}
+          {field('time', workspace ? 'Departure time' : 'Time out', <input type="time" value={f.time} onChange={set('time')} />)}
           <div className={`form__wide ${err('sector') ? 'is-invalid' : ''}`}>
-            <span className="form__label">Sector</span>
-            <div className={`sectorpick ${err('sector') ? 'is-invalid' : ''}`} role="radiogroup" aria-label="Sector">
+            {!workspace && <span className="form__label">Sector</span>}
+            {workspace ? (
+              <div className="ops-sector-controls">
+                <div className="ops-sector-group">
+                  <span id={`${formId}-sector-label`} className="form__label">Sector</span>
+                  <div className="ops-sector-choices">
+                    <div className="ops-sector-options" role="radiogroup" aria-labelledby={`${formId}-sector-label`}
+                      aria-required="true" aria-invalid={Boolean(err('sector'))} aria-describedby={err('sector') ? `${formId}-sector` : undefined}>
+                      {sectors.map((sector) => (
+                        <label key={sector}>
+                          <input type="radio" name={`${formId}-sector-choice`} value={sector} checked={f.sector === sector} onChange={set('sector')} />
+                          <span>{sector}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {addSector('Add sector')}
+                  </div>
+                </div>
+                <label className="ops-subsector">
+                  {optional('Sub-sector')}
+                  <input value={f.subSector} onChange={set('subSector')} maxLength={2} placeholder="e.g. B" />
+                </label>
+              </div>
+            ) : <div className={`sectorpick ${err('sector') ? 'is-invalid' : ''}`} role="radiogroup" aria-label="Sector" aria-describedby={`${formId}-sector`}>
               {sectors.map((s) => (
                 <button
                   type="button"
@@ -65,15 +113,7 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
                   {s}
                 </button>
               ))}
-              <AddSector
-                className="sectorpick__add"
-                label="Add"
-                sectors={sectors}
-                onAdd={(s) => {
-                  onAddSector(s)
-                  update({ sector: s })
-                }}
-              />
+              {addSector('Add')}
               <input
                 className="sectorpick__sub"
                 value={f.subSector}
@@ -82,8 +122,10 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
                 placeholder="Sub"
                 aria-label="Sub-sector letter (optional)"
               />
-            </div>
-            {err('sector') ? <em className="form__error">{errors.sector}</em> : <small className="form__hint">Add a sub-sector letter if any, like 3B.</small>}
+            </div>}
+            {err('sector') ? <em id={`${formId}-sector`} className="form__error">{errors.sector}</em> : (
+              !workspace && <small id={`${formId}-sector`} className="form__hint">Add a sub-sector letter if any, like 3B.</small>
+            )}
           </div>
           {field('activity', 'Activity', (
             <select value={f.activity} onChange={set('activity')}>
@@ -94,7 +136,7 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
             </select>
           ))}
           {f.activity === 'Other'
-            ? field('activity', 'What activity?', <input value={f.otherActivity} onChange={set('otherActivity')} />)
+            ? field('activity', workspace ? 'Activity name' : 'What activity?', <input value={f.otherActivity} onChange={set('otherActivity')} />, null, 'other-activity')
             : <span className="form__spacer" />}
           <div className="form__wide">
             {field('location', 'Location / route', (
@@ -105,7 +147,7 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       </section>
 
       <section>
-        <h2 className="opsform__title"><span>2</span> Team</h2>
+        <Heading className="opsform__title">{!workspace && <span>2</span>} Team</Heading>
         <div className="form form--grid">
           {field('commander', 'Sector commander / supervisor', (
             <input value={f.commander} onChange={set('commander')} placeholder="Rank and name" list="roster-names" />
@@ -118,28 +160,34 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
           <div className={`form__wide ${err('patrollers') ? 'is-invalid' : ''}`}>
             <span className="form__label">Patrollers</span>
             <PatrollerInput
+              key={patrollerInputKey}
               value={f.patrollers}
               onChange={(patrollers) => update({ patrollers })}
               suggestions={roster}
               invalid={err('patrollers')}
+              describedBy={`${formId}-patrollers`}
             />
-            {err('patrollers') ? <em className="form__error">{errors.patrollers}</em> : <small className="form__hint">Type a name and press Enter. Add as many as went out.</small>}
+            {err('patrollers') ? <em id={`${formId}-patrollers`} className="form__error">{errors.patrollers}</em> : (
+              <small id={`${formId}-patrollers`} className="form__hint">{workspace ? 'Type a name, then press Enter or choose Add.' : 'Type a name and press Enter. Add as many as went out.'}</small>
+            )}
           </div>
         </div>
       </section>
 
       <section>
-        <h2 className="opsform__title"><span>3</span> Information</h2>
+        <Heading className="opsform__title">{!workspace && <span>3</span>} {workspace ? 'Report wording' : 'Information'}</Heading>
         <div className="form">
           <label>
-            {optional('Details')}
+            <span id={`${formId}-wording-label`}>{optional(workspace ? 'Custom wording' : 'Details')}</span>
             <textarea
-              rows={6}
+              aria-labelledby={`${formId}-wording-label`}
+              aria-describedby={`${formId}-wording-hint`}
+              rows={workspace ? 3 : 6}
               value={f.information}
               onChange={set('information')}
               placeholder={defaultInformation(formToReport(f))}
             />
-            <small>Leave blank to use the standard wording shown in grey. Type here if this one was different.</small>
+            <small id={`${formId}-wording-hint`}>{workspace ? 'Leave blank to use the standard wording in the live preview.' : 'Leave blank to use the standard wording shown in grey. Type here if this one was different.'}</small>
           </label>
           {f.information && (
             <button type="button" className="btn btn--ghost btn--sm opsform__reset" onClick={() => update({ information: '' })}>
@@ -150,13 +198,14 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       </section>
 
       <footer className="opsform__foot">
-        {tried && Object.values(errors).some(Boolean) && <p className="form__error">Fill in the highlighted fields.</p>}
+        {tried && invalid && <p className="form__error" role="alert">Fill in the highlighted fields.</p>}
         <span className="modal__spacer" />
         <button type="button" className="btn btn--ghost" onClick={() => {
           setTried(false)
+          setPatrollerInputKey((key) => key + 1)
           onChange(blankForm(f.commander))
-        }}>Clear</button>
-        <button type="submit" className="btn btn--primary">Log intervention</button>
+        }}>{workspace ? 'Clear form' : 'Clear'}</button>
+        <button type="submit" className="btn btn--primary">{workspace ? 'Log departure' : 'Log intervention'}</button>
       </footer>
     </form>
   )

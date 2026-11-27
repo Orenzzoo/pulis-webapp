@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Inbox, Plus, Search } from 'lucide-react'
 import NewRequestModal from './components/NewRequestModal.jsx'
 import RequestDetail from './components/RequestDetail.jsx'
+import WorkspaceRequests from './components/WorkspaceRequests.jsx'
+import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtDue, isOverdue } from '../../utils/date.js'
 import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from './utils/requests.js'
+import { workspaceSearch, usesWorkspace } from '../../utils/workspaceNavigation.js'
 import './Requests.css'
 
 export default function RequestsPage() {
@@ -14,10 +17,20 @@ export default function RequestsPage() {
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
+  const [createdId, setCreatedId] = useState(null)
+  const newButton = useRef(null)
+  const restoreNewButton = useRef(false)
 
   const selectedId = params.get('id')
   const selected = requests.find((r) => r.id === selectedId)
   const creating = params.get('new') === '1'
+  const preview = usesWorkspace(params)
+
+  useEffect(() => {
+    if (creating || !restoreNewButton.current) return
+    restoreNewButton.current = false
+    newButton.current?.focus()
+  }, [creating])
 
   const count = (id) => (id === 'all' ? requests.length : requests.filter((r) => r.status === id).length)
 
@@ -29,14 +42,63 @@ export default function RequestsPage() {
       return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.due) - new Date(a.due)
     })
 
+  function show(next = {}) {
+    setParams(workspaceSearch(next, preview))
+  }
+
   function select(id) {
-    setParams(id ? { id } : {})
+    show(id ? { id } : {})
   }
 
   function create(fields) {
     const request = store.createRequest(fields)
+    if (preview) setCreatedId(request.id)
     setTab('all')
     select(request.id)
+  }
+
+  function cancelCreate() {
+    restoreNewButton.current = true
+    select(preview ? selectedId : null)
+  }
+
+  const detail = selected && (
+    <RequestDetail
+      key={selected.id}
+      request={selected}
+      documents={documents}
+      store={store}
+      onClose={() => select(null)}
+      workspace={preview}
+    />
+  )
+  const createModal = creating && (
+    <NewRequestModal departments={store.departments} onCreate={create} onClose={cancelCreate} workspace={preview} />
+  )
+
+  if (preview) {
+    return (
+      <>
+        <WorkspaceRequests
+          requests={shown}
+          selected={selected}
+          creating={creating}
+          missing={Boolean(selectedId && !selected)}
+          count={count}
+          tab={tab}
+          query={query}
+          onTab={setTab}
+          onQuery={setQuery}
+          onSelect={select}
+          onNew={() => show(selectedId ? { id: selectedId, new: '1' } : { new: '1' })}
+          newButton={newButton}
+          feedback={selectedId && selectedId === createdId && selected?.status === 'pending' ? 'Demo request created.' : ''}
+        >
+          {detail}
+        </WorkspaceRequests>
+        {createModal}
+      </>
+    )
   }
 
   return (
@@ -46,9 +108,12 @@ export default function RequestsPage() {
           <h1>Document requests</h1>
           <p>Track what other departments asked for and release documents when they're ready.</p>
         </div>
-        <button className="btn btn--primary" onClick={() => setParams({ new: '1' })}>
-          <Plus size={16} /> New request
-        </button>
+        <div className="page-head__actions">
+          <WorkspaceViewLink toWorkspace />
+          <button className="btn btn--primary" ref={newButton} onClick={() => show({ new: '1' })}>
+            <Plus size={16} /> New request
+          </button>
+        </div>
       </header>
 
       <section className="card requests__main">
@@ -116,19 +181,8 @@ export default function RequestsPage() {
         )}
       </section>
 
-      {selected && (
-        <RequestDetail
-          key={selected.id}
-          request={selected}
-          documents={documents}
-          store={store}
-          onClose={() => select(null)}
-        />
-      )}
-
-      {creating && (
-        <NewRequestModal departments={store.departments} onCreate={create} onClose={() => setParams({})} />
-      )}
+      {detail}
+      {createModal}
     </main>
   )
 }

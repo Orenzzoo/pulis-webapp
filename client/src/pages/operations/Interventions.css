@@ -36,6 +36,16 @@
   overflow-y: auto;
 }
 
+.ops-legacy-activity { display: contents; }
+.ops-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- Report form ---------- */
 .opsform {
   padding: 0;
@@ -237,6 +247,7 @@
 
 /* ---------- Group-chat message ---------- */
 .msgbox {
+  position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
@@ -258,6 +269,8 @@
   font-size: 0.82rem;
   font-weight: 600;
 }
+
+.msgbox__error { margin: 0; padding: 8px 14px; color: var(--danger); font-size: 0.85rem; }
 
 .msgbox pre {
   margin: 12px;

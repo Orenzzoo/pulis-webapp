@@ -1,0 +1,117 @@
+.overview-calendar {
+  --overview-calendar-columns: minmax(126px, 0.21fr) minmax(0, 1fr) 78px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--workspace-inspector);
+}
+
+.overview-calendar ul { margin: 0; padding: 0; list-style: none; }
+
+.overview-calendar__axis,
+.overview-calendar__row {
+  display: grid;
+  grid-template-columns: var(--overview-calendar-columns);
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  padding: 0 13px;
+}
+
+.overview-calendar__axis {
+  min-height: 34px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--workspace-toolbar);
+  color: var(--muted);
+  font-size: var(--workspace-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.overview-calendar__axis > :first-child,
+.overview-calendar__axis > :last-child { align-self: center; }
+.overview-calendar__axis > :last-child { text-align: right; }
+.overview-calendar__hours,
+.overview-calendar__track {
+  container: schedule-track / inline-size;
+  position: relative;
+  min-width: 0;
+  font-size: var(--workspace-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.overview-calendar__hours > span { position: absolute; top: 8px; transform: translateX(-50%); }
+
+.overview-calendar__row {
+  min-height: 48px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.overview-calendar__row:hover { background: var(--workspace-hover); }
+.overview-calendar__row:active { background: var(--workspace-pressed); }
+.overview-calendar__row:focus-visible { outline-offset: -2px; }
+.overview-calendar li:last-child .overview-calendar__row { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.overview-calendar__batch,
+.overview-calendar__crew {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding-block: 4px;
+}
+.overview-calendar__batch strong { font-size: var(--workspace-text); line-height: var(--workspace-leading-row); font-weight: var(--workspace-weight-semibold); }
+.overview-calendar small { color: var(--muted); font-size: var(--workspace-text-meta); line-height: var(--workspace-leading-meta); }
+.overview-calendar__crew { position: relative; text-align: right; font-variant-numeric: tabular-nums; }
+.overview-calendar__assigned-label { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.overview-calendar__gridline,
+.overview-calendar__now { position: absolute; inset-block: 0; width: 1px; background: var(--border); }
+.overview-calendar__bar {
+  position: absolute;
+  top: 50%;
+  height: 20px;
+  transform: translateY(-50%);
+  border-inline-start: 2px solid var(--shift);
+  border-radius: 4px;
+  background: light-dark(color-mix(in srgb, var(--shift) 17%, var(--surface)), color-mix(in srgb, var(--shift) 27%, var(--surface)));
+}
+.overview-calendar__row:hover .overview-calendar__bar { background: color-mix(in srgb, var(--shift) 34%, var(--surface)); }
+.overview-calendar__now { left: var(--schedule-now); background: var(--danger); }
+.overview-calendar__hours > .overview-calendar__now-dot {
+  inset: auto auto -2px var(--schedule-now);
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.overview-calendar__legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: var(--workspace-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.overview-calendar__legend span { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); }
+
+/* Twelve two-hour intervals need room for one label and a gap apiece. */
+@container schedule-track (width < calc(12 * (5ch + 0.5rem))) {
+  .overview-calendar__hours > [data-minor],
+  .overview-calendar__gridline[data-minor] { display: none; }
+}
+
+@media (max-width: 44rem) {
+  .overview-calendar__axis,
+  .overview-calendar__track,
+  .overview-calendar__legend { display: none; }
+  .overview-calendar__row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 46px; }
+  .overview-calendar li:first-child .overview-calendar__row { border-top: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .overview-calendar__assigned-label { position: static; width: auto; height: auto; clip-path: none; }
+}
+
+@media (forced-colors: active) {
+  .overview-calendar__bar { border: 1px solid ButtonText; }
+  .overview-calendar__now { background: Highlight; forced-color-adjust: none; }
+}

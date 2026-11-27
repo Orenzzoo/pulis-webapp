@@ -1,7 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { FileText, Mail, Siren } from 'lucide-react'
 import OpsStoreProvider from './store/OpsStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, buttons, forms, modal, status pills) still live with the admin
 // pages. Move them to src/styles/ when they get split up.
@@ -9,20 +7,11 @@ import '../admin/Admin.css'
 import '../admin/Requests.css'
 import '../admin/Documents.css'
 
-const NAV = [
-  { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
-  { label: 'Documents', Icon: FileText },
-  { label: 'Messages', Icon: Mail },
-]
-
 export default function OperationsLayout() {
   return (
     <RequireRole role="Operations">
       <OpsStoreProvider>
-        <div className="admin">
-          <TopBar nav={NAV} />
-          <Outlet />
-        </div>
+        <Outlet />
       </OpsStoreProvider>
     </RequireRole>
   )

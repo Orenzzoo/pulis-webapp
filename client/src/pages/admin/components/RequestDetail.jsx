@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
 import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
@@ -33,10 +33,10 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
 
   return (
     <div className="release">
-      <div className="release__modes" role="tablist">
-        <button role="tab" aria-selected={mode === 'existing'} onClick={pick('existing')}>From PULIS</button>
-        <button role="tab" aria-selected={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
-        <button role="tab" aria-selected={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
+      <div className="release__modes" role="group" aria-label="Release method">
+        <button aria-pressed={mode === 'existing'} onClick={pick('existing')} autoFocus>From PULIS</button>
+        <button aria-pressed={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
+        <button aria-pressed={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
       </div>
 
       {mode === 'existing' && (
@@ -81,10 +81,10 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
         </label>
       )}
 
-      {error && <p className="form__error">{error}</p>}
+      {error && <p className="form__error" role="alert">{error}</p>}
       <div className="detail__actions">
         <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit}>Release</button>
+        <button className="btn btn--primary" onClick={submit}>Confirm release</button>
       </div>
     </div>
   )
@@ -105,7 +105,7 @@ function DeclineForm({ onDecline, onCancel }) {
         Reason for declining
         <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
       </label>
-      {error && <p className="form__error">{error}</p>}
+      {error && <p className="form__error" role="alert">{error}</p>}
       <div className="detail__actions">
         <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
         <button className="btn btn--danger" onClick={submit}>Decline request</button>
@@ -114,10 +114,24 @@ function DeclineForm({ onDecline, onCancel }) {
   )
 }
 
-export default function RequestDetail({ request, documents, store, onClose }) {
+export default function RequestDetail({ request, documents, store, onClose, workspace = false }) {
   const [mode, setMode] = useState(null) // null | 'release' | 'decline'
+  const heading = useRef(null)
+  const trigger = useRef(null)
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
+
+  useEffect(() => {
+    if (mode || !trigger.current) return
+    if (trigger.current.isConnected) trigger.current.focus()
+    else heading.current?.focus()
+    trigger.current = null
+  }, [mode])
+
+  function openForm(event, nextMode) {
+    trigger.current = event.currentTarget
+    setMode(nextMode)
+  }
 
   function upload(fields, file) {
     const doc = store.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${request.id}` })
@@ -126,12 +140,12 @@ export default function RequestDetail({ request, documents, store, onClose }) {
   }
 
   return (
-    <aside className="detail" aria-label={`Request ${request.id}`}>
+    <aside className={workspace ? 'detail request-detail' : 'detail'} aria-label={`Request ${request.id}`}>
       <header className="detail__head">
         <div>
           <small>{request.id}</small>
-          <h2>{request.title}</h2>
-          <span className={`status status--${request.status}`}>{REQUEST_STATUS[request.status]}</span>
+          <h2 tabIndex={-1} ref={heading}>{request.title}</h2>
+          <span className={`status status--${request.status}`} role="status">{REQUEST_STATUS[request.status]}</span>
           {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
           {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
@@ -140,29 +154,20 @@ export default function RequestDetail({ request, documents, store, onClose }) {
         </button>
       </header>
 
-      <dl className="detail__facts">
-        <dt>Department</dt>
-        <dd>{request.department}</dd>
-        <dt>Requested by</dt>
-        <dd>{request.requester}</dd>
-        <dt>Due</dt>
-        <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
-        <dt>Logged</dt>
-        <dd>{fmtWhen(request.createdAt)}</dd>
-      </dl>
+      {!workspace && <RequestFacts request={request} overdue={overdue} />}
 
       {request.status === 'released' && (
         <div className="detail__result">
           {released ? (
             <>
-              <FileText size={18} />
+              <FileText size={18} aria-hidden="true" />
               <span>
                 <strong>{released.title}</strong>
                 <small>{released.refNo || released.id}</small>
               </span>
               {released.file && (
                 <a className="btn btn--ghost" href={released.file.url} download={released.file.name}>
-                  <Download size={14} /> Open
+                  <Download size={14} aria-hidden="true" /> Download
                 </a>
               )}
             </>
@@ -181,10 +186,23 @@ export default function RequestDetail({ request, documents, store, onClose }) {
       {isOpen(request) && mode === null && (
         <div className="detail__actions">
           {request.status === 'pending' && (
-            <button className="btn btn--ghost" onClick={() => store.startRequest(request.id)}>Start preparing</button>
+            <button
+              className={`btn ${workspace ? 'btn--primary' : 'btn--ghost'}`}
+              onClick={() => {
+                store.startRequest(request.id)
+                heading.current?.focus()
+              }}
+            >
+              Start preparing
+            </button>
           )}
-          <button className="btn btn--primary" onClick={() => setMode('release')}>Release</button>
-          <button className="btn btn--ghost btn--ghost-danger" onClick={() => setMode('decline')}>Decline</button>
+          <button
+            className={`btn ${workspace && request.status === 'pending' ? 'btn--ghost' : 'btn--primary'}`}
+            onClick={(event) => openForm(event, 'release')}
+          >
+            Release
+          </button>
+          <button className="btn btn--ghost btn--ghost-danger" onClick={(event) => openForm(event, 'decline')}>Decline</button>
         </div>
       )}
 
@@ -212,15 +230,47 @@ export default function RequestDetail({ request, documents, store, onClose }) {
         />
       )}
 
-      <h3 className="panel__title detail__history-title">History</h3>
-      <ol className="detail__history">
-        {[...request.history].reverse().map((h, i) => (
-          <li key={i}>
-            <strong>{h.action}</strong>
-            <small>{h.by} · {fmtWhen(h.at)}</small>
-          </li>
-        ))}
-      </ol>
+      {workspace && <RequestFacts request={request} overdue={overdue} />}
+
+      {workspace ? (
+        <section className="record-history">
+          <h3 className="detail__history-title">History</h3>
+          <RequestHistory history={request.history} />
+        </section>
+      ) : (
+        <>
+          <h3 className="panel__title detail__history-title">History</h3>
+          <RequestHistory history={request.history} />
+        </>
+      )}
     </aside>
+  )
+}
+
+function RequestHistory({ history }) {
+  return (
+    <ol className="detail__history">
+      {[...history].reverse().map((entry, index) => (
+        <li key={index}>
+          <strong>{entry.action}</strong>
+          <small>{entry.by} · {fmtWhen(entry.at)}</small>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function RequestFacts({ request, overdue }) {
+  return (
+    <dl className="detail__facts">
+      <dt>Department</dt>
+      <dd>{request.department}</dd>
+      <dt>Requested by</dt>
+      <dd>{request.requester}</dd>
+      <dt>Due</dt>
+      <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
+      <dt>Logged</dt>
+      <dd>{fmtWhen(request.createdAt)}</dd>
+    </dl>
   )
 }

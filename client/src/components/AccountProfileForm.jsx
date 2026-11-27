@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
+import { PNP_RANKS } from '../utils/account.js'
+import AccountField from './AccountField.jsx'
+
+export default function AccountProfileForm({ account, onSave, onClose, workspace }) {
+  const [form, setForm] = useState({
+    rank: account.rank,
+    firstName: account.firstName,
+    lastName: account.lastName,
+    username: account.username,
+    email: account.email,
+    mobile: account.mobile,
+  })
+  const [tried, setTried] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [emailMismatch, setEmailMismatch] = useState(false)
+
+  const set = (key) => (event) => {
+    const { value, validity } = event.target
+    setSaved(false)
+    if (key === 'email') setEmailMismatch(validity.typeMismatch)
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  const errors = {
+    firstName: !form.firstName.trim() && 'Enter a first name.',
+    lastName: !form.lastName.trim() && 'Enter a last name.',
+    username: !/^[a-z0-9._]{3,}$/i.test(form.username) && 'Use at least 3 letters, numbers, dots or underscores.',
+    email: form.email && (emailMismatch || !/^\S+@\S+\.\S+$/.test(form.email)) && 'Enter an email address in the form name@example.com.',
+    mobile: form.mobile && !/^(\+63|0)9\d{9}$/.test(form.mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX.',
+  }
+  const invalid = Object.keys(errors).find((key) => errors[key])
+
+  function submit(event) {
+    event.preventDefault()
+    setTried(true)
+    if (invalid) {
+      event.currentTarget.elements.namedItem(invalid)?.focus()
+      return
+    }
+    onSave({
+      ...form,
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      email: form.email.trim(),
+      mobile: form.mobile.trim(),
+    })
+    setSaved(true)
+  }
+
+  function field(key, label, props) {
+    return <AccountField name={key} value={form[key]} onChange={set(key)} label={label} error={tried && errors[key]} {...props} />
+  }
+
+  const names = (
+    <div className="form__row account-profile__names">
+      <label className="account-profile__rank">
+        Rank
+        <select value={form.rank} onChange={set('rank')}>
+          <option value="">None</option>
+          {PNP_RANKS.map((rank) => <option key={rank}>{rank}</option>)}
+        </select>
+      </label>
+      {field('firstName', 'First name', { autoComplete: 'given-name', 'aria-required': true })}
+      {field('lastName', 'Last name', { autoComplete: 'family-name', 'aria-required': true })}
+    </div>
+  )
+  const username = field('username', 'Username', { autoComplete: 'username', spellCheck: false, 'aria-required': true })
+  const contact = (
+    <div className="form__row">
+      {field('email', 'Email', { type: 'email', autoComplete: 'email', optional: true })}
+      {field('mobile', 'Mobile', { autoComplete: 'tel', inputMode: 'tel', placeholder: '09XX XXX XXXX', optional: true })}
+    </div>
+  )
+  const accessHint = 'Department and role are set by the system administrator.'
+
+  return (
+    <form className="account-profile" onSubmit={submit} noValidate>
+      <div className="form">
+        {workspace ? (
+          <>
+            <fieldset className="account-group">
+              <legend>Identity</legend>
+              {names}
+              {username}
+            </fieldset>
+            <fieldset className="account-group">
+              <legend>Contact</legend>
+              {contact}
+            </fieldset>
+            <section className="account-group account-access" aria-label="Access">
+              <h3>Access</h3>
+              <dl>
+                <div><dt>Department</dt><dd>{account.department}</dd></div>
+                <div><dt>Role</dt><dd>{account.role}</dd></div>
+              </dl>
+              <p className="form__note">{accessHint}</p>
+            </section>
+            <p className="form__note">Demo profile edits last until you reload this tab.</p>
+          </>
+        ) : <>{names}{username}{contact}<p className="form__note">{accessHint}</p></>}
+        {tried && invalid && <p className="form__error" role="alert">Check the highlighted field{Object.values(errors).filter(Boolean).length > 1 ? 's' : ''}.</p>}
+        {saved && !workspace && (
+          <p className="form__success" role="status">
+            <CheckCircle2 size={16} aria-hidden="true" /> Account updated.
+          </p>
+        )}
+      </div>
+      <footer className="modal__foot">
+        {workspace && <div className="account-save-status" role="status">{saved && 'Demo profile updated.'}</div>}
+        <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
+        <button type="submit" className="btn btn--primary">Save changes</button>
+      </footer>
+    </form>
+  )
+}
