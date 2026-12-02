@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, FileText } from 'lucide-react'
 import { fmtAgo, fmtWhen } from '../../../utils/date.js'
-import { DOC_STATUS, DOC_TABS } from '../utils/documents.js'
+import { DOC_STATUS, DOC_TABS } from '../../../utils/documents.js'
 import '../WorkspaceDocuments.css'
 import '../WorkspaceRecords.css'
 

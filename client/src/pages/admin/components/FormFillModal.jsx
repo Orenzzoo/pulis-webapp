@@ -1,83 +1,24 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, FileUp, X } from 'lucide-react'
-import { todayInput } from '../../../utils/date.js'
-import DocumentPreviewSurface from './DocumentPreviewSurface.jsx'
+import FormField from './FormField.jsx'
+import DocumentPreviewSurface from '../../../components/DocumentPreviewSurface.jsx'
 import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
-import '../WorkspaceDocumentDialogs.css'
+import { todayInput } from '../../../utils/date.js'
+import { blankValues, trimValues } from '../utils/forms.js'
+import '../../../components/WorkspaceDocumentDialogs.css'
 
-const fieldGroups = {
-  coe: {
-    'Personnel details': ['name', 'rank', 'designation', 'since'],
-    'Certificate details': ['purpose', 'issued'],
-    Signatory: ['signatory', 'signatoryTitle'],
-  },
-  leave: {
-    Applicant: ['name', 'rank', 'unit'],
-    'Leave details': ['leaveType', 'from', 'to', 'filed'],
-    'Supporting information': ['address', 'reason'],
-  },
-  memo: {
-    'Memo details': ['memoNo', 'date', 'for', 'from'],
-    Message: ['subject', 'body'],
-    Signatory: ['signatory', 'signatoryTitle'],
-  },
-  spot: {
-    'Incident details': ['reportNo', 'incident', 'date', 'time', 'place'],
-    'Incident account': ['persons', 'narrative', 'action'],
-    Reporter: ['reporter'],
-  },
-}
-const wideFields = new Set(['address', 'designation', 'place', 'reporter', 'subject', 'unit'])
-
-function blankValues(template) {
-  return Object.fromEntries(template.fields.map((f) => [f.key, f.today ? todayInput() : '']))
-}
-
-function Field({ field, value, error, onChange, workspace }) {
-  const errorId = useId()
-  const props = {
-    name: field.key,
-    value,
-    onChange: (e) => onChange(e.target.value),
-    placeholder: field.placeholder,
-    'aria-required': field.required || undefined,
-    'aria-invalid': Boolean(error),
-    'aria-describedby': error ? errorId : undefined,
-  }
-  const wide = field.type === 'textarea' || (workspace && wideFields.has(field.key))
-  return (
-    <label className={`${error ? 'is-invalid' : ''} ${wide ? 'form__wide' : ''}`}>
-      {field.required ? field.label : (
-        <span>{field.label} <span className="form__opt">(optional)</span></span>
-      )}
-      {field.type === 'textarea' && <textarea rows={field.rows ?? 3} {...props} />}
-      {field.type === 'select' && (
-        <select {...props}>
-          <option value="">Select…</option>
-          {field.options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      )}
-      {(field.type === 'text' || field.type === 'date') && <input type={field.type} {...props} />}
-      {error && <em id={errorId}>{error}</em>}
-    </label>
-  )
-}
-
+// Workspace view: each `section` field in the template starts a fieldset.
 function FormGroups({ template, renderField }) {
-  const remaining = new Map(template.fields.map((field) => [field.key, field]))
-  const groups = Object.entries(fieldGroups[template.id] ?? {}).map(([title, keys]) => [
-    title,
-    keys.flatMap((key) => {
-      const field = remaining.get(key)
-      remaining.delete(key)
-      return field ? [field] : []
-    }),
-  ])
-  if (remaining.size) groups.push(['Form details', [...remaining.values()]])
+  const groups = []
+  for (const field of template.fields) {
+    if (field.type === 'section') groups.push({ title: field.label, fields: [] })
+    else {
+      if (!groups.length) groups.push({ title: 'Form details', fields: [] })
+      groups.at(-1).fields.push(field)
+    }
+  }
 
-  return groups.map(([title, fields]) => fields.length > 0 && (
+  return groups.map(({ title, fields }) => fields.length > 0 && (
     <fieldset className="document-form-group" key={title}>
       <legend>{title}</legend>
       <div className="document-form-fields">{fields.map(renderField)}</div>
@@ -87,7 +28,7 @@ function FormGroups({ template, renderField }) {
 
 // Fill a template, preview the generated PDF, then download it or file it under Documents.
 export default function FormFillModal({ template, onSave, onClose, workspace = false }) {
-  const [values, setValues] = useState(() => blankValues(template))
+  const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
   const [preview, setPreview] = useState(null) // { blob, url, name }
   const [busy, setBusy] = useState(false)
@@ -106,7 +47,9 @@ export default function FormFillModal({ template, onSave, onClose, workspace = f
   }, [workspace, preview])
 
   const errors = {
-    ...Object.fromEntries(template.fields.map((f) => [f.key, f.required && !values[f.key].trim() && 'Required'])),
+    ...Object.fromEntries(
+      template.fields.filter((f) => f.key).map((f) => [f.key, f.required && !String(values[f.key]).trim() && 'Required']),
+    ),
     ...(template.validate?.(values) ?? {}),
   }
   const valid = !Object.values(errors).some(Boolean)
@@ -122,7 +65,7 @@ export default function FormFillModal({ template, onSave, onClose, workspace = f
     setBusy(true)
     setFailed('')
     try {
-      const trimmed = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]))
+      const trimmed = trimValues(values)
       // pdf-lib is big, so it only loads when someone actually builds a PDF.
       const { pdfFileName, renderFormPdf } = await import('../utils/pdf.js')
       const blob = await renderFormPdf(template, trimmed)
@@ -152,10 +95,9 @@ export default function FormFillModal({ template, onSave, onClose, workspace = f
 
   function renderField(field) {
     return (
-      <Field
-        key={field.key}
+      <FormField
+        key={field.key ?? field.label}
         field={field}
-        workspace={workspace}
         value={values[field.key]}
         error={tried && errors[field.key]}
         onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
@@ -163,9 +105,10 @@ export default function FormFillModal({ template, onSave, onClose, workspace = f
     )
   }
 
+  const size = preview ? ' modal__card--wide' : template.fields.length > 16 ? ' modal__card--roomy' : ''
   const card = (
     <div
-      className={`modal__card${preview ? ' modal__card--wide' : ''}${workspace ? (preview ? ' document-preview-window' : ' document-form-window') : ''}`}
+      className={`modal__card${size}${workspace ? (preview ? ' document-preview-window' : ' document-form-window') : ''}`}
       onMouseDown={(e) => e.stopPropagation()}
       role={workspace ? undefined : 'dialog'}
       aria-modal={workspace ? undefined : 'true'}

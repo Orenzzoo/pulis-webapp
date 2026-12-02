@@ -1,17 +1,42 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useSearchParams } from 'react-router-dom'
+import { ClipboardList, FileText, History, Mail, Siren } from 'lucide-react'
 import OpsStoreProvider from './store/OpsStoreProvider.jsx'
+import TopBar from '../../components/TopBar.jsx'
+import WorkspaceShell from '../../components/WorkspaceShell.jsx'
 import RequireRole from '../../session/RequireRole.jsx'
+import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 // Base styles (top bar, cards, buttons, forms, modal, status pills) still live with the admin
 // pages. Move them to src/styles/ when they get split up.
 import '../admin/Admin.css'
 import '../admin/Requests.css'
 import '../admin/Documents.css'
+import '../../styles/report-page.css'
+
+const NAV = [
+  { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
+  { label: 'Submitted reports', Icon: History, to: '/operations/reports' },
+  { label: 'Documents', Icon: FileText, to: '/operations/documents' },
+  { label: 'Messages', Icon: Mail },
+]
+// Only the intervention report has a workspace version so far.
+const WORKSPACE_NAV = [{ title: 'Intervention reports', Icon: ClipboardList, to: '/operations' }]
 
 export default function OperationsLayout() {
+  const [params] = useSearchParams()
+
   return (
     <RequireRole role="Operations">
       <OpsStoreProvider>
-        <Outlet />
+        {usesWorkspace(params) ? (
+          <WorkspaceShell title="Operations" label="Operations workspace" homeLabel="PULIS operations" destinations={WORKSPACE_NAV}>
+            <Outlet />
+          </WorkspaceShell>
+        ) : (
+          <div className="admin">
+            <TopBar nav={NAV} />
+            <Outlet />
+          </div>
+        )}
       </OpsStoreProvider>
     </RequireRole>
   )

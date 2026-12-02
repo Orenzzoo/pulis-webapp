@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { FileUp, X } from 'lucide-react'
 import { fmtSize } from '../utils/documents.js'
-import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
-import '../WorkspaceDocumentDialogs.css'
+import WorkspaceDialog from './WorkspaceDialog.jsx'
+import './WorkspaceDocumentDialogs.css'
 
 const MAX_BYTES = 25 * 1024 * 1024 // matches the Tech Design upload limit
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.docx'

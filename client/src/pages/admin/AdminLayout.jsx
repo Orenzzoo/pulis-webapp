@@ -9,7 +9,6 @@ import './Admin.css'
 
 const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
-  { label: 'Requests', Icon: Inbox, to: '/admin/requests' },
   { label: 'Documents', Icon: FileText, to: '/admin/documents' },
   { label: 'Messages', Icon: Mail },
   { label: 'Directives', Icon: Megaphone },

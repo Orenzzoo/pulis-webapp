@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { fmtAgo, fmtDue, isOverdue } from '../../../utils/date.js'
-import { DOC_STATUS } from '../utils/documents.js'
+import { DOC_STATUS } from '../../../utils/documents.js'
 import OverviewSchedule from './OverviewSchedule.jsx'
 import '../WorkspaceOverview.css'
 

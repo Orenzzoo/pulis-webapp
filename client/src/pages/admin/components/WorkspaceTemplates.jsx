@@ -1,12 +1,8 @@
 import { ChevronRight } from 'lucide-react'
 import '../WorkspaceForms.css'
 
-const samples = {
-  coe: { purpose: 'Confirm a member’s service and assignment.', headings: ['To whom it may concern', 'Employment details', 'Signatory'] },
-  leave: { purpose: 'Record the applicant, type of leave, and requested dates.', headings: ['Applicant', 'Leave dates', 'Reason'] },
-  memo: { purpose: 'Write an internal memo with a recipient, subject, and message.', headings: ['For / From', 'Subject', 'Message'] },
-  spot: { purpose: 'Summarize an incident and document the action taken.', headings: ['Incident', 'Narrative', 'Action taken'] },
-}
+// The template's first section titles stand in for its layout on the paper thumbnail.
+const headingsOf = (template) => template.fields.filter((f) => f.type === 'section').slice(0, 3).map((f) => f.label)
 
 export default function WorkspaceTemplates({ templates, onChoose, typeLabel }) {
   return (
@@ -17,7 +13,6 @@ export default function WorkspaceTemplates({ templates, onChoose, typeLabel }) {
       </header>
       <ul className="template-grid">
         {templates.map((template) => {
-          const sample = samples[template.id]
           return (
             <li key={template.id}>
               <button
@@ -31,7 +26,7 @@ export default function WorkspaceTemplates({ templates, onChoose, typeLabel }) {
                   <span className="template-paper">
                     <span className="template-paper__mark">PULIS</span>
                     <strong>{template.name}</strong>
-                    {(sample?.headings ?? []).map((label) => (
+                    {headingsOf(template).map((label) => (
                       <span className="template-paper__section" key={label}>{label}<i /></span>
                     ))}
                   </span>
@@ -39,7 +34,7 @@ export default function WorkspaceTemplates({ templates, onChoose, typeLabel }) {
                 <span className="template-choice__body">
                   <span className="template-choice__type">{typeLabel(template.docType)}</span>
                   <strong>{template.name}</strong>
-                  <span id={`template-purpose-${template.id}`}>{sample?.purpose ?? template.description}</span>
+                  <span id={`template-purpose-${template.id}`}>{template.description}</span>
                   <span className="template-choice__action">Use template <ChevronRight size={15} aria-hidden="true" /></span>
                 </span>
               </button>

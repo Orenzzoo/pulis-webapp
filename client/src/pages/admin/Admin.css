@@ -785,6 +785,29 @@
   font-weight: 500;
 }
 
+/* label for a group of controls that isn't a single <label> (sector picker, chip input) */
+.form__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.form__hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.form__wide > .form__error {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  font-style: normal;
+}
+
 /* ---------- Modal (shift editor, new request) ---------- */
 .modal {
   position: fixed;

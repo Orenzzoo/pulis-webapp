@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { LogOut, X } from 'lucide-react'
-import MessageBox from './MessageBox.jsx'
+import MessageBox from '../../../components/MessageBox.jsx'
 import { fmtWhen, todayInput } from '../../../utils/date.js'
 import {
   fmtDuration,

@@ -142,3 +142,14 @@ export function validateForm(f) {
     patrollers: !f.patrollers.length && 'Add at least one patroller',
   }
 }
+
+// range: 'out' (still out), 'today', 'week' (Monday to today) or 'all'
+export function inRange(item, range) {
+  if (range === 'all') return true
+  if (range === 'out') return isOngoing(item)
+  const start = new Date(item.startAt)
+  const now = new Date()
+  if (range === 'today') return isOngoing(item) || start.toDateString() === now.toDateString()
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  return isOngoing(item) || start >= monday
+}

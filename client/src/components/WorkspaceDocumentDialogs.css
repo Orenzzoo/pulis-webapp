@@ -56,7 +56,7 @@
 .document-form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); }
 .document-form-fields label { min-width: 0; overflow-wrap: anywhere; }
 .document-form-fields :is(input, select, textarea) { width: 100%; min-width: 0; }
-.document-form-fields .form__wide { grid-column: 1 / -1; }
+.document-form-fields :is(.form__wide, .formtable) { grid-column: 1 / -1; }
 .document-form-fields textarea { resize: vertical; }
 
 .workspace .document-preview-window .modal__foot { flex-wrap: wrap; }

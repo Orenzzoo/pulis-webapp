@@ -1,26 +1,18 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { CheckCircle2, ChevronRight, ClipboardList, FileText, Mail, PanelRight, Siren, Users, X } from 'lucide-react'
-import TopBar from '../../components/TopBar.jsx'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight, CheckCircle2, ChevronRight, PanelRight, Users, X } from 'lucide-react'
 import WorkspaceDialog from '../../components/WorkspaceDialog.jsx'
 import WorkspacePage from '../../components/WorkspacePage.jsx'
-import WorkspaceShell from '../../components/WorkspaceShell.jsx'
 import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 import InterventionDetail from './components/InterventionDetail.jsx'
 import InterventionForm from './components/InterventionForm.jsx'
-import MessageBox from './components/MessageBox.jsx'
+import MessageBox from '../../components/MessageBox.jsx'
 import { useOpsStore } from './store/useOpsStore.js'
 import { blankForm, fmtDuration, formToReport, isOngoing, loginMessage, sectorLabel } from './utils/interventions.js'
 import './Interventions.css'
 import './WorkspaceOperations.css'
 
-const NAV = [
-  { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
-  { label: 'Documents', Icon: FileText },
-  { label: 'Messages', Icon: Mail },
-]
-const WORKSPACE_NAV = [{ title: 'Intervention reports', Icon: ClipboardList, to: '/operations' }]
 const activityFirstQuery = '(56rem < width <= 72rem), (72rem < width <= 90rem) and (height <= 50rem)'
 
 const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString()
@@ -41,14 +33,21 @@ function jumpTo(heading, section) {
   heading?.closest(section)?.scrollIntoView({ block: 'start', inline: 'nearest' })
 }
 
-function TeamList({ title, items, empty, onOpen, workspace }) {
+function TeamList({ title, items, empty, onOpen, moreTo, workspace }) {
   const Heading = workspace ? 'h3' : 'h2'
   return (
     <section className="card teamlist">
-      <Heading className="card__title">
-        {title}
-        <span className="card__count">{items.length}</span>
-      </Heading>
+      <header className="card__head teamlist__head">
+        <Heading className="card__title">
+          {title}
+          <span className="card__count">{items.length}</span>
+        </Heading>
+        {moreTo && (
+          <Link className="card__link" to={moreTo}>
+            View all <ArrowRight size={14} />
+          </Link>
+        )}
+      </header>
       {items.length === 0 ? (
         <p className="teamlist__empty">{empty}</p>
       ) : (
@@ -137,7 +136,8 @@ export default function InterventionsPage() {
     <div key="activity" className={workspace ? 'ops-activity' : 'ops-legacy-activity'}>
       {workspace && <h2 ref={activityHeading} tabIndex={-1}>Team activity</h2>}
       <TeamList title="Out now" items={out} empty="No team is out right now." onOpen={select} workspace={workspace} />
-      <TeamList title="Back today" items={backToday} empty="No team has logged out yet today." onOpen={select} workspace={workspace} />
+      <TeamList title="Back today" items={backToday} empty="No team has logged out yet today." onOpen={select}
+        moreTo={workspace ? undefined : '/operations/reports'} workspace={workspace} />
     </div>
   )
 
@@ -188,28 +188,24 @@ export default function InterventionsPage() {
     </>
   )
 
+  // OperationsLayout supplies the workspace shell or the top bar.
   return workspace ? (
-    <WorkspaceShell title="Operations" label="Operations workspace" homeLabel="PULIS operations" destinations={WORKSPACE_NAV}>
-      <WorkspacePage title="Intervention reports" className="ops-page" scroll actions={
-        <div className="ops-toolbar-shortcuts">{sectionActions}</div>
-      }>
-        <div className="ops-workspace">{content}</div>
-      </WorkspacePage>
-    </WorkspaceShell>
+    <WorkspacePage title="Intervention reports" className="ops-page" scroll actions={
+      <div className="ops-toolbar-shortcuts">{sectionActions}</div>
+    }>
+      <div className="ops-workspace">{content}</div>
+    </WorkspacePage>
   ) : (
-    <div className="admin">
-      <TopBar nav={NAV} />
-      <main className="ops">
-        <header className="page-head">
-          <div>
-            <h1>Police intervention report</h1>
-            <p>Fill this in when a team heads out. PULIS writes the group-chat report; copy it into Viber.</p>
-          </div>
-          <div className="page-head__actions"><WorkspaceViewLink toWorkspace /></div>
-        </header>
-        {content}
-      </main>
-    </div>
+    <main className="ops">
+      <header className="page-head">
+        <div>
+          <h1>Police intervention report</h1>
+          <p>Fill this in when a team heads out. PULIS writes the group-chat report; copy it into Viber.</p>
+        </div>
+        <div className="page-head__actions"><WorkspaceViewLink toWorkspace /></div>
+      </header>
+      {content}
+    </main>
   )
 }
 

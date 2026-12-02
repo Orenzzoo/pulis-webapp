@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { fmtDue, isOverdue } from '../../../utils/date.js'
-import { isOpen, REQUEST_STATUS, REQUEST_TABS } from '../utils/requests.js'
+import { isOpen, REQUEST_STATUS, REQUEST_TABS } from '../../../utils/requests.js'
 import WorkspacePage, { WorkspaceSearch } from '../../../components/WorkspacePage.jsx'
 import '../WorkspaceRequests.css'
 import '../WorkspaceRecords.css'

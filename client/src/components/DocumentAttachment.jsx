@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react'
 import { Download, ExternalLink, Eye, FileText, X } from 'lucide-react'
 import { documentPreviewKind, fmtSize } from '../utils/documents.js'
 import DocumentPreviewSurface from './DocumentPreviewSurface.jsx'
-import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
-import '../WorkspaceDocumentDialogs.css'
+import WorkspaceDialog from './WorkspaceDialog.jsx'
+import './WorkspaceDocumentDialogs.css'
 
 export default function DocumentAttachment({ file }) {
   const [previewing, setPreviewing] = useState(false)

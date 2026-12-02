@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 
-// Patroller names as removable chips. Enter or "Add" adds the typed name.
-export default function PatrollerInput({ value, onChange, suggestions, invalid, describedBy }) {
+import './NameChips.css'
+
+// Names as removable chips (patrollers, personnel involved). Enter or "Add" adds the typed name.
+export default function NameChips({ value, onChange, suggestions = [], invalid, describedBy, label = 'Add name' }) {
   const [draft, setDraft] = useState('')
+  const listId = useId() // one datalist per input, so several can sit on one page
 
   function add() {
     const name = draft.trim()
@@ -22,7 +25,7 @@ export default function PatrollerInput({ value, onChange, suggestions, invalid, 
         </span>
       ))}
       <input
-        list="personnel-names"
+        list={listId}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -32,12 +35,12 @@ export default function PatrollerInput({ value, onChange, suggestions, invalid, 
           }
         }}
         placeholder={value.length ? 'Add another' : 'Rank and name, then Enter'}
-        aria-label="Add patroller"
+        aria-label={label}
         aria-invalid={Boolean(invalid)}
         aria-describedby={describedBy}
       />
       <button type="button" className="btn btn--ghost btn--sm" onClick={add} disabled={!draft.trim()}>Add</button>
-      <datalist id="personnel-names">
+      <datalist id={listId}>
         {suggestions.map((s) => (
           <option key={s} value={s} />
         ))}

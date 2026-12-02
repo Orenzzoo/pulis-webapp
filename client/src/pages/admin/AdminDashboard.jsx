@@ -9,7 +9,7 @@ import WorkspacePage from '../../components/WorkspacePage.jsx'
 import WorkspaceOverview from './components/WorkspaceOverview.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
-import { DOC_STATUS } from './utils/documents.js'
+import { DOC_STATUS } from '../../utils/documents.js'
 import { workspaceDestination, usesWorkspace } from '../../utils/workspaceNavigation.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }
@@ -56,11 +56,14 @@ export default function AdminDashboard() {
     setOpenShiftId(null)
   }
 
-  const requestsRoute = (query) => workspaceDestination('/admin/requests', workspace, query)
+  // Requests are a tab of Documents in the original view; the workspace view keeps its own page.
+  const requestsRoute = (query) => workspace
+    ? workspaceDestination('/admin/requests', true, query)
+    : workspaceDestination('/admin/documents', false, { view: 'requests', ...query })
   const documentsRoute = (query) => workspaceDestination('/admin/documents', workspace, query)
   const newRequest = (
     <button className={`btn btn--primary${workspace ? ' workspace-toolbar-action' : ''}`} title={workspace ? 'New request' : undefined} onClick={() => navigate(requestsRoute({ new: '1' }))}>
-      <Plus size={16} aria-hidden="true" /> {workspace ? <span>New request</span> : 'New request'}
+      <Plus size={16} aria-hidden="true" /> {workspace ? <span>New request</span> : 'Log request'}
     </button>
   )
   const dashboard = workspace ? (
