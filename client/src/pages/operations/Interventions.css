@@ -309,13 +309,13 @@
 }
 
 /* sector buttons 1-6 plus a sub-sector letter */
-.sectorpick {
+.sectorpick, .sectorpick__options {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.sectorpick > button:not(.addsector) {
+.sectorpick__options > button {
   width: 48px;
   height: 44px;
   border: 1px solid var(--border-strong);
@@ -327,17 +327,17 @@
   transition: border-color 0.15s, background 0.15s;
 }
 
-.sectorpick > button:not(.addsector):hover {
+.sectorpick__options > button:hover {
   border-color: var(--blue);
 }
 
-.sectorpick > button.is-active {
+.sectorpick__options > button.is-active {
   border-color: var(--blue);
   background: var(--blue);
   color: var(--white);
 }
 
-.sectorpick.is-invalid > button:not(.addsector) {
+.sectorpick__options[aria-invalid='true'] > button {
   border-color: var(--danger);
 }
 

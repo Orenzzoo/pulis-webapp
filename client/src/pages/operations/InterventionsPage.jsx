@@ -21,19 +21,19 @@ const NAV = [
   { label: 'Messages', Icon: Mail },
 ]
 const WORKSPACE_NAV = [{ title: 'Intervention reports', Icon: ClipboardList, to: '/operations' }]
-const tabletReporting = '(56rem < width <= 72rem)'
+const activityFirstQuery = '(56rem < width <= 72rem), (72rem < width <= 90rem) and (height <= 50rem)'
 
 const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString()
 const clock = (iso) => new Date(iso).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
 
-function subscribeToTabletLayout(onChange) {
-  const media = window.matchMedia(tabletReporting)
+function subscribeToReportingLayout(onChange) {
+  const media = window.matchMedia(activityFirstQuery)
   media.addEventListener('change', onChange)
   return () => media.removeEventListener('change', onChange)
 }
 
-function isTabletLayout() {
-  return window.matchMedia(tabletReporting).matches
+function prefersActivityFirst() {
+  return window.matchMedia(activityFirstQuery).matches
 }
 
 function jumpTo(heading, section) {
@@ -87,7 +87,7 @@ export default function InterventionsPage() {
   const confirmation = useRef(null)
   const detailTitle = useId()
   const workspace = usesWorkspace(params)
-  const activityFirst = useSyncExternalStore(subscribeToTabletLayout, isTabletLayout)
+  const activityFirst = useSyncExternalStore(subscribeToReportingLayout, prefersActivityFirst)
 
   const selected = interventions.find((i) => i.id === params.get('id'))
   const out = interventions.filter(isOngoing).sort((a, b) => new Date(a.startAt) - new Date(b.startAt))

@@ -262,7 +262,7 @@
   box-shadow: none;
 }
 .workspace .form .is-invalid :is(input, select, textarea) { border-color: var(--danger); box-shadow: none; }
-.workspace :is(.form__note, .form__hint, .form label small, .form label em, .form .account-field small, .form .account-field em) { font-size: var(--workspace-text-meta); line-height: var(--workspace-leading-meta); }
+.workspace :is(.form__note, .form__hint, .form label small, .form label em) { font-size: var(--workspace-text-meta); line-height: var(--workspace-leading-meta); }
 .workspace :is(.form__error, .form__success) { font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
 .workspace .segmented button { min-height: var(--workspace-control-height); font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
 :is(.workspace, .workspace-login) svg.lucide { stroke-width: var(--workspace-icon-stroke); }

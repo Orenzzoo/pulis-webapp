@@ -14,6 +14,9 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
   const err = (key) => tried && errors[key]
   const invalid = Object.values(errors).some(Boolean)
   const Heading = workspace ? 'h3' : 'h2'
+  const sectorError = err('sector')
+  const sectorMessageId = `${formId}-sector`
+  const sectorMessage = sectorError && <em id={sectorMessageId} className="form__error">{sectorError}</em>
 
   // Functional update so quick successive edits never overwrite each other.
   const update = (patch) => onChange((cur) => ({ ...cur, ...patch }))
@@ -25,7 +28,9 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
     if (invalid) {
       // Jump to the first problem once the error styles have rendered.
       const formEl = e.currentTarget
-      requestAnimationFrame(() => formEl.querySelector('.is-invalid input, .is-invalid select, .is-invalid [role="radio"]')?.focus())
+      requestAnimationFrame(() => {
+        formEl.querySelector('.is-invalid :is(input, select), [role="radiogroup"][aria-invalid="true"] :is(input[type="radio"], [role="radio"])')?.focus()
+      })
       return
     }
     onSave(formToReport(f))
@@ -76,7 +81,7 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
         <div className="form form--grid">
           {field('date', 'Date', <input type="date" value={f.date} onChange={set('date')} />)}
           {field('time', workspace ? 'Departure time' : 'Time out', <input type="time" value={f.time} onChange={set('time')} />)}
-          <div className={`form__wide ${err('sector') ? 'is-invalid' : ''}`}>
+          <div className="form__wide">
             {!workspace && <span className="form__label">Sector</span>}
             {workspace ? (
               <div className="ops-sector-controls">
@@ -84,7 +89,7 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
                   <span id={`${formId}-sector-label`} className="form__label">Sector</span>
                   <div className="ops-sector-choices">
                     <div className="ops-sector-options" role="radiogroup" aria-labelledby={`${formId}-sector-label`}
-                      aria-required="true" aria-invalid={Boolean(err('sector'))} aria-describedby={err('sector') ? `${formId}-sector` : undefined}>
+                      aria-required="true" aria-invalid={Boolean(sectorError)} aria-describedby={sectorError ? sectorMessageId : undefined}>
                       {sectors.map((sector) => (
                         <label key={sector}>
                           <input type="radio" name={`${formId}-sector-choice`} value={sector} checked={f.sector === sector} onChange={set('sector')} />
@@ -94,37 +99,43 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
                     </div>
                     {addSector('Add sector')}
                   </div>
+                  {sectorMessage}
                 </div>
                 <label className="ops-subsector">
                   {optional('Sub-sector')}
                   <input value={f.subSector} onChange={set('subSector')} maxLength={2} placeholder="e.g. B" />
                 </label>
               </div>
-            ) : <div className={`sectorpick ${err('sector') ? 'is-invalid' : ''}`} role="radiogroup" aria-label="Sector" aria-describedby={`${formId}-sector`}>
-              {sectors.map((s) => (
-                <button
-                  type="button"
-                  key={s}
-                  role="radio"
-                  aria-checked={f.sector === s}
-                  className={f.sector === s ? 'is-active' : ''}
-                  onClick={() => update({ sector: s })}
-                >
-                  {s}
-                </button>
-              ))}
-              {addSector('Add')}
-              <input
-                className="sectorpick__sub"
-                value={f.subSector}
-                onChange={set('subSector')}
-                maxLength={2}
-                placeholder="Sub"
-                aria-label="Sub-sector letter (optional)"
-              />
-            </div>}
-            {err('sector') ? <em id={`${formId}-sector`} className="form__error">{errors.sector}</em> : (
-              !workspace && <small id={`${formId}-sector`} className="form__hint">Add a sub-sector letter if any, like 3B.</small>
+            ) : (
+              <>
+                <div className="sectorpick">
+                  <div className="sectorpick__options" role="radiogroup" aria-label="Sector"
+                    aria-required="true" aria-invalid={Boolean(sectorError)} aria-describedby={sectorMessageId}>
+                    {sectors.map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        role="radio"
+                        aria-checked={f.sector === s}
+                        className={f.sector === s ? 'is-active' : ''}
+                        onClick={() => update({ sector: s })}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  {addSector('Add')}
+                  <input
+                    className="sectorpick__sub"
+                    value={f.subSector}
+                    onChange={set('subSector')}
+                    maxLength={2}
+                    placeholder="Sub"
+                    aria-label="Sub-sector letter (optional)"
+                  />
+                </div>
+                {sectorMessage || <small id={sectorMessageId} className="form__hint">Add a sub-sector letter if any, like 3B.</small>}
+              </>
             )}
           </div>
           {field('activity', 'Activity', (
