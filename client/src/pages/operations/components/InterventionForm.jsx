@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import AddSector from './AddSector.jsx'
-import PatrollerInput from './PatrollerInput.jsx'
+import NameChips from '../../../components/NameChips.jsx'
 import { blankForm, defaultInformation, formToReport, validateForm } from '../utils/interventions.js'
 
 // The whole report on one page: type, check the preview, log it.
@@ -117,7 +117,8 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
           {field('mobile', optional('Mobile unit'), <input value={f.mobile} onChange={set('mobile')} placeholder="e.g. MPU 111" />)}
           <div className={`form__wide ${err('patrollers') ? 'is-invalid' : ''}`}>
             <span className="form__label">Patrollers</span>
-            <PatrollerInput
+            <NameChips
+              label="Add patroller"
               value={f.patrollers}
               onChange={(patrollers) => update({ patrollers })}
               suggestions={roster}

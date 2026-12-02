@@ -8,12 +8,6 @@ export const ROSTER = [
   'Pat Miguel Salazar', 'Pat Rhea Gonzales', 'Pat Kristine Flores', 'Pat Mark Del Rosario',
 ]
 
-// Station details printed at the top and bottom of every group-chat report.
-export const STATION = {
-  unit: 'BULACAN PPO - SAN JOSE DEL MONTE CPS',
-  hashtags: ['#ToServeAndProtect', '#BagongPNPparaSaBagongPilipinas:SerbisyongMabilisTapatNaRaramdaman'],
-}
-
 // Starting list; more can be added from the report form.
 // Still to confirm with the station: the real sector list and activity types.
 export const SECTORS = ['1', '2', '3', '4', '5', '6']

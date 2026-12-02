@@ -137,7 +137,7 @@ export const LETTER_TEMPLATES = [
     fields: [
       { key: 'name', label: 'Full name', type: 'text', placeholder: 'First M. Last', required: true },
       RANK,
-      { key: 'designation', label: 'Designation / unit', type: 'text', placeholder: 'e.g. Investigation (SIDMS)', required: true },
+      { key: 'designation', label: 'Designation / unit', type: 'text', placeholder: 'e.g. Inves Dept', required: true },
       { key: 'since', label: 'In service since', type: 'date', required: true },
       { key: 'purpose', label: 'Purpose', type: 'text', placeholder: 'e.g. bank loan application', required: true },
       { key: 'issued', label: 'Date issued', type: 'date', required: true, today: true },

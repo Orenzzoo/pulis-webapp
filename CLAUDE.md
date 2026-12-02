@@ -29,17 +29,19 @@ sorting and manual routing. First user role being built: **Admin**.
 - **Backend (planned):** Node + Express 5 in `server/`, PostgreSQL, session-cookie auth.
   Not built yet. See `docs/TechDesign-PULIS-MVP.md` for the data model, API and build order.
 - Until the API exists, each role's pages read and write through that role's store
-  (`pages/admin/store/`, `pages/operations/store/`), seeded from its `data/` folder. Pages never
+  (`pages/admin/store/`, `pages/operations/store/`, `pages/pcr/store/`), seeded from its `data/` folder. Pages never
   import mock data directly; only the store does. Swapping to the API changes the stores only.
 - Sign-in is mocked in `client/src/session/`: demo users in `mockUsers.js`. Nothing is
-  checked: `ops.staff` opens Operations, anything else (even blank) opens Admin. `RequireRole` keeps each role on its own pages.
+  checked: `ops.staff` opens Operations, `pcr.staff` opens PCR, anything else (even blank) opens Admin. `RequireRole` keeps each role on its own pages.
 
 ## Structure
 ```
 client/src/
   App.jsx                    routes
   index.css                  theme tokens (colors, radius, font)
-  components/                shared by every role: TopBar, ProfileMenu, AccountModal
+  components/                shared by every role: TopBar, ProfileMenu, AccountModal, MessageBox, NameChips
+  data/station.js            station name and hashtags printed on group-chat reports
+  styles/report-page.css     layout for the form + preview report pages (Operations, PCR)
   session/                   mock sign-in: SessionProvider, useSession, RequireRole, mockUsers
   utils/                     shared helpers: account.js, date.js
   pages/Login.jsx
@@ -50,7 +52,12 @@ client/src/
   pages/operations/          Operations role (/operations): police intervention report
     OperationsLayout.jsx, InterventionsPage.jsx, Interventions.css
     components/  store/  data/  utils/
+  pages/pcr/                 PCR role (/pcr): daily activity report + submitted reports list
+    PcrLayout.jsx, DailyReportPage.jsx (/pcr), ReportsPage.jsx (/pcr/reports), Pcr.css
+    components/  store/  data/  utils/
 ```
+- Departments (from the station): Admin, PCR, Logistics, Police Clearance, TOC, Inves, HRAU,
+  Operations. Listed in `pages/admin/data/mockAdmin.js` as "… Dept".
 - One folder per user role under `pages/`. A component moves to `client/src/components/`
   once a second role needs it.
 - Keep files under ~300 lines. Split by component.

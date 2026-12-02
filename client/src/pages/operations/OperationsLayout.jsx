@@ -8,6 +8,7 @@ import RequireRole from '../../session/RequireRole.jsx'
 import '../admin/Admin.css'
 import '../admin/Requests.css'
 import '../admin/Documents.css'
+import '../../styles/report-page.css'
 
 const NAV = [
   { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },

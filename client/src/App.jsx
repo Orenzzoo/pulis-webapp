@@ -6,6 +6,9 @@ import RequestsPage from './pages/admin/RequestsPage.jsx'
 import DocumentsPage from './pages/admin/DocumentsPage.jsx'
 import OperationsLayout from './pages/operations/OperationsLayout.jsx'
 import InterventionsPage from './pages/operations/InterventionsPage.jsx'
+import PcrLayout from './pages/pcr/PcrLayout.jsx'
+import DailyReportPage from './pages/pcr/DailyReportPage.jsx'
+import ReportsPage from './pages/pcr/ReportsPage.jsx'
 
 export default function App() {
   return (
@@ -18,6 +21,10 @@ export default function App() {
       </Route>
       <Route path="/operations" element={<OperationsLayout />}>
         <Route index element={<InterventionsPage />} />
+      </Route>
+      <Route path="/pcr" element={<PcrLayout />}>
+        <Route index element={<DailyReportPage />} />
+        <Route path="reports" element={<ReportsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -3,7 +3,8 @@ import { OpsStoreContext } from './context.js'
 import { opsReducer } from './reducer.js'
 import { displayName } from '../../../utils/account.js'
 import { useSession } from '../../../session/useSession.js'
-import { ACTIVITIES, INTERVENTIONS, ROSTER, SECTORS, STATION } from '../data/mockOperations.js'
+import { ACTIVITIES, INTERVENTIONS, ROSTER, SECTORS } from '../data/mockOperations.js'
+import { STATION } from '../../../data/station.js'
 
 const initialState = {
   interventions: INTERVENTIONS,

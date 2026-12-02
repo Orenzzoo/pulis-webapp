@@ -1,0 +1,30 @@
+import { Outlet } from 'react-router-dom'
+import { ClipboardList, FileText, History, Mail } from 'lucide-react'
+import PcrStoreProvider from './store/PcrStoreProvider.jsx'
+import TopBar from '../../components/TopBar.jsx'
+import RequireRole from '../../session/RequireRole.jsx'
+// Base styles (top bar, cards, buttons, forms, modal) still live with the admin pages.
+import '../admin/Admin.css'
+import '../admin/Requests.css'
+import '../admin/Documents.css'
+import '../../styles/report-page.css'
+
+const NAV = [
+  { label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
+  { label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
+  { label: 'Documents', Icon: FileText },
+  { label: 'Messages', Icon: Mail },
+]
+
+export default function PcrLayout() {
+  return (
+    <RequireRole role="PCR">
+      <PcrStoreProvider>
+        <div className="admin">
+          <TopBar nav={NAV} />
+          <Outlet />
+        </div>
+      </PcrStoreProvider>
+    </RequireRole>
+  )
+}
