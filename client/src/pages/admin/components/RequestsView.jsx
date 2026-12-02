@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Inbox, Plus, Search } from 'lucide-react'
-import NewRequestModal from './components/NewRequestModal.jsx'
-import RequestDetail from './components/RequestDetail.jsx'
-import { useAdminStore } from './store/useAdminStore.js'
-import { fmtDue, isOverdue } from '../../utils/date.js'
-import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from './utils/requests.js'
-import './Requests.css'
+import { Inbox, Search } from 'lucide-react'
+import NewRequestModal from './NewRequestModal.jsx'
+import RequestDetail from './RequestDetail.jsx'
+import { useAdminStore } from '../store/useAdminStore.js'
+import { fmtDue, isOverdue } from '../../../utils/date.js'
+import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from '../../../utils/requests.js'
 
-export default function RequestsPage() {
+// The Requests tab of Admin Documents: requests from every department, plus requests Admin
+// logs for paper, phone or walk-in asks. Renders into the Documents page grid (main + detail).
+export default function RequestsView() {
   const store = useAdminStore()
   const { requests, documents } = store
   const [params, setParams] = useSearchParams()
@@ -30,7 +31,7 @@ export default function RequestsPage() {
     })
 
   function select(id) {
-    setParams(id ? { id } : {})
+    setParams(id ? { view: 'requests', id } : { view: 'requests' })
   }
 
   function create(fields) {
@@ -40,17 +41,7 @@ export default function RequestsPage() {
   }
 
   return (
-    <main className={`requests ${selected ? 'has-detail' : ''}`}>
-      <header className="page-head requests__head">
-        <div>
-          <h1>Document requests</h1>
-          <p>Track what other departments asked for and release documents when they're ready.</p>
-        </div>
-        <button className="btn btn--primary" onClick={() => setParams({ new: '1' })}>
-          <Plus size={16} /> New request
-        </button>
-      </header>
-
+    <>
       <section className="card requests__main">
         <div className="toolbar">
           <nav className="segmented" aria-label="Filter by status">
@@ -127,8 +118,8 @@ export default function RequestsPage() {
       )}
 
       {creating && (
-        <NewRequestModal departments={store.departments} onCreate={create} onClose={() => setParams({})} />
+        <NewRequestModal departments={store.departments} onCreate={create} onClose={() => select(null)} />
       )}
-    </main>
+    </>
   )
 }

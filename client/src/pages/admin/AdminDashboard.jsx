@@ -6,7 +6,7 @@ import ScheduleTimeline from './components/ScheduleTimeline.jsx'
 import ShiftModal from './components/ShiftModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
-import { DOC_STATUS } from './utils/documents.js'
+import { DOC_STATUS } from '../../utils/documents.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }
 
@@ -56,7 +56,7 @@ export default function AdminDashboard() {
             <p className="page-head__eyebrow">{today}</p>
             <h1>{greeting()}, Admin</h1>
           </div>
-          <button className="btn btn--primary" onClick={() => navigate('/admin/requests?new=1')}>
+          <button className="btn btn--primary" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
             <Plus size={16} /> Log request
           </button>
         </header>
@@ -81,9 +81,9 @@ export default function AdminDashboard() {
           title="Upcoming requests"
           items={upcoming}
           limit={expanded ? 10 : 7}
-          moreTo="/admin/requests"
+          moreTo="/admin/documents?view=requests"
           empty="No open requests. You're all caught up."
-          onSelect={(r) => navigate(`/admin/requests?id=${r.id}`)}
+          onSelect={(r) => navigate(`/admin/documents?view=requests&id=${r.id}`)}
           renderMeta={(r) => `${r.department} · ${fmtDue(r.due)}`}
           renderTag={(r) =>
             isOverdue(r) ? (

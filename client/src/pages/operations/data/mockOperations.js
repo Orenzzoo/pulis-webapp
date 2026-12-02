@@ -8,12 +8,6 @@ export const ROSTER = [
   'Pat Miguel Salazar', 'Pat Rhea Gonzales', 'Pat Kristine Flores', 'Pat Mark Del Rosario',
 ]
 
-// Station details printed at the top and bottom of every group-chat report.
-export const STATION = {
-  unit: 'BULACAN PPO - SAN JOSE DEL MONTE CPS',
-  hashtags: ['#ToServeAndProtect', '#BagongPNPparaSaBagongPilipinas:SerbisyongMabilisTapatNaRaramdaman'],
-}
-
 // Starting list; more can be added from the report form.
 // Still to confirm with the station: the real sector list and activity types.
 export const SECTORS = ['1', '2', '3', '4', '5', '6']
@@ -81,6 +75,34 @@ export const INTERVENTIONS = [
     activity: 'Mobile patrolling', location: 'Brgy. Citrus to Brgy. San Manuel',
     commander: COMMANDER, teamLeader: 'PLt Mark Villanueva', dutyGroup: 'Duty M6',
     patrollers: ['Pat Carlo Mendoza', 'Pat Joy Rivera'], mobile: 'MPU 111',
+    remarks: 'No untoward incident.',
+  },
+  {
+    id: 'INT-0142', startAt: at(-2, 21, 0), endAt: at(-2, 23, 30), sector: '3', subSector: 'A',
+    activity: 'Checkpoint', location: 'Brgy. Muzon, Quirino Hi-way corner Muzon Road',
+    commander: COMMANDER, teamLeader: 'PCpt Ramon Soriano', dutyGroup: 'Duty C3 A',
+    patrollers: ['PCpl Grace Torres', 'Pat Andres Pascual'], mobile: 'MPU 104',
+    remarks: '12 motorists checked; 2 cited for no helmet.',
+  },
+  {
+    id: 'INT-0141', startAt: at(-3, 8, 0), endAt: at(-3, 11, 0), sector: '2', subSector: '',
+    activity: 'Foot patrolling', location: 'Brgy. Sapang Palay public market',
+    commander: COMMANDER, teamLeader: 'PLt Liza Aguilar', dutyGroup: 'Duty F2',
+    patrollers: ['Pat Miguel Salazar', 'Pat Kristine Flores'], mobile: '',
+    remarks: 'No untoward incident.',
+  },
+  {
+    id: 'INT-0140', startAt: at(-5, 16, 30), endAt: at(-5, 19, 0), sector: '5', subSector: 'B',
+    activity: 'Police visibility', location: 'Brgy. Gaya-Gaya church grounds',
+    commander: COMMANDER, teamLeader: 'PLt Jose Mercado', dutyGroup: 'Duty V5 B',
+    patrollers: ['PCpl Camille Cruz', 'Pat Rhea Gonzales'], mobile: 'MPU 102',
+    remarks: 'Crowd control during evening mass. No incident.',
+  },
+  {
+    id: 'INT-0139', startAt: at(-8, 22, 0), endAt: at(-7, 2, 0), sector: '1', subSector: '',
+    activity: 'Mobile patrolling', location: 'Brgy. Tungkong Mangga to Brgy. Graceville',
+    commander: COMMANDER, teamLeader: 'PCpt Ana Tolentino', dutyGroup: 'Duty M1 B',
+    patrollers: ['PSSg Paolo Castillo', 'Pat Mark Del Rosario'], mobile: 'MPU 109',
     remarks: 'No untoward incident.',
   },
 ].map((i) => ({

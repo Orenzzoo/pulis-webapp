@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import './MessageBox.css'
 
 // Report text styled like a chat bubble, with a button to copy it for Viber.
 export default function MessageBox({ title, text }) {
