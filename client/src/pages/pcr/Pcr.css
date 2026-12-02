@@ -76,22 +76,6 @@
   white-space: nowrap;
 }
 
-.pcrtable__foot {
-  margin: 0;
-  padding: 12px 20px;
-  border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.teamlist__head {
-  padding: 0 18px 8px;
-}
-
-.teamlist__head .card__title {
-  padding: 0;
-}
-
 @media (max-width: 760px) {
   .pcrtable .reqtable__row {
     grid-template-columns: minmax(0, 1fr) auto;

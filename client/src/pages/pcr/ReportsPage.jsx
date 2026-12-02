@@ -112,7 +112,7 @@ export default function ReportsPage() {
                 </button>
               ))}
             </div>
-            <p className="pcrtable__foot">
+            <p className="reqtable__foot">
               {shown.length} report{shown.length === 1 ? '' : 's'}, {activityCount} activit{activityCount === 1 ? 'y' : 'ies'}
             </p>
           </>

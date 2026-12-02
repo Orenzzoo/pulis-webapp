@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { CheckCircle2, ChevronRight, X } from 'lucide-react'
-import InterventionDetail from './components/InterventionDetail.jsx'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight, CheckCircle2, ChevronRight, X } from 'lucide-react'
+import InterventionModal from './components/InterventionModal.jsx'
 import InterventionForm from './components/InterventionForm.jsx'
 import MessageBox from '../../components/MessageBox.jsx'
 import { useOpsStore } from './store/useOpsStore.js'
@@ -11,13 +11,20 @@ import './Interventions.css'
 const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString()
 const clock = (iso) => new Date(iso).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
 
-function TeamList({ title, items, empty, onOpen }) {
+function TeamList({ title, items, empty, onOpen, moreTo }) {
   return (
     <section className="card teamlist">
-      <h2 className="card__title">
-        {title}
-        <span className="card__count">{items.length}</span>
-      </h2>
+      <header className="card__head teamlist__head">
+        <h2 className="card__title">
+          {title}
+          <span className="card__count">{items.length}</span>
+        </h2>
+        {moreTo && (
+          <Link className="card__link" to={moreTo}>
+            View all <ArrowRight size={14} />
+          </Link>
+        )}
+      </header>
       {items.length === 0 ? (
         <p className="teamlist__empty">{empty}</p>
       ) : (
@@ -104,22 +111,23 @@ export default function InterventionsPage() {
         <aside className="ops__side">
           <MessageBox title="Group-chat preview" text={loginMessage(formToReport(form), station)} />
           <TeamList title="Out now" items={out} empty="No team is out right now." onOpen={(id) => setParams({ id })} />
-          <TeamList title="Back today" items={backToday} empty="No team has logged out yet today." onOpen={(id) => setParams({ id })} />
+          <TeamList
+            title="Back today"
+            items={backToday}
+            empty="No team has logged out yet today."
+            onOpen={(id) => setParams({ id })}
+            moreTo="/operations/reports"
+          />
         </aside>
       </div>
 
       {selected && (
-        <div className="modal" onMouseDown={() => setParams({})}>
-          <div className="modal__card ops__detail" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-            <InterventionDetail
-              key={selected.id}
-              item={selected}
-              station={station}
-              onLogOut={(endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
-              onClose={() => setParams({})}
-            />
-          </div>
-        </div>
+        <InterventionModal
+          item={selected}
+          station={station}
+          onLogOut={(endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
+          onClose={() => setParams({})}
+        />
       )}
     </main>
   )

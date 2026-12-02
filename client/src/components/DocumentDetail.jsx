@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
-import { fmtWhen } from '../../../utils/date.js'
+import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
 
 // In review -> Validating -> Approved/Declined -> Released
@@ -20,6 +20,7 @@ function StatusTracker({ doc }) {
   )
 }
 
+// Without onAdvance/onDecline it's read-only: departments track their uploads, Admin reviews them.
 export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose }) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
@@ -93,7 +94,7 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </div>
       )}
 
-      {!declining && (next || canDecline(doc)) && (
+      {onAdvance && !declining && (next || canDecline(doc)) && (
         <div className="detail__actions">
           {next && (
             <button className="btn btn--primary" onClick={onAdvance}>{next.label}</button>

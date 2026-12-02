@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
 import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
-import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
+import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
 
 // Release form: attach an existing document, upload a new one, or mark released physically.
 function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCancel }) {
@@ -145,6 +145,12 @@ export default function RequestDetail({ request, documents, store, onClose }) {
         <dd>{request.department}</dd>
         <dt>Requested by</dt>
         <dd>{request.requester}</dd>
+        {request.purpose && (
+          <>
+            <dt>Purpose</dt>
+            <dd>{request.purpose}</dd>
+          </>
+        )}
         <dt>Due</dt>
         <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
         <dt>Logged</dt>

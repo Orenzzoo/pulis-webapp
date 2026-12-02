@@ -128,6 +128,15 @@
   padding: 0 18px 8px;
 }
 
+/* title row with a "View all" link */
+.teamlist__head {
+  padding: 0 18px 8px;
+}
+
+.teamlist__head .card__title {
+  padding: 0;
+}
+
 .teamlist ul {
   margin: 0;
   padding: 0;

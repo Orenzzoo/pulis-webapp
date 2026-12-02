@@ -12,7 +12,7 @@ import '../../styles/report-page.css'
 const NAV = [
   { label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
   { label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
-  { label: 'Documents', Icon: FileText },
+  { label: 'Documents', Icon: FileText, to: '/pcr/documents' },
   { label: 'Messages', Icon: Mail },
 ]
 

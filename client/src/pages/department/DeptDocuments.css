@@ -1,0 +1,16 @@
+/* Department Documents page. Layout, table, tracker and detail panel come from the admin
+   stylesheets (Requests.css, Documents.css) that each department layout imports. */
+
+/* request progress has three steps instead of four */
+.tracker--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.detail__hint {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--info-soft);
+  color: var(--ink-2);
+  font-size: 0.84rem;
+}

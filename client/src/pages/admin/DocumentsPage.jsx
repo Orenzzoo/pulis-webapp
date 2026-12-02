@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePen, FileText, Search, Upload } from 'lucide-react'
-import DocumentDetail from './components/DocumentDetail.jsx'
+import { FilePen, FileText, Inbox, Plus, Search, Upload } from 'lucide-react'
+import DocumentDetail from '../../components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
-import UploadDocumentModal from './components/UploadDocumentModal.jsx'
+import RequestsView from './components/RequestsView.jsx'
+import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo } from '../../utils/date.js'
-import { DOC_STATUS, DOC_TABS, matchesDocSearch } from './utils/documents.js'
+import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
+import { isOpen } from '../../utils/requests.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
 
@@ -15,15 +17,17 @@ const OTHERS = '__others'
 
 export default function DocumentsPage() {
   const store = useAdminStore()
-  const { documents, docTypes, departments, formTemplates, formCategories, department } = store
+  const { documents, requests, docTypes, departments, formTemplates, formCategories, department } = store
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [scope, setScope] = useState('')
   const [query, setQuery] = useState('')
 
-  const view = params.get('view') === 'forms' ? 'forms' : 'documents'
+  // Three tabs: all documents, requests from departments, and fillable forms.
+  const view = ['forms', 'requests'].includes(params.get('view')) ? params.get('view') : 'documents'
   const selectedId = params.get('id')
   const selected = view === 'documents' && documents.find((d) => d.id === selectedId)
+  const selectedRequest = view === 'requests' && requests.some((r) => r.id === selectedId)
   const uploading = params.get('upload') === '1'
   const template = formTemplates.find((t) => t.id === params.get('form'))
 
@@ -47,17 +51,20 @@ export default function DocumentsPage() {
   }
 
   return (
-    <main className={`requests documents ${selected ? 'has-detail' : ''}`}>
+    <main className={`requests documents ${selected || selectedRequest ? 'has-detail' : ''}`}>
       <header className="page-head requests__head">
         <div>
           <h1>Documents</h1>
-          <p>Upload your department's files, see what other departments sent, and follow each one through review.</p>
+          <p>Review what departments upload, handle their document requests, and fill out station forms.</p>
         </div>
         <div className="page-head__actions">
+          <button className="btn btn--ghost" onClick={() => go({ view: 'requests', new: '1' })}>
+            <Plus size={16} /> Log request
+          </button>
           <button className="btn btn--ghost" onClick={() => go({ view: 'forms' })}>
             <FilePen size={16} /> Fill a form
           </button>
-          <button className="btn btn--primary" onClick={() => go({ ...(view === 'forms' && { view }), upload: '1' })}>
+          <button className="btn btn--primary" onClick={() => go({ ...(view !== 'documents' && { view }), upload: '1' })}>
             <Upload size={16} /> Upload
           </button>
         </div>
@@ -67,12 +74,17 @@ export default function DocumentsPage() {
         <button className={view === 'documents' ? 'is-active' : ''} onClick={() => go({})}>
           <FileText size={16} /> All documents <span>{documents.length}</span>
         </button>
+        <button className={view === 'requests' ? 'is-active' : ''} onClick={() => go({ view: 'requests' })}>
+          <Inbox size={16} /> Requests <span>{requests.filter(isOpen).length} open</span>
+        </button>
         <button className={view === 'forms' ? 'is-active' : ''} onClick={() => go({ view: 'forms' })}>
           <FilePen size={16} /> Forms <span>{formTemplates.length}</span>
         </button>
       </nav>
 
-      {view === 'documents' ? (
+      {view === 'requests' && <RequestsView />}
+
+      {view === 'documents' && (
         <section className="card requests__main">
           <div className="toolbar">
             <nav className="segmented" aria-label="Filter by status">
@@ -150,7 +162,9 @@ export default function DocumentsPage() {
             </div>
           )}
         </section>
-      ) : (
+      )}
+
+      {view === 'forms' && (
         <section className="requests__main formgroups" aria-label="Forms">
           {formCategories.map((category) => (
             <div key={category} className="formgroup">
@@ -193,7 +207,7 @@ export default function DocumentsPage() {
           department={mine}
           docTypes={docTypes}
           onUpload={upload}
-          onClose={() => go(view === 'forms' ? { view } : {})}
+          onClose={() => go(view === 'documents' ? {} : { view })}
         />
       )}
 
