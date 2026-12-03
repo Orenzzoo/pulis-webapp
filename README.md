@@ -67,19 +67,8 @@ tools but reads fine for people.
 
 ## How to contribute
 
-1. Open the **Issues** tab, starting with [#4](https://github.com/Orenzzoo/pulis-webapp/issues/4).
-   There is one issue per area (Frontend, Backend, Database, Docs, and so on). Each lists work that
-   is free to take.
-2. **Comment under the area issue** with what you are taking, for example
-   `Taking: Frontend > Personnel page. Branch: kai`. Others see it and pick something else.
-3. Open your own issue for it, titled `Frontend > Personnel page`, with `Part of #5` in it. This is
-   where you track the work.
-4. Work on your own branch. Merge `develop` into it first, then push to `develop`. Do not push to
-   `main` (see CLAUDE.md L18-20).
-5. When you finish, close your issue and comment `Done: Frontend > Personnel page` under the area
-   issue so the item can be ticked off.
-
-If you are not sure where to start, the Docs and Station questions issues need no code.
+Work on your own branch. Merge `develop` into it first, then push to `develop`. Do not push to
+`main` (see CLAUDE.md L18-20).
 
 ## Rules
 
