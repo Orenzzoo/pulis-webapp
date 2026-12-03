@@ -14,13 +14,13 @@ The station will run it for real, so security and reliability matter more than l
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Built on mock data: Admin dashboard, requests, documents, fillable forms that export to PDF, and an Operations role with a police intervention report (see CLAUDE.md L26, L46, L50). |
+| Frontend (`client/`) | Built on mock data: Admin dashboard, documents with requests, fillable forms that export to PDF, an Operations role with a police intervention report, and a PCR role with a daily activity report. Operations and PCR can upload documents and request them from Admin (see CLAUDE.md L26-28, L33-34, L52-62). |
 | Backend (`server/`) | Not started. Planned: Node, Express, PostgreSQL (see CLAUDE.md L29-30). |
-| Login | Fake. Nothing is checked (see CLAUDE.md L34-35). |
+| Login | Fake. Nothing is checked (see CLAUDE.md L36-37). |
 | Deployment | Not decided. The recommendation is a PC inside the station (see docs/TechDesign-PULIS-MVP.md L33-35). |
 
 Pages read and write through a store that holds mock data in memory. When the backend exists, the
-stores switch to API calls and the pages stay the same (see CLAUDE.md L31-33).
+stores switch to API calls and the pages stay the same (see CLAUDE.md L31-35).
 
 Line numbers in this README refer to the files on `develop`. If one is off, the file has moved on; fix
 the README.
@@ -36,10 +36,10 @@ npm --prefix client run dev
 
 Open http://localhost:5173.
 
-Sign in as `ops.staff` to see the Operations pages. Any other username opens Admin. The password
-can be anything, including blank (see CLAUDE.md L34-35).
+Sign in as `ops.staff` to see the Operations pages, or `pcr.staff` for PCR. Any other username
+opens Admin. The password can be anything, including blank (see CLAUDE.md L36-37).
 
-Before you push, run both and click through what you changed in the browser (see CLAUDE.md L80-86):
+Before you push, run both and click through what you changed in the browser (see CLAUDE.md L92-98):
 
 ```bash
 npm --prefix client run lint
@@ -52,10 +52,16 @@ npm --prefix client run build
 client/src/
   App.jsx         routes
   index.css       colors and theme
-  components/     shared by every role (top bar, profile menu)
+  components/     shared by every role (top bar, profile menu, document dialogs)
+  records/        documents and requests shared by every role
+  data/           station name and hashtags for the reports
+  styles/         shared layout for the report pages
+  utils/          shared helpers
   session/        mock sign-in and role guard
   pages/admin/    Admin role
   pages/operations/   Operations role
+  pages/pcr/      PCR role
+  pages/department/   pages every department role reuses
 docs/
   PRD-PULIS-MVP.md          what version 1 must do, and the questions still open
   TechDesign-PULIS-MVP.md   architecture, database tables, API routes, build order
@@ -73,6 +79,6 @@ Work on your own branch. Merge `develop` into it first, then push to `develop`. 
 ## Rules
 
 - **No real police data in the repo.** No real names, IDs, case files or documents. Mock data only
-  (see CLAUDE.md L74).
-- Never commit `.env` or passwords. `.env.example` holds the variable names with empty values (see CLAUDE.md L76).
-- Ask before adding a library (see CLAUDE.md L92).
+  (see CLAUDE.md L86-87).
+- Never commit `.env` or passwords. `.env.example` holds the variable names with empty values (see CLAUDE.md L88).
+- Ask before adding a library (see CLAUDE.md L104).
