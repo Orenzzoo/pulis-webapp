@@ -92,6 +92,7 @@ client/src/
 ## Validation (run before calling work done)
 ```bash
 npm --prefix client run lint
+npm --prefix client run test
 npm --prefix client run build
 ```
 Then open the page in the browser (`npm --prefix client run dev`, http://localhost:5173) and
