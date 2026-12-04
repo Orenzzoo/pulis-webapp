@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CircleHelp, KeyRound, LogOut, UserPen } from 'lucide-react'
+import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
 import AccountModal from './AccountModal.jsx'
 import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
@@ -10,7 +10,7 @@ export default function ProfileMenu() {
   const navigate = useNavigate()
   const { account, updateAccount, signOut: endSession } = useSession()
   const [open, setOpen] = useState(false)
-  const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password'
+  const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password' | 'appearance'
   const ref = useRef(null)
 
   // Close on outside click or Escape.
@@ -65,6 +65,9 @@ export default function ProfileMenu() {
           </button>
           <button role="menuitem" className="menu__item" onClick={() => openModal('password')}>
             <KeyRound size={16} /> Change password
+          </button>
+          <button role="menuitem" className="menu__item" onClick={() => openModal('appearance')}>
+            <Palette size={16} /> Appearance
           </button>
           <button role="menuitem" className="menu__item" disabled title="Coming soon">
             <CircleHelp size={16} /> Help &amp; support

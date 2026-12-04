@@ -1,0 +1,284 @@
+/* Appearance options (Account settings → Appearance). ThemeProvider sets attributes on <html>:
+   data-theme, data-accent, data-density, data-corners, data-glass, data-contrast and
+   data-reduce-motion. Everything here only changes tokens or adds small overrides, so pages
+   keep using var(--…) as usual. */
+
+/* ---------- Accent colour (light) ---------- */
+[data-accent='navy']   { --blue: #0b1d51; --blue-hover: #13296b; }
+[data-accent='teal']   { --blue: #0f766e; --blue-hover: #0b5f58; }
+[data-accent='green']  { --blue: #15803d; --blue-hover: #116532; }
+[data-accent='purple'] { --blue: #6d28d9; --blue-hover: #5b21b6; }
+[data-accent='rose']   { --blue: #be123c; --blue-hover: #9f1239; }
+[data-accent='orange'] { --blue: #c2410c; --blue-hover: #9a3412; }
+
+/* Soft tints and the focus ring follow whichever accent is chosen. */
+:root {
+  --blue-soft: color-mix(in srgb, var(--blue) 11%, var(--surface-solid));
+  --info: var(--blue);
+  --info-soft: var(--blue-soft);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent);
+}
+
+/* ---------- Dark ---------- */
+[data-theme='dark'] {
+  --navy: #0a1230;
+  --navy-2: #121d45;
+  --gold-soft: rgba(242, 194, 48, 0.14);
+
+  --bg: #0c1220;
+  --surface: #141b2d;
+  --surface-solid: #141b2d;
+  --surface-2: #19213a;
+  --border: #263049;
+  --border-strong: #37425f;
+
+  --ink: #e8ecf6;
+  --ink-2: #c2cadb;
+  --muted: #8f9ab5;
+
+  --ok: #3ccb83;
+  --ok-soft: rgba(60, 203, 131, 0.15);
+  --warn: #f2b73d;
+  --warn-soft: rgba(242, 183, 61, 0.15);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --neutral-soft: #222b43;
+  --teal: #2dd4bf;
+  --teal-soft: rgba(45, 212, 191, 0.14);
+  --ok-border: rgba(60, 203, 131, 0.35);
+  --warn-border: rgba(242, 183, 61, 0.35);
+  --danger-border: rgba(248, 113, 113, 0.35);
+
+  --chat-bg: #0f1626;
+  --bubble-out: color-mix(in srgb, var(--blue) 30%, var(--surface-solid));
+  --overlay: rgba(2, 6, 18, 0.65);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+  /* accents need lighter shades to read on dark surfaces */
+  --blue: #6b9cf5;
+  --blue-hover: #8ab0f8;
+  --blue-soft: color-mix(in srgb, var(--blue) 18%, var(--surface-solid));
+}
+
+[data-theme='dark'][data-accent='navy']   { --blue: #8aa4e8; --blue-hover: #a6bbef; }
+[data-theme='dark'][data-accent='teal']   { --blue: #2dd4bf; --blue-hover: #5eead4; }
+[data-theme='dark'][data-accent='green']  { --blue: #4ade80; --blue-hover: #86efac; }
+[data-theme='dark'][data-accent='purple'] { --blue: #a78bfa; --blue-hover: #c4b5fd; }
+[data-theme='dark'][data-accent='rose']   { --blue: #fb7185; --blue-hover: #fda4af; }
+[data-theme='dark'][data-accent='orange'] { --blue: #fb923c; --blue-hover: #fdba74; }
+
+/* Primary buttons keep white text in dark mode, so use the deeper light-mode accent there. */
+[data-theme='dark'] .btn--primary,
+[data-theme='dark'] .composer__send:not(:disabled),
+[data-theme='dark'] .convlist__badge {
+  background: color-mix(in srgb, var(--blue) 70%, #000);
+}
+
+/* ---------- Glass (frosted, iOS-style) ---------- */
+/* A soft wallpaper behind see-through, blurred surfaces. */
+[data-glass] {
+  --surface: rgba(255, 255, 255, 0.58);
+  --surface-2: rgba(255, 255, 255, 0.42);
+  --border: rgba(255, 255, 255, 0.65);
+  --neutral-soft: rgba(15, 30, 70, 0.07);
+  --glass-blur: blur(22px) saturate(170%);
+}
+
+[data-glass][data-theme='dark'] {
+  --surface: rgba(24, 32, 54, 0.55);
+  --surface-2: rgba(30, 40, 66, 0.5);
+  --border: rgba(255, 255, 255, 0.1);
+  --neutral-soft: rgba(255, 255, 255, 0.07);
+}
+
+[data-glass] body {
+  background:
+    radial-gradient(60vw 60vw at 8% 12%, color-mix(in srgb, var(--blue) 30%, transparent), transparent 60%),
+    radial-gradient(50vw 50vw at 92% 18%, rgba(242, 194, 48, 0.22), transparent 60%),
+    radial-gradient(60vw 60vw at 70% 95%, color-mix(in srgb, var(--blue) 22%, transparent), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+[data-glass] .admin {
+  background: transparent;
+}
+
+[data-glass] .topbar {
+  background: color-mix(in srgb, var(--bar, var(--navy)) 72%, transparent);
+  backdrop-filter: var(--glass-blur);
+}
+
+[data-glass] .dash-band {
+  background: color-mix(in srgb, var(--bar, var(--navy)) 78%, transparent);
+}
+
+[data-glass] .card,
+[data-glass] .summary,
+[data-glass] .detail,
+[data-glass] .modal__card,
+[data-glass] .menu,
+[data-glass] .messages__panes,
+[data-glass] .thread__head,
+[data-glass] .composer,
+[data-glass] .composer__menu,
+[data-glass] .annbanner,
+[data-glass] .msg__bubble {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+[data-glass] .modal__card,
+[data-glass] .menu,
+[data-glass] .composer__menu {
+  background: color-mix(in srgb, var(--surface-solid) 80%, transparent);
+}
+
+[data-glass] .thread__body,
+[data-glass] .messages__placeholder {
+  background: transparent;
+}
+
+[data-glass] .msg--in .msg__bubble {
+  background: color-mix(in srgb, var(--surface-solid) 75%, transparent);
+}
+
+/* ---------- Corners ---------- */
+[data-corners='sharp'] { --radius-sm: 3px; --radius: 4px; --radius-lg: 6px; }
+[data-corners='round'] { --radius-sm: 12px; --radius: 18px; --radius-lg: 24px; }
+
+/* ---------- Compact spacing ---------- */
+[data-density='compact'] .card { padding: 14px; }
+[data-density='compact'] .reqtable__row,
+[data-density='compact'] .attention__row,
+[data-density='compact'] .depts__row { padding-top: 7px; padding-bottom: 7px; }
+[data-density='compact'] .convlist__item { padding: 6px 8px; }
+[data-density='compact'] .summary__cell { padding: 12px 18px; }
+[data-density='compact'] .dash,
+[data-density='compact'] .announce,
+[data-density='compact'] .requests { gap: 14px; }
+[data-density='compact'] .dash-band__inner { padding-top: 20px; padding-bottom: 76px; }
+[data-density='compact'] .btn { height: 34px; }
+
+/* ---------- Higher contrast ---------- */
+[data-contrast] {
+  --muted: #4a5470;
+  --ink-2: #1f2840;
+  --border: #c4ccdb;
+  --border-strong: #9aa5bd;
+}
+
+[data-contrast][data-theme='dark'] {
+  --muted: #b4bdd2;
+  --ink-2: #dde3ef;
+  --border: #3d4866;
+  --border-strong: #56627f;
+}
+
+/* ---------- Reduce motion ---------- */
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* The shift chart pins its labels with an opaque background for sideways scrolling; in glass
+   mode that stacks a second see-through layer, so drop it where the chart doesn't scroll. */
+[data-glass] .gantt:not(.is-expanded) .gantt__label,
+[data-glass] .gantt:not(.is-expanded) .gantt__row--axis > span:first-child {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---------- Glass styles ---------- */
+/* Clear ("liquid") glass: thin, barely tinted, bright top edge and a soft sheen. */
+/* Grey text gets darker (lighter in dark mode) so it still reads over a vivid wallpaper. */
+[data-glass][data-glass-style='clear'] {
+  --surface: rgba(255, 255, 255, 0.42);
+  --surface-2: rgba(255, 255, 255, 0.3);
+  --border: rgba(255, 255, 255, 0.6);
+  --muted: #34405c;
+  --ink-2: #1c2742;
+  --glass-blur: blur(12px) saturate(190%);
+}
+
+[data-glass][data-glass-style='clear'][data-theme='dark'] {
+  --surface: rgba(12, 18, 36, 0.42);
+  --surface-2: rgba(18, 26, 48, 0.36);
+  --border: rgba(255, 255, 255, 0.18);
+  --muted: #c3cbe0;
+  --ink-2: #e3e8f4;
+}
+
+[data-glass-style='clear'][data-glass] :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
+  background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 10px 30px rgba(8, 20, 50, 0.14);
+}
+
+[data-theme='dark'][data-glass-style='clear'][data-glass] :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
+  background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Tinted glass: the panels take on the accent colour. */
+[data-glass][data-glass-style='tinted'] {
+  --surface: color-mix(in srgb, var(--blue) 16%, rgba(255, 255, 255, 0.6));
+  --surface-2: color-mix(in srgb, var(--blue) 12%, rgba(255, 255, 255, 0.45));
+  --border: color-mix(in srgb, var(--blue) 25%, rgba(255, 255, 255, 0.6));
+}
+
+[data-glass][data-glass-style='tinted'][data-theme='dark'] {
+  --surface: color-mix(in srgb, var(--blue) 20%, rgba(16, 22, 40, 0.62));
+  --surface-2: color-mix(in srgb, var(--blue) 16%, rgba(20, 28, 48, 0.55));
+  --border: color-mix(in srgb, var(--blue) 30%, rgba(255, 255, 255, 0.08));
+}
+
+/* ---------- Wallpapers (behind glass) ---------- */
+/* Ocean: overlapping teal and blue curves. */
+[data-glass][data-wallpaper='ocean'] body {
+  background:
+    radial-gradient(ellipse 70% 120% at 105% 30%, #1d4ed8 0 52%, transparent 52.5%),
+    radial-gradient(ellipse 55% 85% at 92% 40%, #2563eb 0 50%, transparent 50.5%),
+    radial-gradient(ellipse 85% 60% at -5% 105%, #14b8a6 0 50%, transparent 50.5%),
+    radial-gradient(ellipse 60% 70% at 25% -10%, #5eead4 0 45%, transparent 45.5%),
+    linear-gradient(160deg, #a5f3fc, #60a5fa 55%, #1e3a8a);
+  background-attachment: fixed;
+}
+
+[data-glass][data-wallpaper='ocean'][data-theme='dark'] body {
+  background:
+    linear-gradient(rgba(4, 9, 24, 0.55), rgba(4, 9, 24, 0.55)),
+    radial-gradient(ellipse 70% 120% at 105% 30%, #1e40af 0 52%, transparent 52.5%),
+    radial-gradient(ellipse 85% 60% at -5% 105%, #0f766e 0 50%, transparent 50.5%),
+    radial-gradient(ellipse 60% 70% at 25% -10%, #0d9488 0 45%, transparent 45.5%),
+    linear-gradient(160deg, #134e4a, #1e3a8a 55%, #0b1d51);
+  background-attachment: fixed;
+}
+
+/* The station's own photo, softened so text stays readable. */
+[data-glass][data-wallpaper='station'] body {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)),
+    url('../assets/station-bg.jpg') center / cover fixed;
+}
+
+[data-glass][data-wallpaper='station'][data-theme='dark'] body {
+  background:
+    linear-gradient(rgba(4, 9, 24, 0.6), rgba(4, 9, 24, 0.6)),
+    url('../assets/station-bg.jpg') center / cover fixed;
+}
+
+[data-glass][data-wallpaper='plain'] body {
+  background: var(--bg);
+}

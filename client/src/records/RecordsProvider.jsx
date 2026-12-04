@@ -1,13 +1,16 @@
 import { useMemo, useReducer } from 'react'
 import { RecordsContext } from './context.js'
 import { recordsReducer } from './reducer.js'
-import { DEPARTMENTS, DOC_TYPES, DOCUMENTS, REQUESTS } from './mockRecords.js'
+import { CHIEF_OFFICE, DEPARTMENTS, DOC_TYPES, DOCUMENTS, REQUESTS } from './mockRecords.js'
 import { displayName } from '../utils/account.js'
 import { canDecline, NEXT_STEP } from '../utils/documents.js'
+import { CHIEF_STOP, isWaitingFor, makeRoute, stopLabel } from '../utils/routes.js'
 import { useSession } from '../session/useSession.js'
 
 const initialState = {
   departments: DEPARTMENTS,
+  // Who can be messaged: every department plus the Chief's office.
+  chatParties: [...DEPARTMENTS, CHIEF_OFFICE],
   docTypes: DOC_TYPES,
   requests: REQUESTS,
   documents: DOCUMENTS,
@@ -56,8 +59,11 @@ export default function RecordsProvider({ children }) {
 
       // Mock upload: the file lives in memory as an object URL until reload.
       // New uploads start in review; `status` lets the request release flow file one as released.
-      addDocument(fields, file, { status = 'in_review', note = 'Uploaded' } = {}) {
+      // `fields.path` (department names in order) sends it along a path instead of Admin review.
+      addDocument({ path = [], ...fields }, file, { status = 'in_review', note = 'Uploaded' } = {}) {
         const now = new Date().toISOString()
+        const routed = path.length > 0
+        if (routed) note = `Sent along a path: ${path.map(stopLabel).join(' → ')}`
         const document = {
           department,
           refNo: '',
@@ -65,7 +71,8 @@ export default function RecordsProvider({ children }) {
           declineReason: '',
           ...fields,
           id: nextId('DOC', state.documents),
-          status,
+          status: routed ? 'on_route' : status,
+          route: routed ? makeRoute(path) : null,
           uploadedBy: currentUser,
           createdAt: now,
           updatedAt: now,
@@ -79,6 +86,34 @@ export default function RecordsProvider({ children }) {
         const doc = state.documents.find((d) => d.id === id)
         const step = doc && NEXT_STEP[doc.status]
         if (step) dispatch({ type: 'document/status', id, status: step.to, note: step.note })
+      },
+      // Path steps. Only the department at the current stop approves or returns; only the
+      // sender's department resends or marks it printed. The API must check the same.
+      approveStop(id) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc && isWaitingFor(doc, department)) dispatch({ type: 'route/approve', id, dept: department, at: new Date().toISOString() })
+      },
+      // The Chief's approval: same as approveStop, plus the PDF with the signature stamped on it
+      // (SignOffDialog makes it; null when the document has no PDF).
+      signOff(id, signedFile) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (department !== CHIEF_STOP || !doc || !isWaitingFor(doc, department)) return
+        const file = signedFile
+          ? { name: signedFile.name, size: signedFile.size, type: signedFile.type, url: URL.createObjectURL(signedFile) }
+          : null
+        dispatch({ type: 'route/approve', id, dept: department, file, at: new Date().toISOString() })
+      },
+      returnDocument(id, reason) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc && isWaitingFor(doc, department)) dispatch({ type: 'route/return', id, dept: department, reason, at: new Date().toISOString() })
+      },
+      resendDocument(id) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc?.department === department) dispatch({ type: 'route/resend', id, at: new Date().toISOString() })
+      },
+      markPrinted(id) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc?.department === department) dispatch({ type: 'route/printed', id, at: new Date().toISOString() })
       },
       declineDocument(id, reason) {
         const doc = state.documents.find((d) => d.id === id)

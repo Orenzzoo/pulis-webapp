@@ -24,6 +24,18 @@
   gap: 4px;
   margin-top: -6px;
   border-bottom: 1px solid var(--border);
+  /* on a phone the tabs scroll sideways instead of widening the page */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.viewtabs::-webkit-scrollbar {
+  display: none;
+}
+
+.viewtabs button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .viewtabs button {
@@ -103,7 +115,7 @@
 /* ---------- Status pills for the review flow ---------- */
 .status--in_review  { background: var(--warn-soft); color: var(--warn); }
 .status--validating { background: var(--info-soft); color: var(--info); }
-.status--approved   { background: #e6f4f1;          color: #0f766e; }
+.status--approved   { background: var(--teal-soft); color: var(--teal); }
 
 /* ---------- Review tracker ---------- */
 .tracker {
@@ -482,6 +494,95 @@
   }
 
   .modal__spacer {
+    display: none;
+  }
+}
+
+/* documents sent along a path (utils/routes.js) */
+.status--on_route { background: var(--info-soft);   color: var(--info); }
+.status--returned { background: var(--danger-soft); color: var(--danger); }
+.status--ready    { background: var(--ok-soft);     color: var(--ok); }
+.status--printed  { background: var(--neutral-soft); color: var(--ink-2); }
+
+/* ---------- Form filling: form on the left, live PDF on the right ---------- */
+.modal__card--split {
+  width: min(1400px, 100%);
+  /* never wider than the screen, even when the footer buttons can't fit on one line */
+  max-width: calc(100vw - 32px);
+  height: calc(100vh - 32px);
+}
+
+.formsplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.formsplit__form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+}
+
+.formsplit__preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--neutral-soft);
+}
+
+.formsplit__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.formsplit__placeholder {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* Form / Preview switch: only on narrow screens, where the two take turns */
+.formsplit__switch {
+  display: none;
+  align-self: center;
+  margin: 10px 0 0;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+  .formsplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formsplit__switch {
+    display: inline-flex;
+  }
+
+  .formsplit__form {
+    border-right: none;
+  }
+
+  .formsplit.is-form .formsplit__preview,
+  .formsplit.is-preview .formsplit__form {
     display: none;
   }
 }

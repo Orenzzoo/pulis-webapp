@@ -1,0 +1,435 @@
+/* Document paths: the picker in the upload form, the path panel in document details, and the
+   "For our approval" list. */
+
+/* ---------- Picker (upload form) ---------- */
+.routepick {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.form .routepick label.form__check {
+  align-items: flex-start;
+  height: auto;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.routepick label.form__check span {
+  display: flex;
+  flex-direction: column;
+}
+
+.routepick label.form__check small {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.routepick__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.routepick__stops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.routepick__stops li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.87rem;
+}
+
+.routepick__num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--white);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.routepick__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.routepick__stops button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.routepick__stops button:hover:not(:disabled) {
+  background: var(--neutral-soft);
+}
+
+.routepick__stops button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.routepick__add {
+  display: flex;
+  gap: 8px;
+}
+
+.form .routepick__add select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Path panel (document details) ---------- */
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route__note {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+.route__ready {
+  flex-wrap: wrap;
+}
+
+.detail__result.detail__result--declined {
+  flex-wrap: wrap;
+}
+
+/* ---------- For our approval ---------- */
+.reqtable__path {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.viewtabs span.is-alert {
+  background: var(--blue);
+  color: var(--white);
+}
+
+/* ---------- Horizontal tracker (like a delivery tracker) ---------- */
+.stepper {
+  --marker: 34px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the track runs between the first and last marker centres; ::after is the filled part */
+.stepper::before,
+.stepper::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--marker) / 2 - 3px);
+  left: calc(100% / var(--steps) / 2);
+  height: 6px;
+  border-radius: 3px;
+}
+
+.stepper::before {
+  right: calc(100% / var(--steps) / 2);
+  background: var(--neutral-soft);
+}
+
+.stepper::after {
+  width: calc((100% - 100% / var(--steps)) * var(--fill));
+  background: var(--blue);
+  transition: width 0.3s ease;
+}
+
+.stepper__step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.stepper__marker {
+  display: grid;
+  place-items: center;
+  width: var(--marker);
+  height: var(--marker);
+  margin-bottom: 6px;
+  border: 3px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  box-sizing: border-box;
+}
+
+.stepper__num {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stepper__step.is-done .stepper__marker {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+}
+
+.stepper__step.is-current .stepper__marker {
+  border-color: var(--blue);
+  background: var(--surface);
+  color: var(--blue);
+  box-shadow: 0 0 0 5px rgba(23, 71, 166, 0.15);
+}
+
+.stepper__step.is-returned .stepper__marker {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--white);
+}
+
+.stepper__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stepper__sub {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.stepper__step.is-current .stepper__sub {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.stepper__step.is-returned .stepper__sub {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* who approved and when, under the tracker */
+.route__log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.route__log strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.route__log .is-returned strong {
+  color: var(--danger);
+}
+
+.routepick__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 8px 4px;
+  border-top: 1px dashed var(--border);
+}
+
+.routepick__preview > small {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* review choice: Admin review / Straight to the Chief / Through departments */
+.routepick__legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.routepick__modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.form .routepick__mode {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.form .routepick__mode input {
+  width: auto;
+  height: auto;
+  margin: 3px 0 0;
+  accent-color: var(--blue);
+}
+
+.routepick__mode span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.routepick__mode strong {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.routepick__mode small {
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.form .routepick__mode.is-on {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+/* ---------- Sign off (Chief) ---------- */
+.signoff {
+  width: min(520px, 100%);
+}
+
+.signoff__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 24px;
+}
+
+.sigpad {
+  position: relative;
+}
+
+.sigpad__canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  touch-action: none; /* let a finger draw instead of scrolling the page */
+  cursor: crosshair;
+}
+
+.sigpad__hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sigpad__clear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.signoff__saved {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.signoff__saved img {
+  max-width: 100%;
+  height: 110px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  object-fit: contain;
+}
+
+.signoff__link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.signoff__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.signoff__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+
+.signoff__note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--info-soft);
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 680px) {
+  .routepick__modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -100,7 +100,7 @@ export default function InterventionDetail({ item, station, onLogOut, onClose })
         )}
       </dl>
 
-      {ongoing && !loggingOut && (
+      {ongoing && onLogOut && !loggingOut && (
         <div className="detail__actions">
           <button className="btn btn--primary" onClick={() => setLoggingOut(true)}>
             <LogOut size={15} /> Team is back – log out

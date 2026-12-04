@@ -60,3 +60,16 @@ export function todayInput() {
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+// "3:05 PM" for message times
+export function fmtTime(iso) {
+  return time(new Date(iso))
+}
+
+// "Today" / "Yesterday" / "Mon, Dec 1" for the day separators in a conversation
+export function fmtDay(iso) {
+  const diff = dayDiff(iso)
+  if (diff === 0) return 'Today'
+  if (diff === -1) return 'Yesterday'
+  return new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })
+}

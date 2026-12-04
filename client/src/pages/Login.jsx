@@ -12,8 +12,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const { signIn } = useSession()
 
-  // No backend yet, so nothing is checked: "ops.staff" opens Operations, "pcr.staff" opens PCR, anything else
-  // (even blank) opens Admin. Each user lands on their role's home page.
+  // No backend yet, so nothing is checked: "ops.staff" opens Operations, "pcr.staff" opens PCR,
+  // "chief" opens the Chief's overview, "<dept>.staff" opens that department (see departmentRoles.js),
+  // anything else (even blank) opens Admin. Each user lands on their role's home page.
   function handleSubmit(e) {
     e.preventDefault()
     const user = signIn(username)
@@ -74,7 +75,9 @@ export default function Login() {
 
           <p className="login__help">Forgot your password? Ask the Admin department to reset it.</p>
           <p className="login__demo">
-            No login yet: leave it blank for Admin, or type <code>ops.staff</code> (Operations) or <code>pcr.staff</code> (PCR).
+            No login yet: leave it blank for Admin, or type <code>ops.staff</code>, <code>pcr.staff</code>,{' '}
+            <code>logistics.staff</code>, <code>clearance.staff</code>, <code>toc.staff</code>, <code>inves.staff</code>,{' '}
+            <code>hrau.staff</code>, <code>wcpd.staff</code> or <code>chief</code> (Chief of Police).
           </p>
         </form>
       </section>

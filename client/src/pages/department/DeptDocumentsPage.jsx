@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePlus2, FileText, Inbox, Search, Upload } from 'lucide-react'
+import { FilePlus2, FileText, Inbox, Search, Stamp, Upload } from 'lucide-react'
+import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import MyRequestDetail from './components/MyRequestDetail.jsx'
@@ -11,12 +12,15 @@ import { displayName } from '../../utils/account.js'
 import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
 import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from '../../utils/requests.js'
+import { routeProgress, waitingFor } from '../../utils/routes.js'
 import './DeptDocuments.css'
 
 // Documents page for every department role (Operations, PCR, …): upload your own files and
 // follow Admin's review, and request documents from the Admin Dept, all in one place.
-export default function DeptDocumentsPage() {
-  const { documents, requests, docTypes, addDocument, createRequest } = useRecords()
+// `stationWide` is the Chief's view: every department's documents and requests, no upload or
+// request buttons; the Chief signs off documents sent to them. Every version has "For our approval": documents waiting at this stop on a path.
+export default function DeptDocumentsPage({ stationWide = false }) {
+  const { documents, requests, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted } = useRecords()
   const { account } = useSession()
   const mine = account.department
   const [params, setParams] = useSearchParams()
@@ -24,14 +28,19 @@ export default function DeptDocumentsPage() {
   const [reqTab, setReqTab] = useState('all')
   const [query, setQuery] = useState('')
 
-  const view = params.get('view') === 'requests' ? 'requests' : 'uploads'
-  const go = (next) => setParams({ ...(view === 'requests' && { view }), ...next })
+  const view = ['requests', 'approvals'].includes(params.get('view')) ? params.get('view') : 'uploads'
+  const go = (next) => setParams({ ...(view !== 'uploads' && { view }), ...next })
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
-  const ourDocs = documents.filter((d) => d.department === mine)
-  const ourRequests = requests.filter((r) => r.department === mine)
+  const ourDocs = stationWide ? documents : documents.filter((d) => d.department === mine)
+  const ourRequests = stationWide ? requests : requests.filter((r) => r.department === mine)
 
-  const selectedDoc = view === 'uploads' && ourDocs.find((d) => d.id === params.get('id'))
+  const waiting = waitingFor(documents, mine)
+  // In "For our approval", keep a document open after approving it (it's no longer waiting).
+  const onOurPath = (d) => d.route?.stops.some((s) => s.dept === mine)
+  const selectedDoc =
+    (view === 'uploads' && ourDocs.find((d) => d.id === params.get('id'))) ||
+    (view === 'approvals' && documents.find((d) => d.id === params.get('id') && onOurPath(d)))
   const selectedReq = view === 'requests' && ourRequests.find((r) => r.id === params.get('id'))
 
   const docsFound = ourDocs.filter((d) => matchesDocSearch(d, query))
@@ -69,28 +78,49 @@ export default function DeptDocumentsPage() {
       <header className="page-head requests__head">
         <div>
           <h1>Documents</h1>
-          <p>Upload {mine}'s files for Admin to review, and request documents you need from the Admin Dept.</p>
+          <p>
+            {stationWide
+              ? "Every department's documents and requests, and where each one stands. Sign off what's sent to you."
+              : `Upload ${mine}'s files for Admin to review, and request documents you need from the Admin Dept.`}
+          </p>
         </div>
-        <div className="page-head__actions">
-          <button className="btn btn--ghost" onClick={() => go({ new: 'request' })}>
-            <FilePlus2 size={16} /> Request a document
-          </button>
-          <button className="btn btn--primary" onClick={() => go({ new: 'upload' })}>
-            <Upload size={16} /> Upload
-          </button>
-        </div>
+        {!stationWide && (
+          <div className="page-head__actions">
+            <button className="btn btn--ghost" onClick={() => go({ new: 'request' })}>
+              <FilePlus2 size={16} /> Request a document
+            </button>
+            <button className="btn btn--primary" onClick={() => go({ new: 'upload' })}>
+              <Upload size={16} /> Upload
+            </button>
+          </div>
+        )}
       </header>
 
       <nav className="viewtabs documents__tabs" aria-label="Documents sections">
         <button className={view === 'uploads' ? 'is-active' : ''} onClick={() => setParams({})}>
-          <FileText size={16} /> Our uploads <span>{ourDocs.length}</span>
+          <FileText size={16} /> {stationWide ? 'All documents' : 'Our uploads'} <span>{ourDocs.length}</span>
         </button>
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => setParams({ view: 'requests' })}>
-          <Inbox size={16} /> Our requests <span>{ourRequests.filter(isOpen).length} open</span>
+          <Inbox size={16} /> {stationWide ? 'All requests' : 'Our requests'} <span>{ourRequests.filter(isOpen).length} open</span>
+        </button>
+        <button className={view === 'approvals' ? 'is-active' : ''} onClick={() => setParams({ view: 'approvals' })}>
+          <Stamp size={16} /> {stationWide ? 'For your signature' : 'For our approval'}{' '}
+          <span className={waiting.length ? 'is-alert' : ''}>{waiting.length}</span>
         </button>
       </nav>
 
-      <section className="card requests__main">
+      {view === 'approvals' && (
+        <section className="card requests__main">
+          <ApprovalsTable
+            documents={waiting}
+            selectedId={selectedDoc?.id}
+            typeLabel={typeLabel}
+            onSelect={(d) => setParams({ view: 'approvals', id: d.id })}
+          />
+        </section>
+      )}
+
+      {view !== 'approvals' && <section className="card requests__main">
         <div className="toolbar">
           <nav className="segmented" aria-label="Filter by status">
             {(view === 'uploads' ? DOC_TABS : REQUEST_TABS).map((t) => {
@@ -140,9 +170,9 @@ export default function DeptDocumentsPage() {
               >
                 <span className="reqtable__main" role="cell">
                   <strong>{d.title}</strong>
-                  <small>{d.refNo || d.id} · {typeLabel(d.type)}</small>
+                  <small>{d.refNo || d.id} · {typeLabel(d.type)}{d.route ? ` · ${routeProgress(d)}` : ''}</small>
                 </span>
-                <span className="reqtable__dept" role="cell">{d.uploadedBy}</span>
+                <span className="reqtable__dept" role="cell">{stationWide ? `${d.department} · ${d.uploadedBy}` : d.uploadedBy}</span>
                 <span className="reqtable__due" role="cell">{fmtAgo(d.updatedAt)}</span>
                 <span role="cell">
                   <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>
@@ -179,7 +209,7 @@ export default function DeptDocumentsPage() {
                     {r.urgent && isOpen(r) && <span className="tag tag--warn">Urgent</span>}
                   </small>
                 </span>
-                <span className="reqtable__dept" role="cell">{r.requester}</span>
+                <span className="reqtable__dept" role="cell">{stationWide ? `${r.department} · ${r.requester}` : r.requester}</span>
                 <span className={`reqtable__due ${isOverdue(r) ? 'is-overdue' : ''}`} role="cell">
                   {fmtDue(r.due)}
                   {isOverdue(r) && <small>Overdue</small>}
@@ -191,19 +221,32 @@ export default function DeptDocumentsPage() {
             ))}
           </div>
         ))}
-      </section>
+      </section>}
 
       {selectedDoc && (
-        <DocumentDetail key={selectedDoc.id} doc={selectedDoc} typeLabel={typeLabel(selectedDoc.type)} onClose={() => go({})} />
+        <DocumentDetail
+          key={selectedDoc.id}
+          doc={selectedDoc}
+          typeLabel={typeLabel(selectedDoc.type)}
+          mine={mine}
+          routeActions={{
+            onApprove: () => approveStop(selectedDoc.id),
+            onSignOff: (file) => signOff(selectedDoc.id, file),
+            onReturn: (reason) => returnDocument(selectedDoc.id, reason),
+            onResend: () => resendDocument(selectedDoc.id),
+            onPrinted: () => markPrinted(selectedDoc.id),
+          }}
+          onClose={() => go({})}
+        />
       )}
       {selectedReq && (
         <MyRequestDetail key={selectedReq.id} request={selectedReq} documents={documents} onClose={() => go({})} />
       )}
 
-      {params.get('new') === 'upload' && (
+      {!stationWide && params.get('new') === 'upload' && (
         <UploadDocumentModal department={mine} docTypes={docTypes} onUpload={upload} onClose={() => go({})} />
       )}
-      {params.get('new') === 'request' && (
+      {!stationWide && params.get('new') === 'request' && (
         <RequestDocumentModal
           department={mine}
           requester={displayName(account)}

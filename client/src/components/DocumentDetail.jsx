@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
 import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
+import RoutePanel from './RoutePanel.jsx'
 
 // In review -> Validating -> Approved/Declined -> Released
 function StatusTracker({ doc }) {
@@ -21,7 +22,10 @@ function StatusTracker({ doc }) {
 }
 
 // Without onAdvance/onDecline it's read-only: departments track their uploads, Admin reviews them.
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose }) {
+// A document sent along a path shows the path instead of Admin's review steps; `mine` and
+// `routeActions` ({ onApprove, onReturn, onResend, onPrinted }) let the right department act on it.
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {} }) {
+  const routed = Boolean(doc.route)
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -46,7 +50,19 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </button>
       </header>
 
-      <StatusTracker doc={doc} />
+      {routed ? (
+        <RoutePanel
+          doc={doc}
+          mine={mine}
+          onApprove={routeActions.onApprove}
+          onSignOff={routeActions.onSignOff}
+          onReturn={routeActions.onReturn}
+          onResend={routeActions.onResend}
+          onPrinted={routeActions.onPrinted}
+        />
+      ) : (
+        <StatusTracker doc={doc} />
+      )}
 
       <dl className="detail__facts">
         <dt>Type</dt>
@@ -71,7 +87,15 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
           <>
             <span>
               <strong>{doc.file.name}</strong>
-              <small>{fmtSize(doc.file.size)}</small>
+              <small>
+                {fmtSize(doc.file.size)}
+                {doc.originalFile && (
+                  <>
+                    {' · Signed by the Chief · '}
+                    <a href={doc.originalFile.url} target="_blank" rel="noreferrer">unsigned original</a>
+                  </>
+                )}
+              </small>
             </span>
             <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
               <ExternalLink size={14} /> View
@@ -88,13 +112,13 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         )}
       </div>
 
-      {doc.status === 'declined' && (
+      {!routed && doc.status === 'declined' && (
         <div className="detail__result detail__result--declined">
           <span><strong>Reason:</strong> {doc.declineReason}</span>
         </div>
       )}
 
-      {onAdvance && !declining && (next || canDecline(doc)) && (
+      {!routed && onAdvance && !declining && (next || canDecline(doc)) && (
         <div className="detail__actions">
           {next && (
             <button className="btn btn--primary" onClick={onAdvance}>{next.label}</button>

@@ -7,9 +7,9 @@ import './Admin.css'
 
 const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
-  { label: 'Documents', Icon: FileText, to: '/admin/documents' },
-  { label: 'Messages', Icon: Mail },
-  { label: 'Directives', Icon: Megaphone },
+  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'approvals' },
+  { label: 'Messages', Icon: Mail, to: '/admin/messages', badge: 'messages' },
+  { label: 'Announcements', Icon: Megaphone, to: '/admin/announcements', badge: 'announcements' },
 ]
 
 export default function AdminLayout() {

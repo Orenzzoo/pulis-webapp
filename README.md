@@ -37,7 +37,8 @@ npm --prefix client run dev
 
 Open http://localhost:5173.
 
-Sign in as `ops.staff` to see the Operations pages, or `pcr.staff` for PCR. Any other username
+Sign in as `ops.staff` to see the Operations pages, `pcr.staff` for PCR, or `chief` for the Chief of
+Police. Any other username
 opens Admin. The password can be anything, including blank (see CLAUDE.md L36-37).
 
 Before you push, run all three, which CI also runs (see `.github/workflows/client-checks.yml`
@@ -57,8 +58,23 @@ npm --prefix client run build
   submitted reports, and a documents page.
 - **PCR.** A daily activity report that writes the group chat post, a list of submitted reports,
   and a documents page.
+- **Logistics, Police Clearance, TOC, Inves, HRAU and WCPD.** A documents page (upload files,
+  request documents from Admin), Messages and Announcements. Sign in as `logistics.staff`,
+  `clearance.staff`, `toc.staff`, `inves.staff`, `hrau.staff` or `wcpd.staff`.
+- **Chief of Police.** A read-only overview of the whole station (personnel, shifts, every
+  department's requests and documents, Operations and PCR reports) and chats with every department.
+  The Chief also sends announcements to all departments or chosen ones and sees who has read them.
+  Documents can be sent straight to the Chief, or end with the Chief on a path. The Chief signs
+  off with a saved signature, which PULIS stamps on the PDF before it goes back to the sender.
 - **Documents between departments.** Operations and PCR upload files and request documents from
   Admin (see CLAUDE.md L33-34).
+- **Appearance.** Account menu → Appearance: light, dark or match device; glass mode (frosted,
+  clear or tinted, over Aurora, Ocean, the station photo or plain); accent and top bar colours from
+  presets or a colour wheel; font size, spacing, corners, higher contrast and reduce motion.
+  Saved per device.
+- **Document paths.** When uploading, the sender can pick departments the document must pass
+  through in order, with the Chief of Police optionally last. Each stop approves it or returns it
+  to the sender with a reason; after the last approval it goes back to the sender to print.
 
 Each role's pages are listed in CLAUDE.md L52-62. All of it runs on mock data (see CLAUDE.md
 L31-35).

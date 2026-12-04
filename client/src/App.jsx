@@ -10,6 +10,13 @@ import PcrLayout from './pages/pcr/PcrLayout.jsx'
 import DailyReportPage from './pages/pcr/DailyReportPage.jsx'
 import PcrReportsPage from './pages/pcr/ReportsPage.jsx'
 import DeptDocumentsPage from './pages/department/DeptDocumentsPage.jsx'
+import MessagesPage from './pages/department/MessagesPage.jsx'
+import ChiefLayout from './pages/chief/ChiefLayout.jsx'
+import ChiefOverview from './pages/chief/ChiefOverview.jsx'
+import ChiefAnnouncementsPage from './pages/chief/ChiefAnnouncementsPage.jsx'
+import AnnouncementsPage from './pages/department/AnnouncementsPage.jsx'
+import DepartmentLayout from './pages/department/DepartmentLayout.jsx'
+import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
 
 export default function App() {
   return (
@@ -20,16 +27,39 @@ export default function App() {
         {/* Requests moved into Documents; keep old links working */}
         <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
         <Route path="documents" element={<DocumentsPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
       </Route>
       <Route path="/operations" element={<OperationsLayout />}>
         <Route index element={<InterventionsPage />} />
         <Route path="reports" element={<OpsReportsPage />} />
         <Route path="documents" element={<DeptDocumentsPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
       </Route>
       <Route path="/pcr" element={<PcrLayout />}>
         <Route index element={<DailyReportPage />} />
         <Route path="reports" element={<PcrReportsPage />} />
         <Route path="documents" element={<DeptDocumentsPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
+      </Route>
+      {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home */}
+      {DEPARTMENT_ROLES.map(({ slug, role }) => (
+        <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} />}>
+          <Route index element={<DeptDocumentsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+        </Route>
+      ))}
+      {/* Chief of Police: the whole station, read-only */}
+      <Route path="/chief" element={<ChiefLayout />}>
+        <Route index element={<ChiefOverview />} />
+        <Route path="documents" element={<DeptDocumentsPage stationWide />} />
+        <Route path="operations" element={<OpsReportsPage readOnly />} />
+        <Route path="pcr" element={<PcrReportsPage readOnly />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="announcements" element={<ChiefAnnouncementsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

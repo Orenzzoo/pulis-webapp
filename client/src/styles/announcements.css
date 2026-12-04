@@ -1,0 +1,338 @@
+/* Announcements: the Chief's page, the departments' page and the strip under the top bar. */
+
+.announce {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.announce--narrow {
+  max-width: 860px;
+}
+
+.announce__grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.announce__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.announce__heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+.announce__heading span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--neutral-soft);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+
+.announce__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  color: var(--muted);
+}
+
+.announce__empty p {
+  margin: 0;
+}
+
+/* ---------- Compose (Chief) ---------- */
+.annform {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.annform__group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.annform__group legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.annform__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* the .form label rules stack label text; these are pill buttons instead */
+.form .annform__choice,
+.form .annform__dept {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.form .annform__choice input,
+.form .annform__dept input {
+  width: auto;
+  height: auto;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.form .annform__choice.is-on,
+.form .annform__dept.is-on {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.form .annform__choice--urgent.is-on {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.form .annform__choice--urgent input {
+  accent-color: var(--danger);
+}
+
+.annform__depts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.form .annform__dept {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+}
+
+.annform__send {
+  height: 44px;
+}
+
+/* ---------- Announcement card ---------- */
+.anncard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.anncard.is-new,
+.anncard.is-focus {
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+
+.anncard.is-unread h3 {
+  color: var(--ink);
+}
+
+.anncard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.anncard__head h3 {
+  margin: 4px 0 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.anncard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.anncard__sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.anncard__body {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.anncard__receipts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--neutral-soft);
+}
+
+.anncard__receipts p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.anncard__receipts strong {
+  color: var(--ink-2);
+}
+
+.anncard__meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--neutral-soft);
+  overflow: hidden;
+}
+
+.anncard__meter span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ok);
+}
+
+.anncard__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.anncard__read {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------- Strip under the top bar (departments) ---------- */
+.annbanner {
+  background: var(--gold-soft);
+  border-bottom: 1px solid var(--warn-border);
+  color: var(--ink);
+}
+
+.annbanner.is-urgent {
+  background: var(--danger-soft);
+  border-bottom-color: var(--danger-border);
+}
+
+.annbanner__inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1440px;
+  min-height: 42px;
+  margin: 0 auto;
+  padding: 0 24px;
+  font-size: 0.86rem;
+}
+
+.annbanner__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.annbanner__tag {
+  margin-right: 6px;
+  color: var(--danger);
+}
+
+.annbanner__from {
+  color: var(--ink-2);
+}
+
+.annbanner__link {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.annbanner__link:hover {
+  text-decoration: underline;
+}
+
+.annbanner__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.annbanner__close:hover {
+  background: var(--neutral-soft);
+}
+
+@media (max-width: 900px) {
+  .announce__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .annform {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .announce {
+    padding: 20px 16px 32px;
+  }
+
+  .annbanner__inner {
+    padding: 0 12px;
+  }
+}
