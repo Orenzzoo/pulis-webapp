@@ -1,12 +1,12 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ChevronRight, PanelRight, Users, X } from 'lucide-react'
-import WorkspaceDialog from '../../components/WorkspaceDialog.jsx'
 import WorkspacePage from '../../components/WorkspacePage.jsx'
 import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
-import InterventionDetail from './components/InterventionDetail.jsx'
+import { opsWorkspaceDestination } from './utils/reports.js'
 import InterventionForm from './components/InterventionForm.jsx'
+import ReportDetails from './components/ReportDetails.jsx'
 import MessageBox from '../../components/MessageBox.jsx'
 import { useOpsStore } from './store/useOpsStore.js'
 import { blankForm, fmtDuration, formToReport, isOngoing, loginMessage, sectorLabel } from './utils/interventions.js'
@@ -33,7 +33,7 @@ function jumpTo(heading, section) {
   heading?.closest(section)?.scrollIntoView({ block: 'start', inline: 'nearest' })
 }
 
-function TeamList({ title, items, empty, onOpen, moreTo, workspace }) {
+function TeamList({ title, items, empty, onOpen, moreTo, moreLabel, workspace }) {
   const Heading = workspace ? 'h3' : 'h2'
   return (
     <section className="card teamlist">
@@ -43,8 +43,8 @@ function TeamList({ title, items, empty, onOpen, moreTo, workspace }) {
           <span className="card__count">{items.length}</span>
         </Heading>
         {moreTo && (
-          <Link className="card__link" to={moreTo}>
-            View all <ArrowRight size={14} />
+          <Link className="card__link" to={moreTo} aria-label={moreLabel}>
+            {moreLabel ?? 'View all'} <ArrowRight size={14} />
           </Link>
         )}
       </header>
@@ -137,7 +137,8 @@ export default function InterventionsPage() {
       {workspace && <h2 ref={activityHeading} tabIndex={-1}>Team activity</h2>}
       <TeamList title="Out now" items={out} empty="No team is out right now." onOpen={select} workspace={workspace} />
       <TeamList title="Back today" items={backToday} empty="No team has logged out yet today." onOpen={select}
-        moreTo={workspace ? undefined : '/operations/reports'} workspace={workspace} />
+        moreTo={workspace ? opsWorkspaceDestination('/operations/reports', params) : '/operations/reports'}
+        moreLabel={workspace ? 'View all submitted reports' : undefined} workspace={workspace} />
     </div>
   )
 
@@ -183,7 +184,7 @@ export default function InterventionsPage() {
         </aside>
       </div>
 
-      {selected && <InterventionDetails id={detailTitle} item={selected} station={station} onReturn={store.logOutIntervention}
+      {selected && <ReportDetails id={detailTitle} item={selected} station={station} onReturn={store.logOutIntervention}
         onClose={closeDetails} workspace={workspace} />}
     </>
   )
@@ -206,21 +207,5 @@ export default function InterventionsPage() {
       </header>
       {content}
     </main>
-  )
-}
-
-function InterventionDetails({ id, item, station, onReturn, onClose, workspace }) {
-  const detail = (
-    <div className="modal__card ops__detail" onMouseDown={(e) => e.stopPropagation()}
-      role={workspace ? undefined : 'dialog'} aria-modal={workspace ? undefined : 'true'} aria-labelledby={workspace ? undefined : id}>
-      <InterventionDetail key={item.id} item={item} station={station} titleId={id} workspace={workspace}
-        onLogOut={(endAt, remarks) => onReturn(item.id, endAt, remarks)} onClose={onClose} />
-    </div>
-  )
-
-  return workspace ? (
-    <WorkspaceDialog key={item.id} labelledBy={id} onClose={onClose}>{detail}</WorkspaceDialog>
-  ) : (
-    <div className="modal" onMouseDown={onClose}>{detail}</div>
   )
 }

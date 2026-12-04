@@ -4,17 +4,18 @@ import { Plus, Search, Siren } from 'lucide-react'
 import InterventionModal from './components/InterventionModal.jsx'
 import { useOpsStore } from './store/useOpsStore.js'
 import { fmtWhen } from '../../utils/date.js'
-import { fmtDuration, inRange, isOngoing, matchesInterventionSearch, sectorLabel } from './utils/interventions.js'
+import { fmtDuration, isOngoing, sectorLabel } from './utils/interventions.js'
+import { countInRange, filterReports, patrollerLabel, RANGES, sortedInRange } from './utils/reports.js'
+import { usesWorkspace } from '../../utils/workspaceNavigation.js'
+import WorkspaceReports from './components/WorkspaceReports.jsx'
 import './Interventions.css'
 
-const RANGES = [
-  { id: 'out', label: 'Out now' },
-  { id: 'today', label: 'Today' },
-  { id: 'week', label: 'This week' },
-  { id: 'all', label: 'All' },
-]
-
 export default function ReportsPage() {
+  const [params] = useSearchParams()
+  return usesWorkspace(params) ? <WorkspaceReports /> : <ClassicReports />
+}
+
+function ClassicReports() {
   const store = useOpsStore()
   const { interventions, sectors, activities, station } = store
   const [params, setParams] = useSearchParams()
@@ -23,19 +24,19 @@ export default function ReportsPage() {
   const [activity, setActivity] = useState('')
   const [query, setQuery] = useState('')
 
+  // Merge into the current query so unrelated parameters survive.
+  function select(id) {
+    const next = new URLSearchParams(params)
+    if (id) next.set('id', id)
+    else next.delete('id')
+    setParams(next)
+  }
+
   const selected = interventions.find((i) => i.id === params.get('id'))
 
-  const filtered = interventions.filter(
-    (i) =>
-      (!sector || i.sector === sector) &&
-      (!activity || i.activity === activity) &&
-      matchesInterventionSearch(i, query),
-  )
-  const count = (id) => filtered.filter((i) => inRange(i, id)).length
-  // Teams still out first, then newest.
-  const shown = filtered
-    .filter((i) => inRange(i, range))
-    .sort((a, b) => isOngoing(b) - isOngoing(a) || new Date(b.startAt) - new Date(a.startAt))
+  const filtered = filterReports(interventions, { sector, activity, query })
+  const count = (id) => countInRange(filtered, id)
+  const shown = sortedInRange(filtered, range)
 
   return (
     <main className="requests">
@@ -103,7 +104,7 @@ export default function ReportsPage() {
                   key={i.id}
                   role="row"
                   className={`reqtable__row ${i.id === selected?.id ? 'is-selected' : ''}`}
-                  onClick={() => setParams({ id: i.id })}
+                  onClick={() => select(i.id)}
                 >
                   <span className="reqtable__main" role="cell">
                     <strong>{i.activity} · {i.location}</strong>
@@ -115,9 +116,7 @@ export default function ReportsPage() {
                   <span className="reqtable__dept" role="cell">
                     {i.teamLeader}
                     <small>
-                      {[i.dutyGroup, `${i.patrollers.length} patroller${i.patrollers.length === 1 ? '' : 's'}`, i.mobile]
-                        .filter(Boolean)
-                        .join(' · ')}
+                      {patrollerLabel(i)}
                     </small>
                   </span>
                   <span className="reqtable__due" role="cell">
@@ -145,7 +144,7 @@ export default function ReportsPage() {
           item={selected}
           station={station}
           onLogOut={(endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
-          onClose={() => setParams({})}
+          onClose={() => select(null)}
         />
       )}
     </main>

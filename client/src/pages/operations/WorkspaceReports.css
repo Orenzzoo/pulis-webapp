@@ -1,0 +1,57 @@
+.ops-reports .workspace-queue { --record-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(7.5rem, 0.8fr) minmax(4.5rem, 0.4fr); }
+
+/* Selects sit beside the range buttons and wrap on narrow screens instead of scrolling. */
+.ops-reports .workspace-queue-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); }
+.ops-reports .ops-reports-selects { display: flex; flex-wrap: wrap; gap: var(--space-8); min-width: 0; }
+
+
+.ops-reports .ops-reports-selects .select {
+  min-height: var(--workspace-control-height);
+  border-radius: var(--radius-sm);
+  font-size: var(--workspace-text-control);
+  max-width: 100%;
+}
+.ops-reports .workspace-row-due .record-meta { display: block; }
+
+.ops-reports .workspace-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) var(--record-inset);
+  border-bottom: 1px solid var(--border);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: var(--workspace-text-control);
+}
+
+.ops-reports .ops-reports-team .record-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Contents only: the native dialog is in the top layer, so the wrapper must not take layout space. */
+.ops-reports .ops-reports-dialog { display: contents; }
+
+@container (max-width: 33rem) {
+  .ops-reports .workspace-queue .workspace-row {
+    grid-template: 'title status' 'team team' 'due due' / minmax(0, 1fr) minmax(0, max-content);
+  }
+  .ops-reports .ops-reports-team { grid-area: team; margin-top: var(--space-4); }
+  .ops-reports .ops-reports-team .record-meta { white-space: normal; }
+  .ops-reports .ops-reports-selects { flex: 1 1 100%; }
+  .ops-reports .ops-reports-selects .select { flex: 1 1 8rem; min-width: 0; }
+}
+
+/* Classic Documents page, shown after a workspace URL falls back to it. Aligns with .requests (1440px, 24px gutters). */
+.admin > .ops-fallback-notice {
+  width: min(100% - 48px, 1392px);
+  margin: 20px auto 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--info-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.admin > .ops-fallback-notice a { color: var(--blue); font-weight: 600; }
