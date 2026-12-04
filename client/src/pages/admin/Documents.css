@@ -465,6 +465,24 @@
   }
 }
 
+/* The tabs are a nowrap flex row. Without their own scroll area their min-content width
+   (about 470px) sets the grid column, so the whole page scrolls sideways on a phone. */
+@media (max-width: 680px) {
+  .viewtabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .viewtabs button {
+    flex-shrink: 0;
+  }
+
+  /* overflow clips the 1px that normally sits over the nav's bottom border */
+  .viewtabs button.is-active::after {
+    bottom: 0;
+  }
+}
+
 @media (max-width: 760px) {
   .toolbar__filters,
   .documents .search,
