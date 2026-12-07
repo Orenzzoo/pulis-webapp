@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Prefills with real names and numbers (src/pages/admin/data/forms/local/)
+*.local.js

@@ -4,6 +4,7 @@ import { FilePen, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-re
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
+import FormsView from './components/FormsView.jsx'
 import RequestsView from './components/RequestsView.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
@@ -184,30 +185,12 @@ export default function DocumentsPage() {
       )}
 
       {view === 'forms' && (
-        <section className="requests__main formgroups" aria-label="Forms">
-          {formCategories.map((category) => (
-            <div key={category} className="formgroup">
-              <h2 className="formgroup__title">{category}</h2>
-              <div className="formgrid">
-                {formTemplates.filter((t) => t.category === category).map((t) => (
-                  <article key={t.id} className="card formcard">
-                    <span className="formcard__icon">
-                      <FilePen size={20} />
-                    </span>
-                    <div>
-                      <h3>{t.name}</h3>
-                      <p>{t.description}</p>
-                      <small>{typeLabel(t.docType)} · {t.fields.filter((f) => f.type !== 'section').length} fields</small>
-                    </div>
-                    <button className="btn btn--primary btn--sm" onClick={() => go({ view: 'forms', form: t.id })}>
-                      Fill out
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
+        <FormsView
+          templates={formTemplates}
+          categories={formCategories}
+          typeLabel={typeLabel}
+          onOpen={(id) => go({ view: 'forms', form: id })}
+        />
       )}
 
       {selected && (

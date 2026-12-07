@@ -1,0 +1,14 @@
+// Prefills that hold real names or numbers copied from the station's own papers live in
+// data/forms/local/<form id>.local.js, which git ignores: real personnel data never goes in the
+// repo (CLAUDE.md). Each file default-exports { fieldKey: value }. With no file, the form starts
+// with its normal defaults.
+const FILES = import.meta.glob('./local/*.local.js', { eager: true, import: 'default' })
+
+export function withLocalDefaults(template) {
+  const local = FILES[`./local/${template.id}.local.js`]
+  if (!local) return template
+  return {
+    ...template,
+    fields: template.fields.map((f) => (f.key in local ? { ...f, default: local[f.key] } : f)),
+  }
+}

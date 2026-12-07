@@ -137,6 +137,34 @@
   background: color-mix(in srgb, var(--surface-solid) 80%, transparent);
 }
 
+/* Text that would otherwise sit straight on the wallpaper (page titles, section tabs, section
+   headings) gets its own frosted panel, so it stays readable over any wallpaper or photo. */
+[data-glass] :is(.page-head, .viewtabs, .formgroup__title, .announce__heading, .formsearch small) {
+  border: 1px solid var(--border);
+  /* a little more solid than a card, since even the thinnest glass style has to carry it */
+  background: linear-gradient(color-mix(in srgb, var(--surface-solid) 35%, transparent) 0 0), var(--surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-glass] .page-head {
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+}
+
+[data-glass] .viewtabs {
+  margin-top: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-lg);
+}
+
+[data-glass] :is(.formgroup__title, .announce__heading, .formsearch small) {
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
 [data-glass] .thread__body,
 [data-glass] .messages__placeholder {
   background: transparent;

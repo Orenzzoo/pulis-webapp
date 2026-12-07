@@ -4,6 +4,7 @@ import AdminStoreProvider from '../admin/store/AdminStoreProvider.jsx'
 import OpsStoreProvider from '../operations/store/OpsStoreProvider.jsx'
 import PcrStoreProvider from '../pcr/store/PcrStoreProvider.jsx'
 import TopBar from '../../components/TopBar.jsx'
+import { useChiefSearch } from './utils/useChiefSearch.js'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, tables, report pages) live with the admin pages for now.
 import '../admin/Admin.css'
@@ -29,7 +30,7 @@ export default function ChiefLayout() {
         <OpsStoreProvider>
           <PcrStoreProvider>
             <div className="admin">
-              <TopBar nav={NAV} />
+              <TopBar nav={NAV} useSearchExtras={useChiefSearch} />
               <Outlet />
             </div>
           </PcrStoreProvider>

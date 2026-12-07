@@ -10,6 +10,26 @@ export function adminReducer(state, action) {
       }
     }
 
+    // One person's status and/or note for a date. Either may be left out to keep the old one.
+    case 'attendance/mark': {
+      const { date, personnelId, status, note, by, at } = action
+      const day = state.attendance[date] ?? {}
+      const prev = day[personnelId] ?? {}
+      const entry = { status: status ?? prev.status, note: note ?? prev.note ?? '', markedBy: by, markedAt: at }
+      return { ...state, attendance: { ...state.attendance, [date]: { ...day, [personnelId]: entry } } }
+    }
+
+    // Roll call shortcut: everyone without a status yet gets this one. Existing marks stay.
+    case 'attendance/markAll': {
+      const { date, personnelIds, status, by, at } = action
+      const day = { ...(state.attendance[date] ?? {}) }
+      for (const id of personnelIds) {
+        if (day[id]?.status) continue
+        day[id] = { note: '', ...day[id], status, markedBy: by, markedAt: at }
+      }
+      return { ...state, attendance: { ...state.attendance, [date]: day } }
+    }
+
     default:
       return state
   }
