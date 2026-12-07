@@ -119,6 +119,9 @@ actually run it, so it must be secure and reliable, not only a demo.
 5. How many years of old paper documents need to be scanned in at launch?
 6. Is there an official PNP format for reference numbers (e.g. memo numbering)?
 7. Target go-live date.
+8. Attendance: who takes roll call (Admin only, or each batch's duty officer)? Is there already a
+   biometric time clock, do they need clock-in/out times for a DTR or only a daily status, and is
+   there an official PNP attendance/DTR format? (Phase 1 roll call in `PRPs/attendance.md` doesn't depend on these.)
 
 ## Handoff Context
 

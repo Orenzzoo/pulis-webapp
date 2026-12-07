@@ -20,7 +20,11 @@ const FIRST = [
 ]
 const UNITS = ['Operations Dept', 'Inves Dept', 'TOC Dept', 'PCR Dept', 'Admin Dept', 'Logistics Dept']
 
-// 56 personnel: 4 absent, 2 AWOL, the rest on duty (matches the mockup counts).
+// 56 personnel. Today's attendance (mockAttendance.js) marks these 4 absent and 2 AWOL,
+// the rest on duty, to match the mockup counts.
+export const ABSENT_INDEXES = [3, 19, 33, 47]
+export const AWOL_INDEXES = [11, 40]
+
 const SHIFT_SPLIT = [
   ['alpha', 16],
   ['bravo', 16],
@@ -33,15 +37,11 @@ export const PERSONNEL = (() => {
   let i = 0
   for (const [shiftId, count] of SHIFT_SPLIT) {
     for (let n = 0; n < count; n++, i++) {
-      let status = 'on-duty'
-      if ([3, 19, 33, 47].includes(i)) status = 'absent'
-      if ([11, 40].includes(i)) status = 'awol'
       list.push({
         id: `P-${String(1001 + i)}`,
         rank: RANKS[(i * 3) % RANKS.length],
         name: `${FIRST[(i * 5) % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`,
         unit: UNITS[i % UNITS.length],
-        status,
         shiftId,
       })
     }

@@ -266,6 +266,21 @@
   letter-spacing: 0;
 }
 
+.summary__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--blue);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.summary__link:hover {
+  text-decoration: underline;
+}
+
 .summary__cell.is-alert .summary__value {
   color: var(--danger);
 }
@@ -495,7 +510,10 @@ button.attention__row:hover {
 .badge--absent    { background: var(--info-soft);   color: var(--info); }
 .tag--ok,
 .badge--on-duty   { background: var(--ok-soft);     color: var(--ok); }
-.tag--neutral     { background: var(--neutral-soft); color: var(--ink-2); }
+.tag--neutral,
+.badge--off-duty,
+.badge--not-marked { background: var(--neutral-soft); color: var(--ink-2); }
+.badge--on-leave  { background: var(--warn-soft);   color: var(--warn); }
 
 /* ---------- Gantt schedule ---------- */
 .gantt-scroll {
@@ -1142,6 +1160,22 @@ button.attention__row:hover {
 
   .topbar__search kbd {
     display: none;
+  }
+}
+
+/* Tighter links so five or six of them still fit beside the logo and tools on a laptop. */
+@media (max-width: 1180px) {
+  .topbar__inner {
+    gap: 0 16px;
+  }
+
+  .topbar__nav {
+    gap: 0;
+  }
+
+  .topbar__link {
+    gap: 6px;
+    padding: 0 9px;
   }
 }
 

@@ -343,6 +343,22 @@
   gap: 24px;
 }
 
+.formsearch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.formsearch .search {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.formsearch small {
+  color: var(--muted);
+}
+
 .formgroup__title {
   margin: 0 0 12px;
   font-size: 0.95rem;

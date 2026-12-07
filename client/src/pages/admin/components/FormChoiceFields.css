@@ -1,0 +1,166 @@
+/* Scorecard, checklist and live-totals inputs in the fill-in form (FormChoiceFields.jsx). */
+
+.scorecard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scorecard__label,
+.checklist legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.scorecard__group h4 {
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.scorecard__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 12px auto 12px 36px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--neutral-soft);
+}
+
+.scorecard__item {
+  font-size: 0.84rem;
+}
+
+.scorecard__pts {
+  color: var(--muted);
+  font-size: 0.76rem;
+  text-align: right;
+}
+
+.scorecard__op {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.scorecard__scale button {
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+}
+
+.scorecard__scale button.is-active {
+  background: var(--blue);
+  color: var(--white);
+}
+
+.scorecard__score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Unrated rows are flagged once the form has been submitted. */
+.scorecard.is-invalid .scorecard__row.is-empty .scorecard__item {
+  color: var(--danger);
+}
+
+.checklist {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.checklist legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.checklist__options {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.form .checklist label.form__check {
+  height: 34px;
+}
+
+/* Live totals: what the PDF will print, before downloading it. */
+.formsummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--blue-soft);
+}
+
+.formsummary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.formsummary dt {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.formsummary dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.formsummary small {
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+/* In a narrow form panel the name gets its own line, so long names like
+   Creativity/Resourcefulness stay whole and points x rating = score stays on one line. */
+.scorecard {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+  .scorecard__row {
+    grid-template-areas:
+      'item item item item item item'
+      '. pts x scale eq score';
+    row-gap: 4px;
+  }
+
+  .scorecard__item { grid-area: item; }
+  .scorecard__pts { grid-area: pts; }
+  .scorecard__op--x { grid-area: x; }
+  .scorecard__scale { grid-area: scale; }
+  .scorecard__op--eq { grid-area: eq; }
+  .scorecard__score { grid-area: score; }
+}
+
+@media (max-width: 640px) {
+  .scorecard__row {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-areas: 'item score' 'scale pts';
+  }
+
+  .scorecard__item { grid-area: item; }
+  .scorecard__score { grid-area: score; }
+  .scorecard__scale { grid-area: scale; }
+  .scorecard__pts { grid-area: pts; }
+  .scorecard__op { display: none; }
+
+  .checklist__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

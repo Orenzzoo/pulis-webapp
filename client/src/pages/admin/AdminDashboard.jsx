@@ -7,6 +7,7 @@ import AttentionTable from './components/AttentionTable.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { needsAttention, onShiftAt } from './utils/attention.js'
 import { useNow } from './utils/useNow.js'
+import { NOT_MARKED } from './utils/attendance.js'
 
 function greeting() {
   const h = new Date().getHours()
@@ -26,6 +27,7 @@ export default function AdminDashboard() {
   const count = (status) => personnel.filter((p) => p.status === status).length
   const onDuty = count('on-duty')
   const awol = count('awol')
+  const notMarked = count(NOT_MARKED)
 
   const now = useNow()
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
@@ -66,6 +68,9 @@ export default function AdminDashboard() {
             <p className="summary__value">
               {onDuty} <span className="summary__pct">{Math.round((onDuty / Math.max(total, 1)) * 100)}%</span>
             </p>
+            <Link className="summary__link" to="/admin/attendance">
+              {notMarked > 0 ? `${notMarked} not marked yet` : 'Attendance'} <ArrowRight size={13} />
+            </Link>
           </div>
           <div className="summary__cell">
             <p className="summary__label">Absent</p>

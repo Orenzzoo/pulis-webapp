@@ -108,6 +108,7 @@ export default function FormFillModal({ template, onSave, onClose }) {
                   key={f.key ?? f.label}
                   field={f}
                   value={values[f.key]}
+                  values={values}
                   error={tried && errors[f.key]}
                   onChange={(v) => setValues((cur) => ({ ...cur, [f.key]: v }))}
                 />

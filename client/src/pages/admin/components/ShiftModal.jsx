@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { fmtHour } from '../utils/time.js'
+import { STATUS_LABEL } from '../utils/attendance.js'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
-const STATUS_LABEL = { 'on-duty': 'On duty', absent: 'Absent', awol: 'AWOL' }
 
 export default function ShiftModal({ shift, shifts, personnel, onSave, onClose }) {
   const [start, setStart] = useState(shift.start)

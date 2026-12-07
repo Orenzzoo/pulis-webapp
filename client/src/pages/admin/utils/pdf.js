@@ -1,10 +1,12 @@
 // Turns a form template's blocks into an A4 PDF in the browser (pdf-lib, no server).
 // Text blocks: header, heading, para, label, fields, rule, item, note, fillLine, signature,
-// spacer, pagebreak. Boxed blocks (grid, table, bar, ...) are in pdfBoxes.js.
+// spacer, pagebreak. Boxed blocks (grid, table, bar, ...) are in pdfBoxes.js; the rating
+// table (scoretable) is in pdfScore.js.
 // Template options: font ('serif' | 'sans'), margin, border, letterhead (false to drop it).
 // A header block can carry `logos: { left, right }` (names from pdfLogos.js).
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { boxBlocks } from './pdfBoxes.js'
+import { scoreBlocks } from './pdfScore.js'
 import { INK, MUTED, NAVY, cleaner, wrap } from './pdfCommon.js'
 import { embedLogos } from './pdfLogos.js'
 
@@ -229,21 +231,35 @@ export async function renderFormPdf(template, values) {
       ctx.y -= b.gap ?? 12
     },
     // Signature lines side by side, each with a caption and optional small lines under it.
+    // Optional per item: `label` above the space ("Conformed:"), `name` printed on the line.
     signatures(b) {
-      const gap = 30
+      const gap = b.gapX ?? 30
       const w = (ctx.width - gap * (b.items.length - 1)) / b.items.length
       const tallest = Math.max(...b.items.map((it) => (it.lines ?? []).length))
       const space = b.space ?? 36
       ctx.ensure(space + 26 + tallest * 11)
+      if (b.items.some((it) => it.label)) {
+        b.items.forEach((it, i) => {
+          if (it.label) ctx.page.drawText(clean(it.label), { x: ctx.left + i * (w + gap), y: ctx.y, size: 9, font: regular, color: INK })
+        })
+      }
       ctx.y -= space
       b.items.forEach((it, i) => {
         const x = ctx.left + i * (w + gap)
+        if (it.name) {
+          const name = clean(it.name).toUpperCase()
+          const size = bold.widthOfTextAtSize(name, 9.5) > w ? 8 : 9.5
+          const nw = bold.widthOfTextAtSize(name, size)
+          ctx.page.drawText(name, { x: x + Math.max(0, (w - nw) / 2), y: ctx.y + 3, size, font: bold, color: INK })
+        }
         ctx.page.drawLine({ start: { x, y: ctx.y }, end: { x: x + w, y: ctx.y }, thickness: 0.8, color: INK })
         const cap = clean(it.title)
         const cw = italic.widthOfTextAtSize(cap, 9)
         ctx.page.drawText(cap, { x: x + (w - cw) / 2, y: ctx.y - 11, size: 9, font: italic, color: MUTED })
         ;(it.lines ?? []).forEach((l, j) => {
-          ctx.page.drawText(clean(l), { x, y: ctx.y - 26 - j * 11, size: 8.5, font: regular, color: INK })
+          const str = clean(l)
+          const lx = b.center ? x + Math.max(0, (w - regular.widthOfTextAtSize(str, 8.5)) / 2) : x
+          ctx.page.drawText(str, { x: lx, y: ctx.y - 26 - j * 11, size: 8.5, font: regular, color: INK })
         })
       })
       ctx.y -= 26 + tallest * 11 + (b.gap ?? 8)
@@ -256,6 +272,7 @@ export async function renderFormPdf(template, values) {
       if (ctx.y < ctx.top) ctx.newPage()
     },
     ...boxBlocks(ctx),
+    ...scoreBlocks(ctx),
   }
 
   const blocks = template.blocks(values)
@@ -272,7 +289,7 @@ export async function renderFormPdf(template, values) {
 
   // Boxes end exactly at their bottom edge, while text is drawn upward from its baseline,
   // so text right after a box needs a line of space or it sits on the border.
-  const BOXES = new Set(['grid', 'bar', 'table', 'textbox'])
+  const BOXES = new Set(['grid', 'bar', 'table', 'textbox', 'scoretable'])
   let prev = null
   for (const block of blocks) {
     if (BOXES.has(prev) && !BOXES.has(block.type) && block.type !== 'spacer') ctx.y -= 12
