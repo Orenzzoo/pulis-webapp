@@ -1,20 +1,27 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ClipboardList, Plus, Search } from 'lucide-react'
 import ReportModal from './components/ReportModal.jsx'
 import { usePcrStore } from './store/usePcrStore.js'
 import { fmtWhen } from '../../utils/date.js'
-import { longDate, matchesReportSearch, reportInRange } from './utils/reports.js'
+import { activitiesLabel, countInRange, filterReports, longDate, RANGES, reportsSummary, sortedInRange } from './utils/reports.js'
+import { showsWorkspace } from '../../utils/workspaceNavigation.js'
+import { WorkspaceShellContext } from '../../components/workspaceShellContext.js'
+import WorkspaceReports from './components/WorkspaceReports.jsx'
 import './Pcr.css'
 
-const RANGES = [
-  { id: 'week', label: 'This week' },
-  { id: 'month', label: 'This month' },
-  { id: 'all', label: 'All' },
-]
-
 // `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
+// The workspace view needs the PCR workspace shell; without it (the Chief's layout) `?layout=workspace`
+// is ignored and the Classic page shows.
 export default function ReportsPage({ readOnly = false }) {
+  const shell = useContext(WorkspaceShellContext)
+  const [params] = useSearchParams()
+  return showsWorkspace({ shell, params })
+    ? <WorkspaceReports readOnly={readOnly} />
+    : <ClassicReports readOnly={readOnly} />
+}
+
+function ClassicReports({ readOnly }) {
   const { reports, activityTypes, station } = usePcrStore()
   const [params, setParams] = useSearchParams()
   const [range, setRange] = useState('all')
@@ -23,15 +30,9 @@ export default function ReportsPage({ readOnly = false }) {
 
   const selected = reports.find((r) => r.id === params.get('id'))
 
-  const filtered = reports.filter(
-    (r) => (!type || r.activities.some((a) => a.type === type)) && matchesReportSearch(r, query),
-  )
-  const count = (id) => filtered.filter((r) => reportInRange(r, id)).length
-  // Newest report date first; same date, latest submitted first.
-  const shown = filtered
-    .filter((r) => reportInRange(r, range))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.submittedAt.localeCompare(a.submittedAt))
-  const activityCount = shown.reduce((n, r) => n + r.activities.length, 0)
+  const filtered = filterReports(reports, { type, query })
+  const count = (id) => countInRange(filtered, id)
+  const shown = sortedInRange(filtered, range)
 
   return (
     <main className="requests">
@@ -102,7 +103,7 @@ export default function ReportsPage({ readOnly = false }) {
                     <small>{r.id}</small>
                   </span>
                   <span className="reqtable__dept" role="cell">
-                    {r.activities.length} activit{r.activities.length === 1 ? 'y' : 'ies'}
+                    {activitiesLabel(r.activities.length)}
                     <small>{r.activities.map((a) => a.topic || a.type).join(' · ')}</small>
                   </span>
                   <span className="reqtable__dept" role="cell">
@@ -115,9 +116,7 @@ export default function ReportsPage({ readOnly = false }) {
                 </button>
               ))}
             </div>
-            <p className="reqtable__foot">
-              {shown.length} report{shown.length === 1 ? '' : 's'}, {activityCount} activit{activityCount === 1 ? 'y' : 'ies'}
-            </p>
+            <p className="reqtable__foot">{reportsSummary(shown)}</p>
           </>
         )}
       </section>

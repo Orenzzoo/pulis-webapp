@@ -3,7 +3,12 @@ import { test } from 'node:test'
 import {
   onPath, selectableApproval, selectableRequest, selectableUpload, uploadMessage, waitingQueue,
 } from '../src/pages/department/utils/records.js'
-import { showsWorkspace, cameFromWorkspace, classicDestination } from '../src/utils/workspaceNavigation.js'
+import {
+  cameFromWorkspace, classicDestination, pageWorkspaceDestination, showsWorkspace, workspaceEligible,
+} from '../src/utils/workspaceNavigation.js'
+import { opsWorkspaceDestination } from '../src/pages/operations/utils/reports.js'
+import { CLASSIC_PAGES, NAV, WORKSPACE_NAV } from '../src/pages/pcr/utils/navigation.js'
+import { withId } from '../src/pages/pcr/utils/workspaceFocus.js'
 import { makeRoute } from '../src/utils/routes.js'
 
 const OPS = 'Operations Dept'
@@ -73,4 +78,50 @@ test('classic links from the workspace carry from=workspace and no layout', () =
   assert.equal(to.search, 'from=workspace')
   assert.equal(cameFromWorkspace(new URLSearchParams(to.search)), true)
   assert.equal(cameFromWorkspace(new URLSearchParams('')), false)
+})
+
+test('only Admin, Operations and PCR are eligible for the workspace', () => {
+  for (const role of ['Admin', 'Operations', 'PCR']) assert.equal(workspaceEligible(role), true, role)
+  for (const role of ['Chief', 'Logistics', 'Police Clearance', 'TOC', 'Inves', 'HRAU', 'WCPD', undefined]) {
+    assert.equal(workspaceEligible(role), false, String(role))
+  }
+})
+
+test('a role layout without a shell never shows the workspace, whatever the URL says', () => {
+  const params = new URLSearchParams('layout=workspace&layout=workspace&id=PCR-0001')
+  assert.equal(showsWorkspace({ shell: null, params }), false)
+  assert.equal(showsWorkspace({ shell: { title: 'PCR' }, params }), true)
+})
+
+test('links between pages of one role keep layout and unrelated params, drop page-only ones', () => {
+  const to = pageWorkspaceDestination('/pcr/reports', new URLSearchParams('foo=1&foo=2&id=PCR-1&view=requests&new=upload'))
+  assert.equal(to.pathname, '/pcr/reports')
+  assert.equal(to.search, 'foo=1&foo=2&layout=workspace')
+  assert.equal(opsWorkspaceDestination, pageWorkspaceDestination)
+})
+
+test('classic links from the PCR workspace keep the way back', () => {
+  assert.deepEqual(classicDestination('/pcr/messages'), { pathname: '/pcr/messages', search: 'from=workspace' })
+})
+
+test('PCR destinations stay under /pcr; only Messages and Announcements open the Classic page', () => {
+  assert.ok(WORKSPACE_NAV.every((d) => d.to === '/pcr' || d.to.startsWith('/pcr/')))
+  assert.deepEqual(WORKSPACE_NAV.filter((d) => d.classic).map((d) => d.to), Object.keys(CLASSIC_PAGES))
+  assert.deepEqual(WORKSPACE_NAV.map((d) => d.to), NAV.map((d) => d.to))
+  assert.deepEqual(WORKSPACE_NAV.map((d) => d.badge), NAV.map((d) => d.badge))
+})
+
+test('PCR Dept documents follow the same department selectors', () => {
+  const PCR = 'PCR Dept'
+  assert.equal(selectableUpload([doc('DOC-9', PCR)], PCR, 'DOC-9').id, 'DOC-9')
+  assert.equal(selectableUpload(documents, PCR, 'DOC-1'), undefined)
+  assert.equal(selectableApproval(documents, PCR, 'DOC-4').id, 'DOC-4')
+  assert.deepEqual(waitingQueue(documents, PCR).map((d) => d.id), ['DOC-4'])
+})
+
+test('selecting and closing a PCR report changes only id', () => {
+  const params = new URLSearchParams('layout=workspace&foo=1&foo=2')
+  const open = withId(params, 'PCR-0001')
+  assert.equal(open.toString(), 'layout=workspace&foo=1&foo=2&id=PCR-0001')
+  assert.equal(withId(open, null).toString(), 'layout=workspace&foo=1&foo=2')
 })

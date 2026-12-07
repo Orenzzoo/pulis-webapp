@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
-import { usesWorkspace, workspaceDestination } from '../utils/workspaceNavigation.js'
+import { usesWorkspace, workspaceDestination, workspaceEligible } from '../utils/workspaceNavigation.js'
 import WorkspaceViewLink from '../components/WorkspaceViewLink.jsx'
 import logo from '../assets/pulis-logo.png'
 import WorkspaceLogin from './WorkspaceLogin.jsx'
 import './Login.css'
-
-const WORKSPACE_ROLES = ['Admin', 'Operations']
 
 export default function Login() {
   const navigate = useNavigate()
@@ -25,9 +23,9 @@ export default function Login() {
   function handleSubmit(e) {
     e.preventDefault()
     const user = signIn(username)
-    // Only Admin and Operations have a workspace view; other roles land on their Classic home
+    // Only Admin, Operations and PCR have a workspace view; other roles land on their Classic home
     // without a layout parameter that would do nothing there.
-    navigate(workspaceDestination(user.home, workspace && WORKSPACE_ROLES.includes(user.role)))
+    navigate(workspaceDestination(user.home, workspace && workspaceEligible(user.role)))
   }
 
   if (workspace) {

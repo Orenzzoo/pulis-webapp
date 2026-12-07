@@ -4,8 +4,15 @@ import { X } from 'lucide-react'
 import './NameChips.css'
 
 // Names as removable chips (patrollers, personnel involved). Enter or "Add" adds the typed name.
-export default function NameChips({ value, onChange, suggestions = [], invalid, describedBy, label = 'Add name' }) {
-  const [draft, setDraft] = useState('')
+// Optional controlled mode: pass `input` + `onInputChange` to keep the not-yet-added text in the
+// parent's state, so a parent (the PCR draft guard) can tell that someone typed a name and didn't add it.
+export default function NameChips({
+  value, onChange, suggestions = [], invalid, describedBy, label = 'Add name', input, onInputChange,
+}) {
+  const [localDraft, setLocalDraft] = useState('')
+  const controlled = typeof onInputChange === 'function'
+  const draft = controlled ? input ?? '' : localDraft
+  const setDraft = controlled ? onInputChange : setLocalDraft
   const listId = useId() // one datalist per input, so several can sit on one page
 
   function add() {

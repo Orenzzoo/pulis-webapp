@@ -12,7 +12,7 @@ export function fmtTime(hhmm) {
 }
 
 export function blankActivity() {
-  return { time: '', type: '', otherType: '', topic: '', venue: '', participants: '', personnel: [], details: '' }
+  return { time: '', type: '', otherType: '', topic: '', venue: '', participants: '', personnel: [], personnelInput: '', details: '' }
 }
 
 export function blankReport(preparedBy, notedBy = '') {
@@ -87,4 +87,91 @@ export function reportInRange(report, range) {
   if (range === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
   return d >= monday
+}
+
+// ---------- Submitted reports list (shared by the Classic and workspace pages) ----------
+
+export const RANGES = [
+  { id: 'week', label: 'This week' },
+  { id: 'month', label: 'This month' },
+  { id: 'all', label: 'All' },
+]
+
+export const activitiesLabel = (n) => `${n} activit${n === 1 ? 'y' : 'ies'}`
+
+// `type` matches any activity of that type; `query` uses matchesReportSearch.
+export function filterReports(reports, { type, query }) {
+  return reports.filter((r) => (!type || r.activities.some((a) => a.type === type)) && matchesReportSearch(r, query))
+}
+
+export function countInRange(filtered, range) {
+  return filtered.filter((r) => reportInRange(r, range)).length
+}
+
+// Newest report date first; same date, latest submitted first.
+export function sortedInRange(filtered, range) {
+  return filtered
+    .filter((r) => reportInRange(r, range))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.submittedAt.localeCompare(a.submittedAt))
+}
+
+// "6 reports, 8 activities", the same wording as the Classic list footer.
+export function reportsSummary(shown) {
+  const activities = shown.reduce((n, r) => n + r.activities.length, 0)
+  return `${shown.length} report${shown.length === 1 ? '' : 's'}, ${activitiesLabel(activities)}`
+}
+
+// ---------- Draft state (workspace form, preview placeholder, layout-switch guard) ----------
+
+// True when the user typed or picked anything in this activity.
+export function hasActivityContent(a) {
+  return [a.time, a.type, a.otherType, a.topic, a.venue, a.participants, a.details].some((v) => v?.trim()) ||
+    a.personnel.length > 0
+}
+
+// Nothing to preview yet: no activity has content. The date and sign-off are prefilled.
+export function isDraftEmpty(f) {
+  return !f.activities.some(hasActivityContent)
+}
+
+// A personnel name typed but not added yet (form-only `personnelInput`). It isn't in the report,
+// so it stays out of hasActivityContent/isDraftEmpty, but a layout switch would still lose it.
+export function hasPendingInput(f) {
+  return f.activities.some((a) => a.personnelInput?.trim())
+}
+
+// Unsaved work worth a confirmation before a layout switch discards it: an activity with content,
+// a pending personnel name, or a date or sign-off changed from what the form started with.
+// Empty added activities don't count.
+export function isDraftDirty(f, start) {
+  return !isDraftEmpty(f) || hasPendingInput(f) || f.date !== start.date ||
+    f.preparedBy.trim() !== start.preparedBy.trim() || f.notedBy.trim() !== start.notedBy.trim()
+}
+
+// Heading for an activity in the form ("Seminar – Topic"), like the numbered line in reportText.
+export function activityHeading(a) {
+  const type = a.type === 'Other' ? a.otherType.trim() || 'Other' : a.type
+  return [type, a.topic.trim()].filter(Boolean).join(' – ')
+}
+
+// Index of every activity with an error, from validateReport's keys.
+export function invalidActivities(errors) {
+  const found = new Set()
+  for (const [key, value] of Object.entries(errors)) {
+    const match = value && /^activities\.(\d+)\./.exec(key)
+    if (match) found.add(Number(match[1]))
+  }
+  return [...found].sort((a, b) => a - b)
+}
+
+// "3 fields need attention · Activities 1 and 2". Empty when the form is valid.
+export function errorSummary(errors) {
+  const fields = Object.values(errors).filter(Boolean).length
+  if (!fields) return ''
+  const text = `${fields} field${fields === 1 ? ' needs' : 's need'} attention`
+  const numbers = invalidActivities(errors).map((i) => i + 1)
+  if (!numbers.length) return text
+  const list = numbers.length === 1 ? `Activity ${numbers[0]}`
+    : `Activities ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`
+  return `${text} · ${list}`
 }

@@ -23,6 +23,16 @@
   font-weight: 600;
 }
 
+.msgbox__placeholder {
+  margin: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px 14px 14px 14px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .msgbox__error { margin: 0; padding: 8px 14px; color: var(--danger); font-size: 0.85rem; }
 
 .msgbox pre {

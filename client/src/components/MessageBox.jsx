@@ -3,7 +3,11 @@ import { Check, Copy } from 'lucide-react'
 import './MessageBox.css'
 
 // Report text styled like a chat bubble, with a button to copy it for Viber.
-export default function MessageBox({ title, text, workspace, headingRef, draft = false }) {
+// `placeholder` replaces the text (and the Copy button) while there is nothing worth copying yet.
+// `hint` is the line under a draft's title.
+export default function MessageBox({
+  title, text, workspace, headingRef, draft = false, placeholder, hint = 'Log the departure to save this report.',
+}) {
   const [feedback, setFeedback] = useState(null)
   const reset = useRef(null)
   const result = feedback?.text === text ? feedback.result : null
@@ -29,18 +33,20 @@ export default function MessageBox({ title, text, workspace, headingRef, draft =
         {draft ? (
           <div>
             <Heading ref={headingRef} tabIndex={-1}>{title}</Heading>
-            <p>Log the departure to save this report.</p>
+            <p>{hint}</p>
           </div>
         ) : <Heading ref={headingRef} tabIndex={headingRef && workspace ? -1 : undefined}>{title}</Heading>}
-        <button type="button" className={`btn btn--sm ${copied ? 'btn--ok' : 'btn--ghost'}`} onClick={copy}
-          aria-label={workspace ? `Copy ${title.toLowerCase()}` : undefined}>
-          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-          {copied ? 'Copied' : 'Copy'}
-        </button>
+        {!placeholder && (
+          <button type="button" className={`btn btn--sm ${copied ? 'btn--ok' : 'btn--ghost'}`} onClick={copy}
+            aria-label={workspace ? `Copy ${title.toLowerCase()}` : undefined}>
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        )}
       </header>
       <span className="ops-visually-hidden" role="status">{copied && 'Report copied.'}</span>
       {result === 'failed' && <p className="msgbox__error" role="alert">Couldn’t copy. Select the report text and copy it manually.</p>}
-      <pre>{text}</pre>
+      {placeholder ? <p className="msgbox__placeholder">{placeholder}</p> : <pre>{text}</pre>}
     </section>
   )
 }

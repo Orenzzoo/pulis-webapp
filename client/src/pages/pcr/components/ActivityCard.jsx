@@ -50,6 +50,8 @@ export default function ActivityCard({ index, activity: a, types, roster, canRem
           <NameChips
             value={a.personnel}
             onChange={(personnel) => onChange({ personnel })}
+            input={a.personnelInput}
+            onInputChange={(personnelInput) => onChange({ personnelInput })}
             suggestions={roster}
             label={`Add personnel to activity ${index + 1}`}
           />

@@ -1,0 +1,150 @@
+/* PCR workspace pages. Every rule is scoped to a PCR class so nothing here reaches other roles.
+   The form, preview and side panel reuse the .ops-workspace styles. */
+
+.pcr-workspace .pcr-notice, .pcr-reports .workspace-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: var(--workspace-text-control);
+}
+.pcr-reports .workspace-notice { padding-inline: var(--record-inset); border-radius: 0; border-bottom: 1px solid var(--border); }
+
+/* ---------- Daily report form ---------- */
+.pcr-workspace .pcr-activities { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-8) 0 var(--space-16); }
+.pcr-workspace .pcr-activity { min-width: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--border); }
+.pcr-workspace .pcr-activity legend {
+  float: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-8) 0;
+  font-size: var(--workspace-text);
+  line-height: var(--workspace-leading-row);
+  font-weight: var(--workspace-weight-semibold);
+}
+.pcr-workspace .pcr-activity legend + * { clear: both; }
+.pcr-workspace .pcr-activity__actions { display: flex; gap: var(--space-4); }
+.pcr-workspace .pcr-activity__body[hidden] { display: none; }
+.pcr-workspace .pcr-activity .form { padding-inline: 0; }
+.pcr-workspace .pcr-activity__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+  padding: 0 0 var(--space-12);
+  overflow-wrap: anywhere;
+}
+.pcr-workspace .pcr-activity__summary small { color: var(--muted); font-size: var(--workspace-text-meta); }
+/* A collapsed activity that still has an error must read as one at a glance. */
+.pcr-workspace .pcr-activity__summary:has(.tag--danger) {
+  margin-bottom: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+}
+.pcr-workspace .pcr-activity__summary .tag--danger { border: 1px solid var(--danger); font-weight: var(--workspace-weight-semibold); }
+.pcr-workspace .pcr-activity__actions .btn { min-height: var(--workspace-control-height); }
+.pcr-workspace .pcr-activity legend .btn--ghost-danger { color: var(--danger); }
+.pcr-workspace .pcr-activities > .addsector { align-self: stretch; }
+.pcr-workspace .form [aria-invalid='true'] { border-color: var(--danger); }
+.pcr-workspace .form label.is-invalid em { font-style: normal; }
+.pcr-workspace .pcr-form [aria-invalid='true'] { scroll-margin-block: var(--space-48); }
+.pcr-workspace .pcr-form label.is-invalid em { display: block; margin-top: var(--space-4); color: var(--danger); font-size: var(--workspace-text-meta); font-weight: var(--workspace-weight-semibold); }
+/* The validation summary: an error block next to the buttons, not loose red text. */
+.pcr-workspace .pcr-form .opsform__foot { flex-wrap: wrap; align-items: center; }
+.pcr-workspace .pcr-form .opsform__foot .form__error {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  font-size: var(--workspace-text-control);
+  line-height: var(--workspace-leading-control);
+  overflow-wrap: anywhere;
+}
+
+/* Draft preview placeholder: Classic styles it as a speech bubble. */
+.pcr-workspace .msgbox__placeholder { border-radius: var(--radius-sm); background: transparent; font-size: var(--workspace-text-control); }
+
+/* Focus rings from the workspace tokens on every PCR control. */
+:is(.pcr-workspace, .pcr-reports, .pcr-dialog) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--workspace-focus-width) solid var(--workspace-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 34rem) {
+  .pcr-workspace .pcr-activity__actions .btn { min-height: var(--workspace-control-touch, 44px); min-width: var(--workspace-control-touch, 44px); }
+  .pcr-workspace .pcr-activity__actions { gap: var(--space-8); }
+}
+@media (forced-colors: active) {
+  .pcr-workspace .pcr-activity__summary:has(.tag--danger), .pcr-workspace .pcr-form .opsform__foot .form__error { border-color: CanvasText; }
+  :is(.pcr-workspace, .pcr-reports, .pcr-dialog) :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: Highlight; }
+}
+
+/* ---------- Side panel confirmation ---------- */
+.pcr-workspace .ops__done h2 { margin: 0; font-size: var(--workspace-text); font-weight: var(--workspace-weight-semibold); }
+.pcr-workspace .ops__done small { display: block; margin-top: var(--space-4); color: var(--muted); }
+
+/* ---------- Dialogs: contents only, the native dialog sits in the top layer ---------- */
+.pcr-dialog { display: contents; }
+.pcr-dialog .pcr-discard { width: min(28rem, 100%); }
+.pcr-dialog .pcr-discard .modal__head { border-top: 0; }
+.pcr-dialog .pcr-detail { width: min(40rem, 100%); overflow: hidden; }
+.pcr-dialog .pcr-detail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--workspace-space);
+  border-bottom: 1px solid var(--border);
+}
+.pcr-dialog .pcr-detail__head h2 { margin: 0; font-size: var(--workspace-text-section); font-weight: var(--workspace-weight-semibold); }
+.pcr-dialog .pcr-detail__head p { margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--workspace-text-meta); overflow-wrap: anywhere; }
+.pcr-dialog .pcr-detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  padding: var(--space-16) var(--workspace-space);
+  overflow: auto;
+}
+.pcr-dialog .pcr-detail__body > * { flex: none; }
+.pcr-dialog .pcr-detail__body h3 { margin: 0 0 var(--space-8); font-size: var(--workspace-text); font-weight: var(--workspace-weight-semibold); }
+.pcr-dialog .pcr-detail__activities { display: grid; gap: var(--space-12); margin: 0; padding-inline-start: 1.25rem; }
+.pcr-dialog .pcr-detail__activities li { overflow-wrap: anywhere; }
+.pcr-dialog .pcr-detail__activities small { display: block; color: var(--muted); font-size: var(--workspace-text-meta); }
+
+/* ---------- Submitted reports list ---------- */
+.pcr-reports .workspace-queue {
+  --record-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(7.5rem, 0.8fr);
+}
+.pcr-reports .workspace-queue-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); }
+.pcr-reports .workspace-queue-tools .select {
+  min-height: var(--workspace-control-height);
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  font-size: var(--workspace-text-control);
+}
+.pcr-reports .pcr-row-acts .record-meta, .pcr-reports .pcr-row-by .record-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@container (max-width: 33rem) {
+  .pcr-reports .pcr-row {
+    grid-template: 'date sent' 'acts acts' 'by by' / minmax(0, 1fr) minmax(0, max-content);
+    align-items: start;
+    gap: var(--space-4) var(--space-8);
+  }
+  .pcr-reports .pcr-row-date { grid-area: date; }
+  .pcr-reports .pcr-row-acts { grid-area: acts; }
+  .pcr-reports .pcr-row-by { grid-area: by; }
+  .pcr-reports .pcr-row-sent { grid-area: sent; }
+  .pcr-reports .pcr-row-acts .record-meta, .pcr-reports .pcr-row-by .record-meta { white-space: normal; }
+  .pcr-reports .workspace-queue-tools .select { flex: 1 1 100%; }
+}

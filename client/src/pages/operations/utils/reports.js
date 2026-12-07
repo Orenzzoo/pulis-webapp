@@ -1,16 +1,8 @@
-import { workspaceDestination } from '../../../utils/workspaceNavigation.js'
+import { pageWorkspaceDestination } from '../../../utils/workspaceNavigation.js'
 import { inRange, isOngoing, matchesInterventionSearch } from './interventions.js'
 
-// Workspace link to another Operations page. Keeps unrelated params but drops `id`, which selects a
-// report/team on the current page, plus the department Documents `view` and `new`, which mean
-// nothing on the destination.
-export function opsWorkspaceDestination(pathname, params) {
-  const next = new URLSearchParams(params)
-  next.delete('id')
-  next.delete('view')
-  next.delete('new')
-  return workspaceDestination(pathname, true, next)
-}
+// Workspace link to another Operations page; the rule is shared with PCR.
+export const opsWorkspaceDestination = pageWorkspaceDestination
 
 // Shared by the Classic and workspace Submitted reports pages so both filter and sort the same way.
 export const RANGES = [
