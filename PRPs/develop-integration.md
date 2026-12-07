@@ -110,3 +110,37 @@ backend must check role and department on every route and every file download.
 - Later-stop departments see documents before their turn (decision 6).
 - Custom accent colors can fail contrast in Dark (decision 8).
 - Messages, Announcements, Chief and new department pages have no workspace styling yet.
+
+## Results (Phase 2.2.3)
+
+Local commits on `integrate/develop-2.2.2`, none pushed:
+
+| Commit | What |
+|---|---|
+| `7dc4ab6` | Merge of `origin/develop` (12 conflicts resolved hunk by hunk) |
+| `abced0a` | This PRP |
+| `b4f445f` | Workspace approvals, path actions, Messages and Announcements in the workspace navigation, read-only workspace reports, shell-gate helper, sign-in layout parameter only for Admin and Operations, access tests |
+| `9f48b04` | One appearance engine: migration, System default, workspace guards against glass, wallpaper, density and font size |
+| `fe8a613` | Review follow-ups: Classic reduced motion back to upstream behavior, `data-view` in a layout effect, safer waiting queue |
+| `87f0f8d` | Navigation item layout, dark-mode badge contrast, signed-copy note |
+
+Reduced motion: Classic follows the saved choice only, as on `develop`. The workspace follows the
+saved choice and the device setting (its own `@media` rule).
+
+Obsolete regression checks replaced in the Phase 2.2 suite: three Operations destinations became
+five (decision 1); two Operations uploads became three (develop's seed adds one); the legacy
+appearance key check became a `pulis.appearance` check (decision 4).
+
+## Deferred
+
+- Chief report stores are separate seeded copies (decision 7).
+- Later-stop departments see documents before their turn (decision 6).
+- Custom accent and bar colors are not contrast-checked: a light custom accent can fail 4.5:1 for
+  white text on primary buttons, and the dark-mode lightening can fail on soft tints (decision 8).
+- Messages, Announcements, Chief and the new department pages have no workspace styling yet.
+- High contrast and a custom bar color still apply inside the workspace; the workspace Appearance
+  tab doesn't offer them.
+- Route stepper sub-labels (10.5px) and route log (11.7px) are small; "Ready to print" wraps in
+  narrow status columns.
+- `admin/DocumentsPage.jsx` is over the 300-line guideline.
+- Real PDF rendering in previews can't be confirmed in headless Chromium; signing a real PDF works.
