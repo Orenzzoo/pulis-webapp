@@ -4,6 +4,8 @@ import { ACCOUNTS } from '../src/pages/admin/data/mockAccounts.js'
 import { PERSONNEL, SHIFTS } from '../src/pages/admin/data/mockAdmin.js'
 import { adminReducer } from '../src/pages/admin/store/reducer.js'
 import {
+  buildAccountCounts,
+  buildUsernameSet,
   matchesAccountSearch,
   sortAccounts,
   suggestUsername,
@@ -107,4 +109,24 @@ test('creating and toggling accounts keeps Home personnel count in sync and prot
     at: 'Today',
   })
   assert.equal(afterSelf.accounts.find((a) => a.id === selfId).status, 'active')
+})
+
+test('buildAccountCounts computes department, rank, and status counts in one pass', () => {
+  const sample = [
+    { id: 'U-1', rank: 'PSSg', department: 'Admin Dept', status: 'active' },
+    { id: 'U-2', rank: 'PSSg', department: 'Operations Dept', status: 'active' },
+    { id: 'U-3', rank: 'PCpl', department: 'Operations Dept', status: 'inactive' },
+  ]
+  const res = buildAccountCounts(sample, { rankFilter: 'PSSg', deptFilter: 'Operations Dept' })
+  assert.equal(res.allDeptCount, 2)
+  assert.equal(res.deptCounts['Admin Dept'], 1)
+  assert.equal(res.deptCounts['Operations Dept'], 1)
+  assert.equal(res.rankCounts.PSSg, 1)
+  assert.equal(res.rankCounts.PCpl, 1)
+  assert.deepEqual(res.tabCounts, { all: 1, active: 1, inactive: 0 })
+  assert.equal(res.scoped.length, 1)
+
+  const set = buildUsernameSet([{ id: 'U-1', username: 'Admin.Staff' }, { id: 'U-2', username: 'ops.staff' }], 'U-1')
+  assert.equal(set.has('admin.staff'), false)
+  assert.equal(set.has('ops.staff'), true)
 })

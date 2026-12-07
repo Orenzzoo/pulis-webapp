@@ -32,6 +32,19 @@
   --info: #1747a6;
   --info-soft: #e8effc;
   --neutral-soft: #eef1f6;
+  --teal: #0f766e;
+  --teal-soft: #e6f4f1;
+  /* borders for tinted boxes and strips */
+  --ok-border: #c9ebd5;
+  --warn-border: #f3dc8e;
+  --danger-border: #f3c9cb;
+  --gold-hover: #e5b41f;
+  /* an opaque surface, for mixing tints when --surface is see-through (glass mode) */
+  --surface-solid: #ffffff;
+  /* Messages */
+  --chat-bg: #eef2f8;
+  --bubble-out: #dbe7fd;
+  --overlay: rgba(11, 18, 40, 0.45);
 
   --radius-sm: 8px;
   --radius: 12px;

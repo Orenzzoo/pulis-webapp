@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { ChevronRight, Search, UserPlus, X } from 'lucide-react'
 import AccountDetailModal from './components/AccountDetailModal.jsx'
 import AccountFormModal from './components/AccountFormModal.jsx'
@@ -10,7 +10,8 @@ import {
   ACCOUNT_SORTS,
   ACCOUNT_TABS,
   accountName,
-  matchesAccountSearch,
+  buildAccountCounts,
+  matchesNormalizedQuery,
   PAGE_SIZE,
   RANKS_BY_HIERARCHY,
   sortAccounts,
@@ -21,6 +22,7 @@ import './Accounts.css'
 export default function AccountsPage() {
   const { accounts, createAccount, updateAccount, resetAccountPassword, toggleAccountStatus } = useAdminStore()
   const [query, setQuery] = useState('')
+  const deferredQuery = useDeferredValue(query)
   const [rankFilter, setRankFilter] = useState('')
   const [deptFilter, setDeptFilter] = useState('')
   const [tab, setTab] = useState('all')
@@ -28,25 +30,27 @@ export default function AccountsPage() {
   const [page, setPage] = useState(1)
   const [modal, setModal] = useState(null) // null | { mode: 'view' | 'edit', id } | { mode: 'create' } | { mode: 'slip', slip }
 
-  const searched = accounts.filter((a) => matchesAccountSearch(a, query))
+  // Normalize query once and memoize so opening modals or changing pages skips all filtering/sorting.
+  const searched = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase()
+    return q ? accounts.filter((a) => matchesNormalizedQuery(a, q)) : accounts
+  }, [accounts, deferredQuery])
 
-  // Independent rank + department counts so each filter reflects the other cleanly.
-  const byRankForChips = rankFilter ? searched.filter((a) => a.rank === rankFilter) : searched
-  const deptCount = (deptName) =>
-    deptName ? byRankForChips.filter((a) => a.department === deptName).length : byRankForChips.length
+  // Single O(N) pass computes department chip counts, rank dropdown counts, status tab counts, and scoped list.
+  const { deptCounts, rankCounts, tabCounts, scoped, allDeptCount } = useMemo(
+    () => buildAccountCounts(searched, { rankFilter, deptFilter }),
+    [searched, rankFilter, deptFilter],
+  )
 
-  const byDeptForRanks = deptFilter ? searched.filter((a) => a.department === deptFilter) : searched
-  const rankCount = (rank) => byDeptForRanks.filter((a) => a.rank === rank).length
-
-  const scoped = byRankForChips.filter((a) => !deptFilter || a.department === deptFilter)
-  const tabCount = (id) => (id === 'all' ? scoped.length : scoped.filter((a) => a.status === id).length)
-  const filtered = scoped.filter((a) => tab === 'all' || a.status === tab)
-  const sorted = sortAccounts(filtered, sort)
+  const sorted = useMemo(() => {
+    const filtered = tab === 'all' ? scoped : scoped.filter((a) => a.status === tab)
+    return sortAccounts(filtered, sort)
+  }, [scoped, tab, sort])
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const startIdx = (currentPage - 1) * PAGE_SIZE
-  const shown = sorted.slice(startIdx, startIdx + PAGE_SIZE)
+  const shown = useMemo(() => sorted.slice(startIdx, startIdx + PAGE_SIZE), [sorted, startIdx])
   const fromNum = sorted.length ? startIdx + 1 : 0
   const toNum = startIdx + shown.length
 
@@ -148,7 +152,7 @@ export default function AccountsPage() {
                 <option value="">All ranks</option>
                 {RANKS_BY_HIERARCHY.map((r) => (
                   <option key={r} value={r}>
-                    {r} ({rankCount(r)})
+                    {r} ({rankCounts[r] ?? 0})
                   </option>
                 ))}
               </select>
@@ -182,7 +186,7 @@ export default function AccountsPage() {
                 setPage(1)
               }}
             >
-              All departments <span>{deptCount('')}</span>
+              All departments <span>{allDeptCount}</span>
             </button>
             {ACCOUNT_DEPARTMENTS.map((d) => (
               <button
@@ -194,7 +198,7 @@ export default function AccountsPage() {
                   setPage(1)
                 }}
               >
-                {d.short} <span>{deptCount(d.name)}</span>
+                {d.short} <span>{deptCounts[d.name] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -212,7 +216,7 @@ export default function AccountsPage() {
                   }}
                 >
                   {t.label}
-                  <span>{tabCount(t.id)}</span>
+                  <span>{tabCounts[t.id] ?? 0}</span>
                 </button>
               ))}
             </nav>

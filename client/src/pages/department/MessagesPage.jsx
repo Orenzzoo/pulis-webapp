@@ -1,0 +1,64 @@
+import { useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { MessagesSquare } from 'lucide-react'
+import ConversationList from './components/ConversationList.jsx'
+import Conversation from './components/Conversation.jsx'
+import { useMessages } from '../../messages/useMessages.js'
+import { useRecords } from '../../records/useRecords.js'
+import { attachableDocuments, conversationsFor, threadKey } from '../../utils/messages.js'
+// Status pills live in the admin stylesheets; the department layouts load them, Admin's doesn't.
+import '../admin/Requests.css'
+import '../admin/Documents.css'
+import './Messages.css'
+
+// Messages page for every department (Admin, Operations, PCR, and the rest once they get
+// logins). One conversation per pair of departments, shared by everyone in each department.
+export default function MessagesPage() {
+  const { threads, mine, send, markRead } = useMessages()
+  const { chatParties, documents, requests, docTypes } = useRecords()
+  const [params, setParams] = useSearchParams()
+
+  const conversations = conversationsFor(threads, chatParties, mine)
+  const wanted = params.get('with')
+  const selected = conversations.some((c) => c.dept === wanted) ? wanted : null
+  const thread = selected ? threads[threadKey(mine, selected)] : null
+
+  // Opening a conversation marks what the other department sent as read, including messages
+  // that arrive while it's open.
+  useEffect(() => {
+    if (selected) markRead(selected)
+  }, [selected, markRead])
+
+  const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
+
+  return (
+    // A chat app fills the screen: no page title, the list says "Chats" and each thread names
+    // who can see it.
+    <main className={`messages ${selected ? 'has-thread' : ''}`}>
+      <h1 className="sr-only">Messages</h1>
+      <div className="messages__panes">
+        <ConversationList items={conversations} selected={selected} mine={mine} onPick={(dept) => setParams({ with: dept })} />
+
+        {selected ? (
+          <Conversation
+            key={selected}
+            dept={selected}
+            mine={mine}
+            thread={thread}
+            documents={documents}
+            attachable={attachableDocuments(documents, requests, mine)}
+            typeLabel={typeLabel}
+            onSend={(body, attachments) => send(selected, body, attachments)}
+            onBack={() => setParams({})}
+          />
+        ) : (
+          <div className="messages__placeholder">
+            <span className="messages__placeholder-icon"><MessagesSquare size={30} /></span>
+            <strong>Select a chat</strong>
+            <p>Pick a department on the left to read or start a conversation.</p>
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}

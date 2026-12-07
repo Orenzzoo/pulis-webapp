@@ -1,39 +1,77 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './pages/Login.jsx'
-import AdminLayout from './pages/admin/AdminLayout.jsx'
-import AdminDashboard from './pages/admin/AdminDashboard.jsx'
-import DocumentsPage from './pages/admin/DocumentsPage.jsx'
-import AccountsPage from './pages/admin/AccountsPage.jsx'
-import OperationsLayout from './pages/operations/OperationsLayout.jsx'
-import InterventionsPage from './pages/operations/InterventionsPage.jsx'
-import OpsReportsPage from './pages/operations/ReportsPage.jsx'
-import PcrLayout from './pages/pcr/PcrLayout.jsx'
-import DailyReportPage from './pages/pcr/DailyReportPage.jsx'
-import PcrReportsPage from './pages/pcr/ReportsPage.jsx'
-import DeptDocumentsPage from './pages/department/DeptDocumentsPage.jsx'
+import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
+
+// Route-level code splitting keeps initial RAM and JS parse time small on lower-spec station PCs:
+// each role only loads the layouts and pages it visits.
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'))
+const DocumentsPage = lazy(() => import('./pages/admin/DocumentsPage.jsx'))
+const AccountsPage = lazy(() => import('./pages/admin/AccountsPage.jsx'))
+const AttendancePage = lazy(() => import('./pages/admin/AttendancePage.jsx'))
+const OperationsLayout = lazy(() => import('./pages/operations/OperationsLayout.jsx'))
+const InterventionsPage = lazy(() => import('./pages/operations/InterventionsPage.jsx'))
+const OpsReportsPage = lazy(() => import('./pages/operations/ReportsPage.jsx'))
+const PcrLayout = lazy(() => import('./pages/pcr/PcrLayout.jsx'))
+const DailyReportPage = lazy(() => import('./pages/pcr/DailyReportPage.jsx'))
+const PcrReportsPage = lazy(() => import('./pages/pcr/ReportsPage.jsx'))
+const DeptDocumentsPage = lazy(() => import('./pages/department/DeptDocumentsPage.jsx'))
+const MessagesPage = lazy(() => import('./pages/department/MessagesPage.jsx'))
+const AnnouncementsPage = lazy(() => import('./pages/department/AnnouncementsPage.jsx'))
+const DepartmentLayout = lazy(() => import('./pages/department/DepartmentLayout.jsx'))
+const ChiefLayout = lazy(() => import('./pages/chief/ChiefLayout.jsx'))
+const ChiefOverview = lazy(() => import('./pages/chief/ChiefOverview.jsx'))
+const ChiefAnnouncementsPage = lazy(() => import('./pages/chief/ChiefAnnouncementsPage.jsx'))
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Login />} />
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
-        {/* Requests moved into Documents; keep old links working */}
-        <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
-        <Route path="documents" element={<DocumentsPage />} />
-        <Route path="accounts" element={<AccountsPage />} />
-      </Route>
-      <Route path="/operations" element={<OperationsLayout />}>
-        <Route index element={<InterventionsPage />} />
-        <Route path="reports" element={<OpsReportsPage />} />
-        <Route path="documents" element={<DeptDocumentsPage />} />
-      </Route>
-      <Route path="/pcr" element={<PcrLayout />}>
-        <Route index element={<DailyReportPage />} />
-        <Route path="reports" element={<PcrReportsPage />} />
-        <Route path="documents" element={<DeptDocumentsPage />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          {/* Requests moved into Documents; keep old links working */}
+          <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
+          <Route path="documents" element={<DocumentsPage />} />
+          <Route path="attendance" element={<AttendancePage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="accounts" element={<AccountsPage />} />
+        </Route>
+        <Route path="/operations" element={<OperationsLayout />}>
+          <Route index element={<InterventionsPage />} />
+          <Route path="reports" element={<OpsReportsPage />} />
+          <Route path="documents" element={<DeptDocumentsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+        </Route>
+        <Route path="/pcr" element={<PcrLayout />}>
+          <Route index element={<DailyReportPage />} />
+          <Route path="reports" element={<PcrReportsPage />} />
+          <Route path="documents" element={<DeptDocumentsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+        </Route>
+        {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home */}
+        {DEPARTMENT_ROLES.map(({ slug, role }) => (
+          <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} />}>
+            <Route index element={<DeptDocumentsPage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
+          </Route>
+        ))}
+        {/* Chief of Police: the whole station, read-only */}
+        <Route path="/chief" element={<ChiefLayout />}>
+          <Route index element={<ChiefOverview />} />
+          <Route path="documents" element={<DeptDocumentsPage stationWide />} />
+          <Route path="operations" element={<OpsReportsPage readOnly />} />
+          <Route path="pcr" element={<PcrReportsPage readOnly />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="announcements" element={<ChiefAnnouncementsPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

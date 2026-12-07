@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import {
   ACCOUNT_DEPARTMENTS,
   accountName,
+  buildUsernameSet,
   departmentInfo,
   generateTempPassword,
   RANKS_BY_HIERARCHY,
   suggestUsername,
   validateAccountForm,
 } from '../utils/accounts.js'
+
+const NO_ERRORS = {}
 
 // Centered modal for creating a new station account or editing an existing one.
 export default function AccountFormModal({ account = null, accounts, onSave, onClose }) {
@@ -32,16 +35,23 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const errors = validateAccountForm(form, { accounts, editingId: account?.id ?? null })
-  const valid = !Object.values(errors).some(Boolean)
-  const err = (key) => tried && errors[key]
+  // Build O(1) username lookup Set once instead of scanning accounts on every keystroke.
+  const usernameSet = useMemo(
+    () => buildUsernameSet(accounts, account?.id ?? null),
+    [accounts, account?.id],
+  )
+
+  const errors = tried
+    ? validateAccountForm(form, { usernameSet, editingId: account?.id ?? null })
+    : NO_ERRORS
+  const err = (key) => errors[key]
   const dept = departmentInfo(form.department)
 
   function updateField(key, value) {
     setForm((cur) => {
       const next = { ...cur, [key]: value }
       if (!touchedUsername && (key === 'firstName' || key === 'lastName')) {
-        next.username = suggestUsername(next.firstName, next.lastName, accounts)
+        next.username = suggestUsername(next.firstName, next.lastName, usernameSet)
       }
       return next
     })
@@ -50,7 +60,8 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   function submit(e) {
     e.preventDefault()
     setTried(true)
-    if (!valid) return
+    const checked = validateAccountForm(form, { usernameSet, editingId: account?.id ?? null })
+    if (Object.values(checked).some(Boolean)) return
     onSave(form)
   }
 

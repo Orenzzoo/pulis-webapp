@@ -32,43 +32,49 @@ const CORE_SEEDS = [
     ],
   },
   {
+    username: 'chief', rank: 'PCol', firstName: 'Station', lastName: 'Chief',
+    email: 'chief@pulis.local', mobile: '09171234504', department: 'Office of the Chief',
+    isSelf: false, mustReset: false, lastLogin: 'Today, 9:00 AM', createdAt: 'Nov 10, 2026',
+    history: [
+      { action: 'Account created', by: 'System Admin', at: 'Nov 10, 2026 · 8:05 AM' },
+      { action: 'Signed in', by: 'PCol Station Chief', at: 'Today · 9:00 AM' },
+    ],
+  },
+  {
     username: 'logistics.staff', rank: 'PSMS', firstName: 'Carlo', lastName: 'Lim',
-    email: 'c.lim@pulis.local', mobile: '09171234504', department: 'Logistics Dept',
+    email: 'c.lim@pulis.local', mobile: '09171234505', department: 'Logistics Dept',
     isSelf: false, mustReset: true, lastLogin: "Hasn't signed in yet", createdAt: 'Dec 5, 2026',
     history: [{ action: 'Account created (temporary password)', by: 'PSSg Admin Staff', at: 'Dec 5, 2026 · 10:30 AM' }],
   },
   {
     username: 'clearance.staff', rank: 'NUP', firstName: 'Joy', lastName: 'Rivera',
-    email: 'j.rivera@pulis.local', mobile: '09171234505', department: 'Police Clearance Dept',
+    email: 'j.rivera@pulis.local', mobile: '09171234506', department: 'Police Clearance Dept',
     isSelf: false, mustReset: false, lastLogin: 'Dec 4, 2026', createdAt: 'Nov 28, 2026',
     history: [{ action: 'Account created', by: 'PSSg Admin Staff', at: 'Nov 28, 2026 · 9:10 AM' }],
   },
   {
     username: 'toc.staff', rank: 'Pat', firstName: 'Mark', lastName: 'Flores',
-    email: 'm.flores@pulis.local', mobile: '09171234506', department: 'TOC Dept',
+    email: 'm.flores@pulis.local', mobile: '09171234507', department: 'TOC Dept',
     isSelf: false, mustReset: false, lastLogin: 'Dec 6, 2026', createdAt: 'Nov 28, 2026',
     history: [{ action: 'Account created', by: 'PSSg Admin Staff', at: 'Nov 28, 2026 · 9:15 AM' }],
   },
   {
     username: 'inves.staff', rank: 'PSSg', firstName: 'Juan', lastName: 'Reyes',
-    email: 'j.reyes@pulis.local', mobile: '09171234507', department: 'Inves Dept',
+    email: 'j.reyes@pulis.local', mobile: '09171234508', department: 'Inves Dept',
     isSelf: false, mustReset: false, lastLogin: 'Dec 6, 2026', createdAt: 'Nov 29, 2026',
     history: [{ action: 'Account created', by: 'PSSg Admin Staff', at: 'Nov 29, 2026 · 1:05 PM' }],
-  },
-  {
-    username: 'chief', rank: 'PLtCol', firstName: 'Ramon', lastName: 'Ramos',
-    email: 'chief@pulis.local', mobile: '09171234508', department: 'Chief',
-    isSelf: false, mustReset: false, lastLogin: 'Today, 9:00 AM', createdAt: 'Nov 10, 2026',
-    history: [
-      { action: 'Account created', by: 'System Admin', at: 'Nov 10, 2026 · 8:05 AM' },
-      { action: 'Signed in', by: 'PLtCol Ramon Ramos', at: 'Today · 9:00 AM' },
-    ],
   },
   {
     username: 'hrau.staff', rank: 'PEMS', firstName: 'Ana', lastName: 'Aquino',
     email: 'a.aquino@pulis.local', mobile: '09171234509', department: 'HRAU Dept',
     isSelf: false, mustReset: false, lastLogin: 'Dec 5, 2026', createdAt: 'Nov 12, 2026',
     history: [{ action: 'Account created', by: 'PSSg Admin Staff', at: 'Nov 12, 2026 · 11:00 AM' }],
+  },
+  {
+    username: 'wcpd.staff', rank: 'PCpl', firstName: 'Grace', lastName: 'Torres',
+    email: 'wcpd.staff@pulis.local', mobile: '09171234510', department: 'WCPD Dept',
+    isSelf: false, mustReset: false, lastLogin: 'Dec 6, 2026', createdAt: 'Nov 14, 2026',
+    history: [{ action: 'Account created', by: 'PSSg Admin Staff', at: 'Nov 14, 2026 · 2:15 PM' }],
   },
 ]
 
@@ -77,7 +83,7 @@ const LAST_SEEN = [
   'Dec 5, 2026', 'Dec 4, 2026', "Hasn't signed in yet",
 ]
 
-const UNIT_CYCLE = ACCOUNT_DEPARTMENTS.filter((d) => d.name !== 'Chief')
+const UNIT_CYCLE = ACCOUNT_DEPARTMENTS.filter((d) => d.name !== 'Office of the Chief')
 
 function splitName(fullName) {
   const parts = fullName.trim().split(/\s+/)

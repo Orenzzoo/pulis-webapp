@@ -93,15 +93,19 @@
 }
 
 .accounts__filter select {
+  appearance: none;
+  -webkit-appearance: none;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 32px 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7591' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  background-size: 15px 15px;
   color: var(--ink);
   font-size: 0.86rem;
   font-weight: 500;
   outline: none;
+  cursor: pointer;
 }
 
 .accounts__filter select:focus {
@@ -423,7 +427,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--surface-solid, var(--surface));
   border: 2.5px solid var(--blue);
 }
 
@@ -499,7 +503,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 18px;
-  border: 1.5px solid var(--ok);
+  border: 1.5px solid var(--ok-border, var(--ok));
   border-radius: var(--radius);
   background: var(--ok-soft);
 }

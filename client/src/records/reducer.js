@@ -1,3 +1,5 @@
+import { approveStop, markPrinted, resend, returnToSender } from '../utils/routes.js'
+
 // Pure state updates for documents and requests, shared by every role. When the API exists,
 // the provider calls it first and dispatches the server's response through these actions.
 
@@ -54,6 +56,22 @@ export function recordsReducer(state, action) {
         const updated = addHistory({ ...d, status: action.status, declineReason: action.reason ?? d.declineReason }, action.note, by)
         return { ...updated, updatedAt: updated.history.at(-1).at }
       })
+
+    // A step on a document's path. Who may do it is checked by the provider (and later the API);
+    // the route helpers ignore a step that doesn't fit the document's current state.
+    // The Chief's sign-off may come with a signed PDF: it replaces the file, the unsigned one is kept.
+    case 'route/approve':
+      return updateDocument(state, action.id, (d) => {
+        const next = approveStop(d, action.dept, by, action.at)
+        if (next === d || !action.file) return next
+        return { ...next, file: action.file, originalFile: d.file }
+      })
+    case 'route/return':
+      return updateDocument(state, action.id, (d) => returnToSender(d, action.dept, by, action.at, action.reason))
+    case 'route/resend':
+      return updateDocument(state, action.id, (d) => resend(d, by, action.at))
+    case 'route/printed':
+      return updateDocument(state, action.id, (d) => markPrinted(d, by, action.at))
 
     default:
       return state

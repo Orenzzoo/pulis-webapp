@@ -22,7 +22,7 @@ actually run it, so it must be secure and reliable, not only a demo.
 |---|---|---|
 | Admin department staff | **Yes** | Log in, upload and find documents, log and release requests, monitor personnel, edit schedules, record personnel issues |
 | Admin head / system admin | **Yes** (Admin with extra rights) | Create and deactivate staff accounts, see the audit log |
-| Other departments (Investigation, Patrol, Traffic, WCPD, Intelligence, Logistics…) | No, v2 | Today: send requests to Admin outside the system. v2: log in, request and receive documents directly |
+| Other departments (PCR, Logistics, Police Clearance, TOC, Inves, HRAU, WCPD, Operations) | No, v2 | Today: send requests to Admin outside the system. v2: log in, request and receive documents directly |
 | Chief of Police | No, v2 | v2: issue directives, approve sensitive releases |
 | Individual personnel | No, later | Later: view own schedule and request own records |
 
@@ -112,12 +112,16 @@ actually run it, so it must be secure and reliable, not only a demo.
 ## Open questions
 
 1. Confirm: in the MVP, do departments really send requests to Admin outside the system, with Admin entering them? (Assumed yes.)
-2. Exact list of departments/sections at SJDM CPS and their official names.
+2. ~~Exact list of departments/sections at SJDM CPS and their official names.~~ Answered 2026-12-04:
+   Admin, PCR, Logistics, Police Clearance, TOC, Inves, HRAU, WCPD and Operations (each "… Dept").
 3. Which documents are confidential within Admin itself (only the Admin head can see)?
 4. Where will it be hosted: a PC/server inside the station, or cloud? Who maintains it?
 5. How many years of old paper documents need to be scanned in at launch?
 6. Is there an official PNP format for reference numbers (e.g. memo numbering)?
 7. Target go-live date.
+8. Attendance: who takes roll call (Admin only, or each batch's duty officer)? Is there already a
+   biometric time clock, do they need clock-in/out times for a DTR or only a daily status, and is
+   there an official PNP attendance/DTR format? (Phase 1 roll call in `PRPs/attendance.md` doesn't depend on these.)
 
 ## Handoff Context
 

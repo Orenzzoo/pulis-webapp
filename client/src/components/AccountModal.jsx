@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, X } from 'lucide-react'
 import { initials, PNP_RANKS } from '../utils/account.js'
+import AppearanceSettings from './AppearanceSettings.jsx'
 
 const MIN_PASSWORD = 10 // matches the Tech Design rule
 
@@ -198,14 +199,15 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
             <button className={tab === 'password' ? 'is-active' : ''} onClick={() => setTab('password')}>
               Password
             </button>
+            <button className={tab === 'appearance' ? 'is-active' : ''} onClick={() => setTab('appearance')}>
+              Appearance
+            </button>
           </nav>
         </div>
 
-        {tab === 'profile' ? (
-          <ProfileForm account={account} onSave={onSave} onClose={onClose} />
-        ) : (
-          <PasswordForm onClose={onClose} />
-        )}
+        {tab === 'profile' && <ProfileForm account={account} onSave={onSave} onClose={onClose} />}
+        {tab === 'password' && <PasswordForm onClose={onClose} />}
+        {tab === 'appearance' && <AppearanceSettings onClose={onClose} />}
       </div>
     </div>
   )

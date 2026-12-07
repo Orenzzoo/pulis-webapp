@@ -269,7 +269,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid #c9ebd5;
+  border: 1px solid var(--ok-border);
   border-radius: var(--radius);
   background: var(--ok-soft);
   color: var(--ok);

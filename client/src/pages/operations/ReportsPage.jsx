@@ -14,7 +14,8 @@ const RANGES = [
   { id: 'all', label: 'All' },
 ]
 
-export default function ReportsPage() {
+// `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
+export default function ReportsPage({ readOnly = false }) {
   const store = useOpsStore()
   const { interventions, sectors, activities, station } = store
   const [params, setParams] = useSearchParams()
@@ -42,11 +43,13 @@ export default function ReportsPage() {
       <header className="page-head requests__head">
         <div>
           <h1>Submitted reports</h1>
-          <p>Every intervention Operations has logged. Open one to log the team out or copy its reports again.</p>
+          <p>{readOnly ? 'Every intervention Operations has logged. Open one to see the team and its reports. View only.' : 'Every intervention Operations has logged. Open one to log the team out or copy its reports again.'}</p>
         </div>
-        <Link className="btn btn--primary" to="/operations">
-          <Plus size={16} /> New report
-        </Link>
+        {!readOnly && (
+          <Link className="btn btn--primary" to="/operations">
+            <Plus size={16} /> New report
+          </Link>
+        )}
       </header>
 
       <section className="card requests__main">
@@ -144,7 +147,7 @@ export default function ReportsPage() {
         <InterventionModal
           item={selected}
           station={station}
-          onLogOut={(endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
+          onLogOut={readOnly ? undefined : (endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
           onClose={() => setParams({})}
         />
       )}

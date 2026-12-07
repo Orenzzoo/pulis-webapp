@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePen, FileText, Inbox, Plus, Search, Upload } from 'lucide-react'
+import { FilePen, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-react'
+import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
+import FormsView from './components/FormsView.jsx'
 import RequestsView from './components/RequestsView.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
 import { isOpen } from '../../utils/requests.js'
+import { routeProgress, waitingFor } from '../../utils/routes.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
 
@@ -23,16 +26,18 @@ export default function DocumentsPage() {
   const [scope, setScope] = useState('')
   const [query, setQuery] = useState('')
 
-  // Three tabs: all documents, requests from departments, and fillable forms.
-  const view = ['forms', 'requests'].includes(params.get('view')) ? params.get('view') : 'documents'
+  // Four tabs: all documents, documents waiting at Admin's stop on a path, requests from
+  // departments, and fillable forms.
+  const view = ['forms', 'requests', 'approvals'].includes(params.get('view')) ? params.get('view') : 'documents'
   const selectedId = params.get('id')
-  const selected = view === 'documents' && documents.find((d) => d.id === selectedId)
+  const selected = ['documents', 'approvals'].includes(view) && documents.find((d) => d.id === selectedId)
   const selectedRequest = view === 'requests' && requests.some((r) => r.id === selectedId)
   const uploading = params.get('upload') === '1'
   const template = formTemplates.find((t) => t.id === params.get('form'))
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
   const mine = department
+  const waiting = waitingFor(documents, mine)
 
   const inScope = (d) =>
     !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
@@ -74,6 +79,9 @@ export default function DocumentsPage() {
         <button className={view === 'documents' ? 'is-active' : ''} onClick={() => go({})}>
           <FileText size={16} /> All documents <span>{documents.length}</span>
         </button>
+        <button className={view === 'approvals' ? 'is-active' : ''} onClick={() => go({ view: 'approvals' })}>
+          <Stamp size={16} /> For our approval <span className={waiting.length ? 'is-alert' : ''}>{waiting.length}</span>
+        </button>
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => go({ view: 'requests' })}>
           <Inbox size={16} /> Requests <span>{requests.filter(isOpen).length} open</span>
         </button>
@@ -83,6 +91,17 @@ export default function DocumentsPage() {
       </nav>
 
       {view === 'requests' && <RequestsView />}
+
+      {view === 'approvals' && (
+        <section className="card requests__main">
+          <ApprovalsTable
+            documents={waiting}
+            selectedId={selected?.id}
+            typeLabel={typeLabel}
+            onSelect={(d) => go({ view: 'approvals', id: d.id })}
+          />
+        </section>
+      )}
 
       {view === 'documents' && (
         <section className="card requests__main">
@@ -142,6 +161,7 @@ export default function DocumentsPage() {
                     <strong>{d.title}</strong>
                     <small>
                       {d.refNo || d.id} · {typeLabel(d.type)}
+                      {d.route && ` · ${routeProgress(d)}`}
                     </small>
                   </span>
                   <span className="reqtable__dept" role="cell">
@@ -165,30 +185,12 @@ export default function DocumentsPage() {
       )}
 
       {view === 'forms' && (
-        <section className="requests__main formgroups" aria-label="Forms">
-          {formCategories.map((category) => (
-            <div key={category} className="formgroup">
-              <h2 className="formgroup__title">{category}</h2>
-              <div className="formgrid">
-                {formTemplates.filter((t) => t.category === category).map((t) => (
-                  <article key={t.id} className="card formcard">
-                    <span className="formcard__icon">
-                      <FilePen size={20} />
-                    </span>
-                    <div>
-                      <h3>{t.name}</h3>
-                      <p>{t.description}</p>
-                      <small>{typeLabel(t.docType)} · {t.fields.filter((f) => f.type !== 'section').length} fields</small>
-                    </div>
-                    <button className="btn btn--primary btn--sm" onClick={() => go({ view: 'forms', form: t.id })}>
-                      Fill out
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
+        <FormsView
+          templates={formTemplates}
+          categories={formCategories}
+          typeLabel={typeLabel}
+          onOpen={(id) => go({ view: 'forms', form: id })}
+        />
       )}
 
       {selected && (
@@ -198,7 +200,14 @@ export default function DocumentsPage() {
           typeLabel={typeLabel(selected.type)}
           onAdvance={() => store.advanceDocument(selected.id)}
           onDecline={(reason) => store.declineDocument(selected.id, reason)}
-          onClose={() => go({})}
+          mine={mine}
+          routeActions={{
+            onApprove: () => store.approveStop(selected.id),
+            onReturn: (reason) => store.returnDocument(selected.id, reason),
+            onResend: () => store.resendDocument(selected.id),
+            onPrinted: () => store.markPrinted(selected.id),
+          }}
+          onClose={() => go(view === 'approvals' ? { view } : {})}
         />
       )}
 

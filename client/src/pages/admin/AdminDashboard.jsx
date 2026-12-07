@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, FileUp, Maximize2, Minimize2, Plus, ShieldAlert, UserMinus, Users } from 'lucide-react'
-import DocList from './components/DocList.jsx'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Plus } from 'lucide-react'
 import ScheduleTimeline from './components/ScheduleTimeline.jsx'
 import ShiftModal from './components/ShiftModal.jsx'
+import AttentionTable from './components/AttentionTable.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
-import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
-import { DOC_STATUS } from '../../utils/documents.js'
-
-const ISSUE_TONE = { AWOL: 'danger', Leave: 'info', Incident: 'warn', Admin: 'neutral' }
+import { needsAttention, onShiftAt } from './utils/attention.js'
+import { useNow } from './utils/useNow.js'
+import { NOT_MARKED } from './utils/attendance.js'
 
 function greeting() {
   const h = new Date().getHours()
@@ -17,31 +16,27 @@ function greeting() {
   return 'Good evening'
 }
 
+// Admin home: a navy header band, one summary strip, today's shifts across the full width,
+// and one "Needs attention" list that merges open requests and personnel issues.
 export default function AdminDashboard() {
   const navigate = useNavigate()
-  const { shifts, personnel, requests, documents, issues, saveShift: storeShift } = useAdminStore()
-  const [expanded, setExpanded] = useState(false)
+  const { shifts, personnel, requests, issues, saveShift: storeShift } = useAdminStore()
   const [openShiftId, setOpenShiftId] = useState(null)
 
   const total = personnel.length
   const count = (status) => personnel.filter((p) => p.status === status).length
-  const share = (n) => `${Math.round((n / Math.max(total, 1)) * 100)}% of roster`
-  const stats = [
-    { label: 'Active personnel', value: total, note: `${shifts.length} batches`, tone: 'blue', Icon: Users },
-    { label: 'On duty', value: count('on-duty'), note: share(count('on-duty')), tone: 'ok', Icon: CheckCircle2 },
-    { label: 'Absent', value: count('absent'), note: share(count('absent')), tone: 'info', Icon: UserMinus },
-    { label: 'AWOL', value: count('awol'), note: count('awol') ? 'Needs follow-up' : 'None today', tone: 'danger', Icon: ShieldAlert },
-  ]
+  const onDuty = count('on-duty')
+  const awol = count('awol')
+  const notMarked = count(NOT_MARKED)
 
+  const now = useNow()
+  const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
+  const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
+  const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+
+  const rows = needsAttention(requests, issues, now)
+  const openRequests = rows.filter((r) => r.kind === 'request').length
   const openShift = shifts.find((s) => s.id === openShiftId)
-
-  // Open requests, soonest due first; urgent wins a tie.
-  const upcoming = requests
-    .filter((r) => r.status === 'pending' || r.status === 'in_progress')
-    .sort((a, b) => new Date(a.due) - new Date(b.due) || b.urgent - a.urgent)
-  const recentUploads = [...documents].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-
-  const today = new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
   function saveShift(change) {
     storeShift(change)
@@ -50,88 +45,77 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <main className={`dash ${expanded ? 'is-expanded' : ''}`}>
-        <header className="page-head area-head">
+      <section className="dash-band">
+        <div className="dash-band__inner">
           <div>
-            <p className="page-head__eyebrow">{today}</p>
+            <p className="dash-band__date">{today}</p>
             <h1>{greeting()}, Admin</h1>
           </div>
-          <button className="btn btn--primary" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
-            <Plus size={16} /> Log request
+          <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
+            <Plus size={16} strokeWidth={2.4} /> Log request
           </button>
-        </header>
+        </div>
+      </section>
 
-        <section className="stats area-stats" aria-label="Daily admin monitoring">
-          {stats.map(({ label, value, note, tone, Icon }) => (
-            <div key={label} className={`stat stat--${tone}`}>
-              <span className="stat__icon">
-                <Icon size={18} />
+      <main className="dash">
+        <section className="summary" aria-label="Today at a glance">
+          <div className="summary__cell">
+            <p className="summary__label">Active personnel</p>
+            <p className="summary__value">{total}</p>
+          </div>
+          <div className="summary__cell">
+            <p className="summary__label">On duty now</p>
+            <p className="summary__value">
+              {onDuty} <span className="summary__pct">{Math.round((onDuty / Math.max(total, 1)) * 100)}%</span>
+            </p>
+            <Link className="summary__link" to="/admin/attendance">
+              {notMarked > 0 ? `${notMarked} not marked yet` : 'Attendance'} <ArrowRight size={13} />
+            </Link>
+          </div>
+          <div className="summary__cell">
+            <p className="summary__label">Absent</p>
+            <p className="summary__value">{count('absent')}</p>
+          </div>
+          <div className={`summary__cell ${awol ? 'is-alert' : ''}`}>
+            <p className="summary__label">AWOL</p>
+            <p className="summary__value">
+              {awol} {awol > 0 && <span className="summary__note">Needs follow-up</span>}
+            </p>
+          </div>
+        </section>
+
+        <section className="card schedule">
+          <header className="schedule__head">
+            <div className="schedule__title">
+              <h2 className="card__title">Today's shifts</h2>
+              <span className="schedule__now">
+                <i aria-hidden="true" />
+                Now {nowLabel}
+                {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
-              <div>
-                <p className="stat__label">{label}</p>
-                <p className="stat__value">{value}</p>
-                <p className="stat__note">{note}</p>
-              </div>
             </div>
-          ))}
-        </section>
-
-        <DocList
-          className="area-requests"
-          title="Upcoming requests"
-          items={upcoming}
-          limit={expanded ? 10 : 7}
-          moreTo="/admin/documents?view=requests"
-          empty="No open requests. You're all caught up."
-          onSelect={(r) => navigate(`/admin/documents?view=requests&id=${r.id}`)}
-          renderMeta={(r) => `${r.department} · ${fmtDue(r.due)}`}
-          renderTag={(r) =>
-            isOverdue(r) ? (
-              <span className="tag tag--danger">Overdue</span>
-            ) : (
-              r.urgent && <span className="tag tag--warn">Urgent</span>
-            )
-          }
-        />
-
-        <section className="card area-schedule">
-          <header className="card__head">
-            <div>
-              <h2 className="card__title">Personnel schedule</h2>
-              <p className="card__sub">Today's batches. Click a batch to see or edit who's assigned.</p>
-            </div>
-            <button className="btn btn--ghost btn--sm" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              {expanded ? 'Collapse' : 'Expand'}
-            </button>
+            <span className="schedule__hint">Click a batch to see or edit who's assigned</span>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} expanded={expanded} onSelect={setOpenShiftId} />
+          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} onSelect={setOpenShiftId} />
         </section>
 
-        {!expanded && (
-          <>
-            <DocList
-              className="area-issues"
-              title="Personnel issues"
-              icon={AlertTriangle}
-              items={issues}
-              limit={4}
-              renderMeta={(i) => `Filed ${i.filed}`}
-              renderTag={(i) => <span className={`tag tag--${ISSUE_TONE[i.type] ?? 'neutral'}`}>{i.type}</span>}
-            />
-            <DocList
-              className="area-uploads"
-              title="Recent uploads"
-              icon={FileUp}
-              items={recentUploads}
-              limit={4}
-              moreTo="/admin/documents"
-              onSelect={(d) => navigate(`/admin/documents?id=${d.id}`)}
-              renderMeta={(d) => `${d.department} · ${fmtAgo(d.createdAt)}`}
-              renderTag={(d) => <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>}
-            />
-          </>
-        )}
+        <section className="card attention">
+          <header className="attention__head">
+            <div className="attention__title">
+              <h2 className="card__title">Needs attention</h2>
+              <span>
+                {openRequests} request{openRequests === 1 ? '' : 's'} · {issues.length} personnel issue{issues.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <Link className="card__link" to="/admin/documents?view=requests">
+              All requests <ArrowRight size={14} />
+            </Link>
+          </header>
+          <AttentionTable
+            rows={rows.slice(0, 6)}
+            onOpenRequest={(r) => navigate(`/admin/documents?view=requests&id=${r.id}`)}
+          />
+        </section>
       </main>
 
       {openShift && (
