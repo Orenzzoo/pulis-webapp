@@ -1,6 +1,7 @@
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
 import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
 import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
+import DocumentAttachment from '../../../components/DocumentAttachment.jsx'
 
 // Sent -> Being prepared -> Released / Declined, from the requesting department's side.
 function steps(request) {
@@ -16,17 +17,33 @@ function steps(request) {
   ]
 }
 
-export default function MyRequestDetail({ request, documents, onClose }) {
+// `workspace` is the side-inspector version: the heading takes focus and the released file goes
+// through DocumentAttachment like uploads do. The close button stays; phones hide it for the back button.
+export default function MyRequestDetail({ request, documents, onClose, workspace = false }) {
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
 
+  const history = (
+    <>
+      <h3 className="panel__title detail__history-title">History</h3>
+      <ol className="detail__history">
+        {[...request.history].reverse().map((h, i) => (
+          <li key={i}>
+            <strong>{h.action}</strong>
+            <small>{h.by} · {fmtWhen(h.at)}</small>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+
   return (
-    <aside className="detail" aria-label={`Request ${request.id}`}>
+    <aside className={workspace ? 'detail document-detail--workspace request-detail' : 'detail'} aria-label={`Request ${request.id}`}>
       <header className="detail__head">
         <div>
           <small>{request.id}</small>
-          <h2>{request.title}</h2>
-          <span className={`status status--${request.status}`}>{REQUEST_STATUS[request.status]}</span>
+          <h2 tabIndex={workspace ? -1 : undefined}>{request.title}</h2>
+          <span className={`status status--${request.status}`} role={workspace ? 'status' : undefined}>{REQUEST_STATUS[request.status]}</span>
           {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
           {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
@@ -62,9 +79,15 @@ export default function MyRequestDetail({ request, documents, onClose }) {
         <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
         <dt>Sent</dt>
         <dd>{fmtWhen(request.createdAt)}</dd>
+        {workspace && request.status === 'released' && (
+          <>
+            <dt>Released</dt>
+            <dd>{released ? `${released.title}, ${released.refNo || released.id}` : 'As a paper copy. Pick it up from the Admin Dept.'}</dd>
+          </>
+        )}
       </dl>
 
-      {request.status === 'released' && (
+      {!workspace && request.status === 'released' && (
         <div className="detail__result">
           {released ? (
             <>
@@ -92,6 +115,8 @@ export default function MyRequestDetail({ request, documents, onClose }) {
         </div>
       )}
 
+      {workspace && request.status === 'released' && released && <DocumentAttachment file={released.file} />}
+
       {request.status === 'declined' && (
         <div className="detail__result detail__result--declined">
           <span><strong>Reason:</strong> {request.declineReason}</span>
@@ -105,15 +130,7 @@ export default function MyRequestDetail({ request, documents, onClose }) {
         </p>
       )}
 
-      <h3 className="panel__title detail__history-title">History</h3>
-      <ol className="detail__history">
-        {[...request.history].reverse().map((h, i) => (
-          <li key={i}>
-            <strong>{h.action}</strong>
-            <small>{h.by} · {fmtWhen(h.at)}</small>
-          </li>
-        ))}
-      </ol>
+      {workspace ? <section className="record-history">{history}</section> : history}
     </aside>
   )
 }

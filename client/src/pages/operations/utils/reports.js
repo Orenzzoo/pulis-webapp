@@ -2,10 +2,13 @@ import { workspaceDestination } from '../../../utils/workspaceNavigation.js'
 import { inRange, isOngoing, matchesInterventionSearch } from './interventions.js'
 
 // Workspace link to another Operations page. Keeps unrelated params but drops `id`, which selects a
-// report/team on the current page and means nothing on the destination.
+// report/team on the current page, plus the department Documents `view` and `new`, which mean
+// nothing on the destination.
 export function opsWorkspaceDestination(pathname, params) {
   const next = new URLSearchParams(params)
   next.delete('id')
+  next.delete('view')
+  next.delete('new')
   return workspaceDestination(pathname, true, next)
 }
 

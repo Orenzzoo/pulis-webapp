@@ -41,17 +41,3 @@
   .ops-reports .ops-reports-selects { flex: 1 1 100%; }
   .ops-reports .ops-reports-selects .select { flex: 1 1 8rem; min-width: 0; }
 }
-
-/* Classic Documents page, shown after a workspace URL falls back to it. Aligns with .requests (1440px, 24px gutters). */
-.admin > .ops-fallback-notice {
-  width: min(100% - 48px, 1392px);
-  margin: 20px auto 0;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--info-soft);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.admin > .ops-fallback-notice a { color: var(--blue); font-weight: 600; }

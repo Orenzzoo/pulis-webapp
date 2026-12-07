@@ -1,21 +1,33 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilePlus2, FileText, Inbox, Search, Upload } from 'lucide-react'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
+import { WorkspaceShellContext } from '../../components/workspaceShellContext.js'
 import MyRequestDetail from './components/MyRequestDetail.jsx'
 import RequestDocumentModal from './components/RequestDocumentModal.jsx'
+import WorkspaceDeptDocuments from './components/WorkspaceDeptDocuments.jsx'
 import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
 import { displayName } from '../../utils/account.js'
 import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
 import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from '../../utils/requests.js'
+import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 import './DeptDocuments.css'
 
-// Documents page for every department role (Operations, PCR, …): upload your own files and
-// follow Admin's review, and request documents from the Admin Dept, all in one place.
+// Documents page for every department role (Operations, PCR, …). It shows the workspace view only
+// inside a workspace shell with layout=workspace; PCR has no shell yet, so it stays Classic.
 export default function DeptDocumentsPage() {
+  const shell = useContext(WorkspaceShellContext)
+  const [params] = useSearchParams()
+  const workspace = Boolean(shell) && usesWorkspace(params)
+  return workspace ? <WorkspaceDeptDocuments /> : <ClassicDeptDocuments />
+}
+
+// Classic page: upload your own files and follow Admin's review, and request documents from the
+// Admin Dept, all in one place.
+function ClassicDeptDocuments() {
   const { documents, requests, docTypes, addDocument, createRequest } = useRecords()
   const { account } = useSession()
   const mine = account.department

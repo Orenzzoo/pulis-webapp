@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
 
 // A department asks the Admin Dept for a document. Admin prepares it and releases it back.
-export default function RequestDocumentModal({ department, requester, onCreate, onClose }) {
+export default function RequestDocumentModal({ department, requester, onCreate, onClose, workspace = false }) {
   const [form, setForm] = useState({ title: '', purpose: '', due: todayInput(), urgent: false })
   const [tried, setTried] = useState(false)
 
@@ -31,16 +32,15 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
     })
   }
 
-  return (
-    <div className="modal" onMouseDown={onClose}>
+  const card = (
       <form
-        className="modal__card"
-        onMouseDown={(e) => e.stopPropagation()}
+        className={workspace ? 'modal__card new-request-sheet' : 'modal__card'}
+        onMouseDown={workspace ? undefined : (e) => e.stopPropagation()}
         onSubmit={submit}
         noValidate
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="request-doc-title"
+        role={workspace ? undefined : 'dialog'}
+        aria-modal={workspace ? undefined : 'true'}
+        aria-labelledby={workspace ? undefined : 'request-doc-title'}
       >
         <header className="modal__head">
           <div>
@@ -55,7 +55,7 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
         <div className="form">
           <label className={err('title') ? 'is-invalid' : ''}>
             Document needed
-            <input value={form.title} onChange={set('title')} placeholder="e.g. Certificate of Employment – Pat Juan Reyes" autoFocus />
+            <input value={form.title} onChange={set('title')} placeholder={workspace ? 'e.g. Certificate of Employment' : 'e.g. Certificate of Employment – Pat Juan Reyes'} autoFocus />
             {err('title') && <em>{errors.title}</em>}
           </label>
           <label>
@@ -81,6 +81,9 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
           <button type="submit" className="btn btn--primary">Send request</button>
         </footer>
       </form>
-    </div>
   )
+
+  return workspace ? (
+    <WorkspaceDialog labelledBy="request-doc-title" onClose={onClose}>{card}</WorkspaceDialog>
+  ) : <div className="modal" onMouseDown={onClose}>{card}</div>
 }
