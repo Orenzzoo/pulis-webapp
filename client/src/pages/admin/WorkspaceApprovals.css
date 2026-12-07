@@ -1,18 +1,18 @@
 /* Workspace additions for Phase 2.2.3: navigation badges, the "original view" hint and notice. */
 .workspace-nav a .workspace-nav-label { display: grid; flex: 1; min-width: 0; }
-.workspace-nav a .workspace-nav-hint {
-  color: var(--muted);
-  font-size: var(--workspace-text-meta);
-  line-height: var(--workspace-leading-meta);
-  font-weight: 400;
-}
+.workspace-nav a .workspace-nav-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Quiet trailing arrow: this item leaves the workspace for the original view. */
+.workspace-nav a svg.workspace-nav-hint { width: 14px; height: 14px; opacity: 0.7; }
+.workspace-nav a:hover svg.workspace-nav-hint { opacity: 1; }
 .workspace-nav a .workspace-nav-badge {
   flex: none;
+  margin-inline-start: auto;
   min-width: 20px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--danger);
-  color: #fff;
+  /* white on the pale dark-mode danger tone was 1.9:1; the surface tone flips with the theme */
+  color: var(--surface);
   font-size: var(--workspace-text-meta);
   font-weight: var(--workspace-weight-semibold);
   line-height: 20px;

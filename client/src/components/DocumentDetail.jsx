@@ -82,9 +82,10 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
     </div>
   )
 
-  const signedNote = doc.originalFile && (
+  // Classic appends this to the file size, so it leads with a separator; the workspace shows it alone.
+  const signedNote = (lead) => doc.originalFile && (
     <>
-      {' · Signed by the Chief · '}
+      {lead ? ' · Signed by the Chief · ' : 'Signed by the Chief · '}
       <a href={doc.originalFile.url} target="_blank" rel="noreferrer">unsigned original</a>
     </>
   )
@@ -133,14 +134,14 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
       {workspace && reviewActions}
       <DocumentFacts doc={doc} typeLabel={typeLabel} workspace={workspace} />
 
-      {workspace ? <><DocumentAttachment file={doc.file} />{doc.originalFile && <p className="detail__signed">{signedNote}</p>}</> : (
+      {workspace ? <><DocumentAttachment file={doc.file} />{doc.originalFile && <p className="detail__signed">{signedNote(false)}</p>}</> : (
         <div className="docfile">
           <FileText size={20} />
           {doc.file ? (
             <>
               <span>
                 <strong>{doc.file.name}</strong>
-                <small>{fmtSize(doc.file.size)}{signedNote}</small>
+                <small>{fmtSize(doc.file.size)}{signedNote(true)}</small>
               </span>
               <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
                 <ExternalLink size={14} /> View

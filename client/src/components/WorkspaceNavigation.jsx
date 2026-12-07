@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
-import { PanelLeft } from 'lucide-react'
+import { ArrowUpRight, PanelLeft } from 'lucide-react'
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import WorkspaceLogo from './WorkspaceLogo.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
@@ -55,12 +55,13 @@ export function WorkspaceDestinations({ onNavigate }) {
             : location.pathname === to ? location : workspaceDestination(to, true)}
             replace={!classic && location.pathname === to} end
             aria-label={label === title ? undefined : label}
+            title={classic ? 'Opens in the original view' : undefined}
             onClick={(event) => (classic ? onNavigate?.() : follow(event, to))}>
             <Icon aria-hidden="true" />
             <span className="workspace-nav-label">
               <span className="workspace-nav-title">{title}</span>
-              {classic && <small className="workspace-nav-hint" aria-hidden="true">Original view</small>}
             </span>
+            {classic && <ArrowUpRight className="workspace-nav-hint" aria-hidden="true" />}
             {count > 0 && <span className="workspace-nav-badge" aria-hidden="true">{count}</span>}
           </NavLink>
         )
@@ -70,7 +71,7 @@ export function WorkspaceDestinations({ onNavigate }) {
 }
 
 export default function WorkspaceNavigation() {
-  const { appearance, title } = useContext(WorkspaceShellContext)
+  const { title } = useContext(WorkspaceShellContext)
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const root = useRef(null)
@@ -110,7 +111,7 @@ export default function WorkspaceNavigation() {
         <PanelLeft aria-hidden="true" />
       </button>
       <div className="workspace-nav workspace-nav-panel" id={panelId} ref={panel} hidden={!open}>
-        <div className="workspace-nav-panel-brand"><WorkspaceLogo appearance={appearance} width={130} alt="PULIS" /></div>
+        <div className="workspace-nav-panel-brand"><WorkspaceLogo width={130} alt="PULIS" /></div>
         <h2>{title}</h2>
         <WorkspaceDestinations onNavigate={close} />
       </div>
