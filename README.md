@@ -37,9 +37,15 @@ npm --prefix client run dev
 
 Open http://localhost:5173.
 
-Sign in as `ops.staff` to see the Operations pages, `pcr.staff` for PCR, or `chief` for the Chief of
-Police. Any other username
-opens Admin. The password can be anything, including blank (see CLAUDE.md L36-37).
+**Live Supabase login (dev):** copy `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the
+Publishable key) from the team Discord into a local `client/.env` file (gitignored, never
+committed). Sign in with a demo username (`admin.staff`, `ops.staff`, `chief`, etc.) and the dev
+password shared in Discord.
+
+**Mock fallback (no `client/.env`):** if `client/.env` is absent, sign-in falls back to local mock
+accounts so offline work and CI still run. Type `ops.staff` for Operations, `pcr.staff` for PCR,
+`chief` for the Chief of Police, or `<dept>.staff` for other departments; any other username (even
+blank) opens Admin with any password.
 
 Before you push, run all three, which CI also runs (see `.github/workflows/client-checks.yml`
 L18-20), and click through what you changed in the browser (see CLAUDE.md L92-99):
@@ -83,13 +89,14 @@ L31-35).
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Built on mock data (see CLAUDE.md L31-35). |
-| Backend (`server/`) | Not started. Planned: Node, Express, PostgreSQL (see CLAUDE.md L29-30). |
-| Login | Fake. Nothing is checked (see CLAUDE.md L36-37). |
-| Deployment | Not decided. The recommendation is a PC inside the station (see docs/TechDesign-PULIS-MVP.md L33-35). |
+| Frontend (`client/`) | Built on mock stores in memory; wiring to Supabase one slice at a time. |
+| Database & storage (`supabase/`) | Live on dev Supabase: 23 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–003`, `seed.sql`). |
+| Login (`client/src/session/`) | Live Supabase Auth + `public.profiles` when `client/.env` is set; automatic mock fallback when absent. |
+| Deployment | Dev demo runs on Supabase Free (mock data only). Production hosting (offline station PC vs cloud) is still open (see `docs/TechDesign-PULIS-MVP.md` L33-44). |
 
-Pages read and write through a store that holds mock data in memory. When the backend exists, the
-stores switch to API calls and the pages stay the same (see CLAUDE.md L31-35).
+Pages read and write through role and shared stores (`client/src/records/`, `messages/`,
+`pages/*/store/`). Auth is wired to Supabase; the remaining stores still run on mock data until
+their slices land, so pages stay the same while each store swaps over.
 
 Line numbers in this README refer to the files on `develop`. If one is off, the file has moved on; fix
 the README.
@@ -105,12 +112,16 @@ client/src/
   data/           station name and hashtags for the reports
   styles/         shared layout for the report pages
   utils/          shared helpers
-  session/        mock sign-in and role guard
+  lib/            Supabase client wrapper (null when client/.env is absent)
+  session/        Supabase Auth (with mock fallback) and role guard
   pages/admin/    Admin role
   pages/operations/   Operations role
   pages/pcr/      PCR role
   pages/department/   pages every department role reuses
 client/tests/     tests for the logic (no screens)
+supabase/
+  migrations/     SQL schema (001), RLS policies (002), private storage buckets (003)
+  seed.sql        mock departments, shift batches, ops sectors and sample personnel
 docs/
   PRD-PULIS-MVP.md          what version 1 must do, and the questions still open
   TechDesign-PULIS-MVP.md   architecture, database tables, API routes, build order
