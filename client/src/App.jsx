@@ -3,6 +3,7 @@ import Login from './pages/Login.jsx'
 import AdminLayout from './pages/admin/AdminLayout.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import DocumentsPage from './pages/admin/DocumentsPage.jsx'
+import AccountsPage from './pages/admin/AccountsPage.jsx'
 import OperationsLayout from './pages/operations/OperationsLayout.jsx'
 import InterventionsPage from './pages/operations/InterventionsPage.jsx'
 import OpsReportsPage from './pages/operations/ReportsPage.jsx'
@@ -20,6 +21,7 @@ export default function App() {
         {/* Requests moved into Documents; keep old links working */}
         <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
         <Route path="documents" element={<DocumentsPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
       </Route>
       <Route path="/operations" element={<OperationsLayout />}>
         <Route index element={<InterventionsPage />} />

@@ -1,0 +1,356 @@
+import { useState } from 'react'
+import { ChevronRight, Search, UserPlus, X } from 'lucide-react'
+import AccountDetailModal from './components/AccountDetailModal.jsx'
+import AccountFormModal from './components/AccountFormModal.jsx'
+import LoginSlipModal from './components/LoginSlipModal.jsx'
+import { useAdminStore } from './store/useAdminStore.js'
+import { initials } from '../../utils/account.js'
+import {
+  ACCOUNT_DEPARTMENTS,
+  ACCOUNT_SORTS,
+  ACCOUNT_TABS,
+  accountName,
+  matchesAccountSearch,
+  PAGE_SIZE,
+  RANKS_BY_HIERARCHY,
+  sortAccounts,
+} from './utils/accounts.js'
+import './Requests.css'
+import './Accounts.css'
+
+export default function AccountsPage() {
+  const { accounts, createAccount, updateAccount, resetAccountPassword, toggleAccountStatus } = useAdminStore()
+  const [query, setQuery] = useState('')
+  const [rankFilter, setRankFilter] = useState('')
+  const [deptFilter, setDeptFilter] = useState('')
+  const [tab, setTab] = useState('all')
+  const [sort, setSort] = useState('az')
+  const [page, setPage] = useState(1)
+  const [modal, setModal] = useState(null) // null | { mode: 'view' | 'edit', id } | { mode: 'create' } | { mode: 'slip', slip }
+
+  const searched = accounts.filter((a) => matchesAccountSearch(a, query))
+
+  // Independent rank + department counts so each filter reflects the other cleanly.
+  const byRankForChips = rankFilter ? searched.filter((a) => a.rank === rankFilter) : searched
+  const deptCount = (deptName) =>
+    deptName ? byRankForChips.filter((a) => a.department === deptName).length : byRankForChips.length
+
+  const byDeptForRanks = deptFilter ? searched.filter((a) => a.department === deptFilter) : searched
+  const rankCount = (rank) => byDeptForRanks.filter((a) => a.rank === rank).length
+
+  const scoped = byRankForChips.filter((a) => !deptFilter || a.department === deptFilter)
+  const tabCount = (id) => (id === 'all' ? scoped.length : scoped.filter((a) => a.status === id).length)
+  const filtered = scoped.filter((a) => tab === 'all' || a.status === tab)
+  const sorted = sortAccounts(filtered, sort)
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const startIdx = (currentPage - 1) * PAGE_SIZE
+  const shown = sorted.slice(startIdx, startIdx + PAGE_SIZE)
+  const fromNum = sorted.length ? startIdx + 1 : 0
+  const toNum = startIdx + shown.length
+
+  const viewing = modal?.mode === 'view' ? accounts.find((a) => a.id === modal.id) ?? null : null
+  const editing = modal?.mode === 'edit' ? accounts.find((a) => a.id === modal.id) ?? null : null
+
+  function resetFilters() {
+    setQuery('')
+    setRankFilter('')
+    setDeptFilter('')
+    setTab('all')
+    setPage(1)
+  }
+
+  function handleCreate(form) {
+    const created = createAccount(form)
+    setDeptFilter('')
+    setRankFilter('')
+    setTab('all')
+    setPage(1)
+    setModal({
+      mode: 'slip',
+      slip: {
+        title: 'Account created — Login Slip',
+        name: accountName(created),
+        department: created.department,
+        username: created.username,
+        password: form.password.trim(),
+      },
+    })
+  }
+
+  function handleEdit(form) {
+    updateAccount(editing.id, form)
+    setModal({ mode: 'view', id: editing.id })
+  }
+
+  function handleResetPassword(acc, newPass) {
+    resetAccountPassword(acc.id)
+    setModal({
+      mode: 'slip',
+      slip: {
+        title: 'Password reset — Login Slip',
+        name: accountName(acc),
+        department: acc.department,
+        username: acc.username,
+        password: newPass,
+      },
+    })
+  }
+
+  return (
+    <main className="accounts">
+      <header className="page-head">
+        <h1>Accounts</h1>
+        <button className="btn btn--primary" onClick={() => setModal({ mode: 'create' })}>
+          <UserPlus size={17} /> Create new account
+        </button>
+      </header>
+
+      <section className="card accounts__card">
+        <div className="accounts__finder">
+          <div className="accounts__top">
+            <label className="accounts__search">
+              <Search size={18} />
+              <input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setPage(1)
+                }}
+                placeholder="Search by name, username, ID, or department…"
+                aria-label="Search accounts"
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="accounts__clear"
+                  onClick={() => {
+                    setQuery('')
+                    setPage(1)
+                  }}
+                >
+                  <X size={13} /> Clear
+                </button>
+              )}
+            </label>
+
+            <label className="accounts__filter">
+              Rank:
+              <select
+                value={rankFilter}
+                onChange={(e) => {
+                  setRankFilter(e.target.value)
+                  setPage(1)
+                }}
+                aria-label="Filter by rank"
+              >
+                <option value="">All ranks</option>
+                {RANKS_BY_HIERARCHY.map((r) => (
+                  <option key={r} value={r}>
+                    {r} ({rankCount(r)})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="accounts__filter">
+              Sort:
+              <select
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value)
+                  setPage(1)
+                }}
+                aria-label="Sort accounts"
+              >
+                {ACCOUNT_SORTS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="deptchips" role="group" aria-label="Filter by department">
+            <button
+              type="button"
+              className={`deptchips__btn ${deptFilter === '' ? 'is-active' : ''}`}
+              onClick={() => {
+                setDeptFilter('')
+                setPage(1)
+              }}
+            >
+              All departments <span>{deptCount('')}</span>
+            </button>
+            {ACCOUNT_DEPARTMENTS.map((d) => (
+              <button
+                key={d.name}
+                type="button"
+                className={`deptchips__btn ${deptFilter === d.name ? 'is-active' : ''}`}
+                onClick={() => {
+                  setDeptFilter(d.name)
+                  setPage(1)
+                }}
+              >
+                {d.short} <span>{deptCount(d.name)}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="accounts__sub">
+            <nav className="segmented" aria-label="Filter by status">
+              {ACCOUNT_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={tab === t.id ? 'is-active' : ''}
+                  onClick={() => {
+                    setTab(t.id)
+                    setPage(1)
+                  }}
+                >
+                  {t.label}
+                  <span>{tabCount(t.id)}</span>
+                </button>
+              ))}
+            </nav>
+            <p className="accounts__hint">Click any person below to open their profile.</p>
+          </div>
+        </div>
+
+        {shown.length === 0 ? (
+          <div className="empty">
+            <Search size={28} />
+            <p>No accounts found. Try clearing your search, rank, or department filter.</p>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={resetFilters}>
+              Show all accounts
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="reqtable" role="table" aria-label="Accounts">
+              <div className="reqtable__head accttable__head" role="row">
+                <span role="columnheader">Person &amp; username</span>
+                <span role="columnheader">Department</span>
+                <span role="columnheader">Last sign-in</span>
+                <span role="columnheader">Status</span>
+                <span role="columnheader" style={{ textAlign: 'right' }}>
+                  Action
+                </span>
+              </div>
+              {shown.map((a) => {
+                const active = a.status === 'active'
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    role="row"
+                    className="reqtable__row accttable__row"
+                    onClick={() => setModal({ mode: 'view', id: a.id })}
+                  >
+                    <span className="acctcell accttable__main" role="cell">
+                      <span className={`avatar acctcell__avatar ${active ? '' : 'is-inactive'}`}>
+                        {initials(a)}
+                      </span>
+                      <span className="reqtable__main">
+                        <strong>{accountName(a)}</strong>
+                        <small>
+                          Username: {a.username}
+                          {a.isSelf && <span className="tag tag--info">You</span>}
+                        </small>
+                      </span>
+                    </span>
+                    <span className="reqtable__dept accttable__dept" role="cell">
+                      {a.department}
+                      <small>{a.role}</small>
+                    </span>
+                    <span className="reqtable__due accttable__due" role="cell">
+                      {a.lastLogin}
+                      {active && a.mustReset && <small className="accttable__warn">Using temporary password</small>}
+                    </span>
+                    <span className="accttable__stat" role="cell">
+                      <span className={`status ${active ? 'status--active' : 'status--inactive'}`}>
+                        {active ? 'Active' : 'Disabled'}
+                      </span>
+                    </span>
+                    <span className="accttable__open" role="cell">
+                      View <ChevronRight size={15} />
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="accounts__foot">
+              <span>
+                Showing <strong>{fromNum}–{toNum}</strong> of <strong>{sorted.length}</strong> accounts · Page{' '}
+                <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+              </span>
+              <nav className="pagination" aria-label="Account pages">
+                <button
+                  type="button"
+                  className="pagination__btn"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  ← Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => {
+                  const p = idx + 1
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`pagination__btn ${p === currentPage ? 'is-active' : ''}`}
+                      aria-current={p === currentPage ? 'page' : undefined}
+                      onClick={() => setPage(p)}
+                    >
+                      {p}
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  className="pagination__btn"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Next →
+                </button>
+              </nav>
+            </div>
+          </>
+        )}
+      </section>
+
+      {viewing && (
+        <AccountDetailModal
+          key={viewing.id}
+          account={viewing}
+          onEdit={(acc) => setModal({ mode: 'edit', id: acc.id })}
+          onResetPassword={handleResetPassword}
+          onToggleStatus={toggleAccountStatus}
+          onClose={() => setModal(null)}
+        />
+      )}
+
+      {modal?.mode === 'create' && (
+        <AccountFormModal accounts={accounts} onSave={handleCreate} onClose={() => setModal(null)} />
+      )}
+
+      {editing && (
+        <AccountFormModal
+          key={editing.id}
+          account={editing}
+          accounts={accounts}
+          onSave={handleEdit}
+          onClose={() => setModal({ mode: 'view', id: editing.id })}
+        />
+      )}
+
+      {modal?.mode === 'slip' && <LoginSlipModal slip={modal.slip} onClose={() => setModal(null)} />}
+    </main>
+  )
+}
