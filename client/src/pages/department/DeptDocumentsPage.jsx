@@ -15,7 +15,7 @@ import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
 import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from '../../utils/requests.js'
 import { routeProgress, waitingFor } from '../../utils/routes.js'
-import { usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { showsWorkspace } from '../../utils/workspaceNavigation.js'
 import './DeptDocuments.css'
 
 // Documents page for every department role (Operations, PCR, …). It shows the workspace view only
@@ -25,7 +25,7 @@ import './DeptDocuments.css'
 export default function DeptDocumentsPage({ stationWide = false }) {
   const shell = useContext(WorkspaceShellContext)
   const [params] = useSearchParams()
-  const workspace = Boolean(shell) && !stationWide && usesWorkspace(params)
+  const workspace = showsWorkspace({ shell, params, stationWide })
   return workspace ? <WorkspaceDeptDocuments /> : <ClassicDeptDocuments stationWide={stationWide} />
 }
 

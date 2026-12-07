@@ -40,7 +40,9 @@ function ReportRow({ item, active, onOpen }) {
   )
 }
 
-export default function WorkspaceReports() {
+// `readOnly` is the Chief's view: no New report and no way to log a team back. The shell gate already
+// keeps the Chief out of this view; this is the second line of defence.
+export default function WorkspaceReports({ readOnly = false }) {
   const store = useOpsStore()
   const { interventions, sectors, activities, station } = store
   const [params, setParams] = useSearchParams()
@@ -94,11 +96,11 @@ export default function WorkspaceReports() {
       headingRef={heading}
       search={<WorkspaceSearch label="Search reports" value={query} onChange={setQuery} />}
       searchActive={Boolean(query.trim() || sector || activity)}
-      actions={
+      actions={readOnly ? undefined : (
         <Link className="btn btn--primary workspace-toolbar-action" title="New report" to={opsWorkspaceDestination('/operations', params)}>
           <Plus size={15} strokeWidth={1.8} aria-hidden="true" /> <span>New report</span>
         </Link>
-      }
+      )}
       footer={<span className="workspace-count">{reportsSummary(shown)}</span>}
       feedback={feedback}
     >
@@ -153,7 +155,7 @@ export default function WorkspaceReports() {
       {selected && (
         // The dialog styles hang off .ops-workspace; the wrapper adds no box of its own.
         <div className="ops-workspace ops-reports-dialog">
-          <ReportDetails id={detailTitle} item={selected} station={station} onReturn={logReturn}
+          <ReportDetails id={detailTitle} item={selected} station={station} onReturn={readOnly ? undefined : logReturn}
             onClose={closeDetails} workspace />
         </div>
       )}

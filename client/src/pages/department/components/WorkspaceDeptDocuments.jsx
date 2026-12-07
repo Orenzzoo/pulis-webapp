@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FileText, FilePlus2, Inbox, Upload } from 'lucide-react'
+import { FileText, FilePlus2, Inbox, Stamp, Upload } from 'lucide-react'
 import DocumentDetail from '../../../components/DocumentDetail.jsx'
 import UploadDocumentModal from '../../../components/UploadDocumentModal.jsx'
 import WorkspacePage, { WorkspaceSearch } from '../../../components/WorkspacePage.jsx'
@@ -9,7 +9,10 @@ import { useSession } from '../../../session/useSession.js'
 import { displayName } from '../../../utils/account.js'
 import { DOC_TABS, matchesDocSearch } from '../../../utils/documents.js'
 import { matchesSearch, REQUEST_TABS } from '../../../utils/requests.js'
-import { mergeParams, statusCount, visibleDocs, visibleRequests } from '../utils/records.js'
+import {
+  mergeParams, ownDocuments, ownRequests, selectableApproval, selectableRequest, selectableUpload, statusCount,
+  uploadMessage, visibleDocs, visibleRequests, waitingQueue,
+} from '../utils/records.js'
 import MyRequestDetail from './MyRequestDetail.jsx'
 import RequestDocumentModal from './RequestDocumentModal.jsx'
 import WorkspaceDeptList from './WorkspaceDeptList.jsx'
@@ -19,7 +22,9 @@ import '../WorkspaceDeptDocuments.css'
 // Workspace version of the department Documents page. Filters and search are local state; the URL
 // holds the section (view), the selected record (id) and an open dialog (new=upload|request).
 export default function WorkspaceDeptDocuments() {
-  const { documents, requests, docTypes, addDocument, createRequest } = useRecords()
+  const {
+    documents, requests, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted,
+  } = useRecords()
   const { account } = useSession()
   const mine = account.department
   const [params, setParams] = useSearchParams()
@@ -32,21 +37,35 @@ export default function WorkspaceDeptDocuments() {
   const submitted = useRef(false)
   const wasOpen = useRef(false)
 
-  const section = params.get('view') === 'requests' ? 'requests' : 'uploads'
+  const view = params.get('view')
+  const section = ['requests', 'approvals'].includes(view) ? view : 'uploads'
   const uploads = section === 'uploads'
+  const approvals = section === 'approvals'
+  const requestsView = section === 'requests'
   const id = params.get('id')
   const dialog = params.get('new')
 
-  // Records come only from this department's own lists, never from the global ones, so another
-  // department's id can't open anything here.
-  const ourDocs = documents.filter((d) => d.department === mine)
-  const ourRequests = requests.filter((r) => r.department === mine)
-  const selected = (uploads ? ourDocs : ourRequests).find((r) => r.id === id)
+  // Records come only from this department's own lists or its path, never from the global ones, so
+  // another department's id can't open anything here (see utils/records.js).
+  const ourDocs = ownDocuments(documents, mine)
+  const ourRequests = ownRequests(requests, mine)
+  const waiting = waitingQueue(documents, mine)
+  const selected = approvals ? selectableApproval(documents, mine, id)
+    : uploads ? selectableUpload(documents, mine, id) : selectableRequest(requests, mine, id)
   const tab = uploads ? docTab : reqTab
-  const shown = uploads ? visibleDocs(ourDocs, query, docTab) : visibleRequests(ourRequests, query, reqTab)
+  const shown = approvals ? waiting.filter((d) => matchesDocSearch(d, query))
+    : uploads ? visibleDocs(ourDocs, query, docTab) : visibleRequests(ourRequests, query, reqTab)
   const count = (status) => uploads
     ? statusCount(ourDocs, query, matchesDocSearch, status)
     : statusCount(ourRequests, query, matchesSearch, status)
+  // Same wiring as the Classic page: owners resend and mark printed, stops approve or return.
+  const routeActions = selected && !requestsView ? {
+    onApprove: () => approveStop(selected.id),
+    onSignOff: (file) => signOff(selected.id, file),
+    onReturn: (reason) => returnDocument(selected.id, reason),
+    onResend: () => resendDocument(selected.id),
+    onPrinted: () => markPrinted(selected.id),
+  } : undefined
 
   const typeLabel = (typeId) => docTypes.find((t) => t.id === typeId)?.label ?? typeId
   const write = (changes, options) => setParams(mergeParams(params, changes), options)
@@ -99,7 +118,8 @@ export default function WorkspaceDeptDocuments() {
   }
 
   function upload(fields, file) {
-    created(null, addDocument(fields, file), 'Document uploaded.')
+    const doc = addDocument(fields, file)
+    created(null, doc, uploadMessage(doc))
   }
 
   function request(fields) {
@@ -108,27 +128,27 @@ export default function WorkspaceDeptDocuments() {
 
   const uploadAction = (
     <button type="button" title="Upload document"
-      className={`btn ${uploads ? 'btn--primary' : 'btn--ghost'} workspace-toolbar-action`} onClick={(e) => openDialog(e, 'upload')}>
+      className={`btn ${requestsView ? 'btn--ghost' : 'btn--primary'} workspace-toolbar-action`} onClick={(e) => openDialog(e, 'upload')}>
       <Upload size={15} strokeWidth={1.8} aria-hidden="true" /> <span>Upload document</span>
     </button>
   )
   const requestAction = (
     <button type="button" title="Request a document"
-      className={`btn ${uploads ? 'btn--ghost' : 'btn--primary'} workspace-toolbar-action`} onClick={(e) => openDialog(e, 'request')}>
+      className={`btn ${requestsView ? 'btn--primary' : 'btn--ghost'} workspace-toolbar-action`} onClick={(e) => openDialog(e, 'request')}>
       <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" /> <span>Request a document</span>
     </button>
   )
 
   return (
     <WorkspacePage
-      title={uploads ? 'Documents' : 'Document requests'}
+      title={requestsView ? 'Document requests' : 'Documents'}
       className="dept-documents"
       headingRef={heading}
-      search={<WorkspaceSearch label={uploads ? 'Search uploads' : 'Search requests'} value={query} onChange={setQuery} />}
-      searchActive={Boolean(query.trim() || tab !== 'all')}
+      search={<WorkspaceSearch label={approvals ? 'Search approvals' : uploads ? 'Search uploads' : 'Search requests'} value={query} onChange={setQuery} />}
+      searchActive={Boolean(query.trim() || (!approvals && tab !== 'all'))}
       hideSearchOnMobile={Boolean(selected)}
-      actions={uploads ? <>{requestAction}{uploadAction}</> : <>{uploadAction}{requestAction}</>}
-      footer={<span className="workspace-count">{shown.length} {uploads ? (shown.length === 1 ? 'upload' : 'uploads') : (shown.length === 1 ? 'request' : 'requests')}</span>}
+      actions={requestsView ? <>{uploadAction}{requestAction}</> : <>{requestAction}{uploadAction}</>}
+      footer={<span className="workspace-count">{shown.length} {approvals ? 'waiting' : uploads ? (shown.length === 1 ? 'upload' : 'uploads') : (shown.length === 1 ? 'request' : 'requests')}</span>}
       feedback={selected && selected.id === notice?.id ? notice.message : ''}
     >
       <div className="workspace-documents">
@@ -136,15 +156,18 @@ export default function WorkspaceDeptDocuments() {
           <Link to={{ search: sectionSearch(null) }} aria-current={uploads ? 'page' : undefined}>
             <FileText size={16} aria-hidden="true" /> Our uploads
           </Link>
-          <Link to={{ search: sectionSearch('requests') }} aria-current={uploads ? undefined : 'page'}>
+          <Link to={{ search: sectionSearch('requests') }} aria-current={requestsView ? 'page' : undefined}>
             <Inbox size={16} aria-hidden="true" /> Our requests
+          </Link>
+          <Link to={{ search: sectionSearch('approvals') }} aria-current={approvals ? 'page' : undefined}>
+            <Stamp size={16} aria-hidden="true" /> For our approval{waiting.length > 0 && ` (${waiting.length})`}
           </Link>
         </nav>
         <WorkspaceDeptList
           section={section}
           shown={shown}
-          total={uploads ? ourDocs.length : ourRequests.length}
-          tabs={uploads ? DOC_TABS : REQUEST_TABS}
+          total={approvals ? waiting.length : uploads ? ourDocs.length : ourRequests.length}
+          tabs={approvals ? [] : uploads ? DOC_TABS : REQUEST_TABS}
           tab={tab}
           count={count}
           onTab={uploads ? setDocTab : setReqTab}
@@ -158,10 +181,11 @@ export default function WorkspaceDeptDocuments() {
             focusHeading()
           }}
         >
-          {selected && uploads && (
-            <DocumentDetail key={selected.id} doc={selected} typeLabel={typeLabel(selected.type)} onClose={() => select(null)} workspace />
+          {selected && !requestsView && (
+            <DocumentDetail key={selected.id} doc={selected} typeLabel={typeLabel(selected.type)} mine={mine}
+              routeActions={routeActions} onClose={() => select(null)} workspace />
           )}
-          {selected && !uploads && (
+          {selected && requestsView && (
             <MyRequestDetail key={selected.id} request={selected} documents={documents} onClose={() => select(null)} workspace />
           )}
         </WorkspaceDeptList>

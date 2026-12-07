@@ -1,0 +1,34 @@
+/* Workspace additions for Phase 2.2.3: navigation badges, the "original view" hint and notice. */
+.workspace-nav a .workspace-nav-label { display: grid; flex: 1; min-width: 0; }
+.workspace-nav a .workspace-nav-hint {
+  color: var(--muted);
+  font-size: var(--workspace-text-meta);
+  line-height: var(--workspace-leading-meta);
+  font-weight: 400;
+}
+.workspace-nav a .workspace-nav-badge {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: var(--workspace-text-meta);
+  font-weight: var(--workspace-weight-semibold);
+  line-height: 20px;
+  text-align: center;
+}
+
+.classic-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--info-soft);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.classic-notice a { color: var(--blue); font-weight: 600; }

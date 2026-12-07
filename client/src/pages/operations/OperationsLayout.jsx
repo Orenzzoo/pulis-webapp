@@ -1,7 +1,8 @@
-import { Outlet, useSearchParams } from 'react-router-dom'
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { ClipboardList, FileText, History, Mail, Megaphone, Siren } from 'lucide-react'
 import OpsStoreProvider from './store/OpsStoreProvider.jsx'
 import TopBar from '../../components/TopBar.jsx'
+import { ClassicBackNotice } from '../../components/WorkspaceNavigation.jsx'
 import WorkspaceShell from '../../components/WorkspaceShell.jsx'
 import RequireRole from '../../session/RequireRole.jsx'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
@@ -22,12 +23,18 @@ const NAV = [
 const WORKSPACE_NAV = [
   { title: 'Intervention reports', Icon: ClipboardList, to: '/operations' },
   { title: 'Submitted reports', Icon: History, to: '/operations/reports' },
-  { title: 'Documents', Icon: FileText, to: '/operations/documents' },
+  { title: 'Documents', Icon: FileText, to: '/operations/documents', badge: 'approvals' },
+  { title: 'Messages', Icon: Mail, to: '/operations/messages', badge: 'messages', classic: true },
+  { title: 'Announcements', Icon: Megaphone, to: '/operations/announcements', badge: 'announcements', classic: true },
 ]
+
+// Classic pages that have no workspace version yet.
+const CLASSIC_PAGES = { '/operations/messages': 'Messages', '/operations/announcements': 'Announcements' }
 
 export default function OperationsLayout() {
   const [params] = useSearchParams()
   const workspace = usesWorkspace(params)
+  const { pathname } = useLocation()
 
   return (
     <RequireRole role="Operations">
@@ -39,6 +46,7 @@ export default function OperationsLayout() {
         ) : (
           <div className="admin">
             <TopBar nav={NAV} />
+            {CLASSIC_PAGES[pathname] && <ClassicBackNotice page={CLASSIC_PAGES[pathname]} home="/operations" />}
             <Outlet />
           </div>
         )}

@@ -2,14 +2,15 @@ import { useEffect, useRef } from 'react'
 import { ArrowLeft, FileText } from 'lucide-react'
 import { fmtAgo, fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
 import { DOC_STATUS } from '../../../utils/documents.js'
+import { routeProgress } from '../../../utils/routes.js'
 import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
 import '../../admin/WorkspaceRecords.css'
 import '../../admin/WorkspaceRequests.css'
 
 const rowId = (id) => `dept-row-${id}`
 
-function UploadRow({ doc, typeLabel, active, onOpen }) {
-  const label = `${doc.title}, ${doc.refNo || doc.id}, ${typeLabel}, uploaded by ${doc.uploadedBy}, updated ${fmtAgo(doc.updatedAt)}, ${DOC_STATUS[doc.status]}`
+function UploadRow({ doc, typeLabel, active, from, onOpen }) {
+  const label = `${doc.title}, ${doc.refNo || doc.id}, ${typeLabel}, uploaded by ${doc.uploadedBy}, updated ${fmtAgo(doc.updatedAt)}, ${DOC_STATUS[doc.status]}${doc.route ? `, ${routeProgress(doc)}` : ''}`
   return (
     <li>
       <button type="button" id={rowId(doc.id)} className="workspace-row record-row" aria-label={label}
@@ -18,10 +19,12 @@ function UploadRow({ doc, typeLabel, active, onOpen }) {
           <FileText size={17} strokeWidth={1.6} aria-hidden="true" />
           <span className="record-copy">
             <strong className="record-title">{doc.title}</strong>
-            <small className="record-meta"><span className="record-reference">{doc.refNo || doc.id}</span> · {typeLabel}</small>
+            <small className="record-meta">
+              <span className="record-reference">{doc.refNo || doc.id}</span> · {typeLabel}{doc.route && ` · ${routeProgress(doc)}`}
+            </small>
           </span>
         </span>
-        <span className="dept-row__who">{doc.uploadedBy}</span>
+        <span className="dept-row__who">{from ? `${doc.department} · ${doc.uploadedBy}` : doc.uploadedBy}</span>
         <time className="dept-row__when" dateTime={doc.updatedAt} title={fmtWhen(doc.updatedAt)}>{fmtAgo(doc.updatedAt)}</time>
         <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
       </button>
@@ -69,6 +72,14 @@ const COPY = {
     none: ['No uploads yet', 'Upload a file for Admin to review.'],
     noMatch: ['No uploads match', 'Try another status or search.'],
   },
+  approvals: {
+    columns: ['Document', 'From', 'Updated', 'Status'],
+    list: 'Documents waiting for approval',
+    back: 'Back to approvals',
+    inspector: 'Document details',
+    none: ['Nothing is waiting', 'Documents sent to this department for approval appear here.'],
+    noMatch: ['No documents match', 'Try another search.'],
+  },
   requests: {
     columns: ['Request', 'Requested by', 'Needed by', 'Status'],
     list: 'Matching requests',
@@ -78,6 +89,8 @@ const COPY = {
     noMatch: ['No requests match', 'Try another status or search.'],
   },
 }
+
+const LISTS = { uploads: 'Our uploads', requests: 'Our requests', approvals: 'For our approval' }
 
 // The filtered list plus the side inspector for one section (uploads or requests). It owns focus:
 // selecting moves it to the inspector heading, closing returns it to the row.
@@ -110,8 +123,8 @@ export default function WorkspaceDeptList({
 
   return (
     <div className={`workspace-records${selected ? ' has-inspector' : ''}`}>
-      <section className="workspace-record-list dept-list" ref={list} aria-label={section === 'uploads' ? 'Our uploads' : 'Our requests'}>
-        <div className="dept-list__tools">
+      <section className="workspace-record-list dept-list" ref={list} aria-label={LISTS[section]}>
+        {tabs.length > 0 && <div className="dept-list__tools">
           <div className="record-filters" role="group" aria-label="Filter by status">
             {tabs.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => onTab(id)}>
@@ -119,11 +132,11 @@ export default function WorkspaceDeptList({
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         {missing && (
           <p className="workspace-notice" role="alert">
-            <span>{section === 'uploads' ? "This document isn't available." : "This request isn't available."}</span>
+            <span>{section === 'requests' ? "This request isn't available." : "This document isn't available."}</span>
             <button type="button" className="btn btn--ghost" onClick={onClearMissing}>Clear</button>
           </p>
         )}
@@ -133,8 +146,8 @@ export default function WorkspaceDeptList({
         <div className="record-list-scroll">
           {shown.length ? (
             <ul className="record-list" aria-label={text.list}>
-              {shown.map((r) => section === 'uploads' ? (
-                <UploadRow key={r.id} doc={r} typeLabel={typeLabel(r.type)} active={r.id === activeId} onOpen={() => onSelect(r.id)} />
+              {shown.map((r) => section !== 'requests' ? (
+                <UploadRow key={r.id} doc={r} typeLabel={typeLabel(r.type)} active={r.id === activeId} from={section === 'approvals'} onOpen={() => onSelect(r.id)} />
               ) : (
                 <RequestRow key={r.id} request={r} active={r.id === activeId} onOpen={() => onSelect(r.id)} />
               ))}

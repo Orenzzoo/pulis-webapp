@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 import { ArrowLeft, FileText } from 'lucide-react'
 import { fmtAgo, fmtWhen } from '../../../utils/date.js'
 import { DOC_STATUS, DOC_TABS } from '../../../utils/documents.js'
+import { routeProgress } from '../../../utils/routes.js'
 import '../WorkspaceDocuments.css'
 import '../WorkspaceRecords.css'
 
 export default function WorkspaceDocumentLibrary({
   shown, selected, selectedId, focusSelection, tab, onTab, count, scope, onScope, departmentOptions,
-  query, onReset, department, typeLabel, onSelect, children,
+  query, onReset, department, typeLabel, onSelect, approvals = false, children,
 }) {
   const library = useRef(null)
   const inspector = useRef(null)
@@ -42,8 +43,8 @@ export default function WorkspaceDocumentLibrary({
 
   return (
     <div className={`workspace-records${selected ? ' has-inspector' : ''}`}>
-      <section className="document-browser workspace-record-list" ref={library} aria-label="Document library" tabIndex={-1}>
-        <div className="document-filters">
+      <section className="document-browser workspace-record-list" ref={library} aria-label={approvals ? 'For our approval' : 'Document library'} tabIndex={-1}>
+        {!approvals && <div className="document-filters">
           <div className="record-filters" role="group" aria-label="Filter by status">
             {DOC_TABS.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => onTab(id)}>
@@ -55,7 +56,7 @@ export default function WorkspaceDocumentLibrary({
             <span>Department</span>
             <select value={scope} onChange={(event) => onScope(event.target.value)}>{departmentOptions}</select>
           </label>
-        </div>
+        </div>}
 
         {selectedId && !selected && (
           <p className="document-unavailable" role="status">This document is unavailable. Demo changes reset when you reload.</p>
@@ -65,14 +66,14 @@ export default function WorkspaceDocumentLibrary({
         </div>
         <div className="record-list-scroll">
           {shown.length ? (
-            <ul className="record-list" aria-label="Matching documents">
+            <ul className="record-list" aria-label={approvals ? 'Documents waiting for approval' : 'Matching documents'}>
               {shown.map((doc) => (
                 <li key={doc.id}>
                   <button
                     type="button"
                     id={`document-row-${doc.id}`}
                     className="document-row record-row"
-                    aria-label={`${doc.title}, ${doc.refNo || doc.id}, ${typeLabel(doc.type)}, ${doc.department}, ${doc.uploadedBy}, updated ${fmtAgo(doc.updatedAt)}, ${DOC_STATUS[doc.status]}`}
+                    aria-label={`${doc.title}, ${doc.refNo || doc.id}, ${typeLabel(doc.type)}, ${doc.department}, ${doc.uploadedBy}, updated ${fmtAgo(doc.updatedAt)}, ${DOC_STATUS[doc.status]}${doc.route ? `, ${routeProgress(doc)}` : ''}`}
                     aria-current={doc.id === activeId || undefined}
                     aria-controls={doc.id === activeId ? 'document-inspector' : undefined}
                     onClick={(event) => open(doc.id, event)}
@@ -81,7 +82,7 @@ export default function WorkspaceDocumentLibrary({
                       <FileText size={17} strokeWidth={1.6} aria-hidden="true" />
                       <span className="record-copy">
                         <strong className="record-title">{doc.title}</strong>
-                        <small className="record-meta"><span className="record-reference">{doc.refNo || doc.id}</span> · {typeLabel(doc.type)}</small>
+                        <small className="record-meta"><span className="record-reference">{doc.refNo || doc.id}</span> · {typeLabel(doc.type)}{doc.route && ` · ${routeProgress(doc)}`}</small>
                       </span>
                     </span>
                     <span className="document-row__department record-copy">
@@ -95,18 +96,25 @@ export default function WorkspaceDocumentLibrary({
               ))}
             </ul>
           ) : (
+            approvals ? (
+              <div className="document-empty">
+                <h2>Nothing is waiting</h2>
+                <p>Documents sent to your department for approval appear here.</p>
+              </div>
+            ) : (
             <div className="document-empty">
               <h2>{query || tab !== 'all' || scope ? 'No matching documents' : 'No documents yet'}</h2>
               <p>{query || tab !== 'all' || scope ? 'Change your search or filters to see more documents.' : 'Upload a file or create a PDF from a form template.'}</p>
               {(query || tab !== 'all' || scope) && <button type="button" className="btn btn--ghost" onClick={onReset}>Clear filters and search</button>}
             </div>
+            )
           )}
         </div>
       </section>
       {selected && (
         <div className="record-inspector" id="document-inspector" ref={inspector}>
           <button type="button" className="record-back" onClick={() => onSelect(null)}>
-            <ArrowLeft size={16} aria-hidden="true" /> Back to library
+            <ArrowLeft size={16} aria-hidden="true" /> {approvals ? 'Back to approvals' : 'Back to library'}
           </button>
           {children}
         </div>

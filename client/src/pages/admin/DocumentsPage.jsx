@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { FilePen, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
+import { uploadMessage, waitingQueue } from '../department/utils/records.js'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
 import RequestsView from './components/RequestsView.jsx'
@@ -44,6 +45,7 @@ export default function DocumentsPage() {
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
   const mine = department
   const waiting = waitingFor(documents, mine)
+  const queue = waitingQueue(documents, mine)
 
   const inScope = (d) =>
     !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
@@ -55,9 +57,10 @@ export default function DocumentsPage() {
 
   const go = (next) => setParams(workspaceSearch(next, workspace))
 
-  function upload(fields, file, message = 'Demo document uploaded.') {
+  function upload(fields, file, message) {
     const doc = store.addDocument(fields, file)
-    if (workspace) setUploadNotice({ id: doc.id, message })
+    // A routed upload is sent along its path, so say so instead of "uploaded".
+    if (workspace) setUploadNotice({ id: doc.id, message: doc.status === 'on_route' ? uploadMessage(doc) : message ?? 'Demo document uploaded.' })
     setTab('all')
     go({ id: doc.id })
   }
@@ -143,7 +146,7 @@ export default function DocumentsPage() {
         hideSearchOnMobile={Boolean(selected)}
         actions={uploadAction}
         footer={view === 'documents' && <span>{shown.length} {shown.length === 1 ? 'document' : 'documents'}</span>}
-        feedback={selected && selected.id === uploadNotice?.id && selected.status === 'in_review' ? uploadNotice.message : ''}
+        feedback={selected && selected.id === uploadNotice?.id && ['in_review', 'on_route'].includes(selected.status) ? uploadNotice.message : ''}
       >
         <div className="workspace-documents">
           <nav className="document-view-nav" aria-label="Documents sections">
@@ -157,9 +160,10 @@ export default function DocumentsPage() {
               <FilePen size={16} aria-hidden="true" /> Form templates
             </Link>
           </nav>
-          {view === 'documents' ? (
+          {view === 'documents' || view === 'approvals' ? (
             <WorkspaceDocumentLibrary
-              shown={shown}
+              approvals={view === 'approvals'}
+              shown={view === 'approvals' ? queue : shown}
               selected={selected}
               selectedId={selectedId}
               focusSelection={Boolean(selected && selected.id === uploadNotice?.id)}
@@ -173,22 +177,10 @@ export default function DocumentsPage() {
               onReset={resetFilters}
               department={department}
               typeLabel={typeLabel}
-              onSelect={(id) => go(id ? { id } : {})}
+              onSelect={(id) => go({ ...(view === 'approvals' && { view }), ...(id && { id }) })}
             >
               {detail}
             </WorkspaceDocumentLibrary>
-          ) : view === 'approvals' ? (
-            // Minimal for now: the same table and detail as Classic, until the workspace
-            // approvals section is built.
-            <section className="card requests__main">
-              <ApprovalsTable
-                documents={waiting}
-                selectedId={selected?.id}
-                typeLabel={typeLabel}
-                onSelect={(d) => go({ view: 'approvals', id: d.id })}
-              />
-              {detail}
-            </section>
           ) : (
             <WorkspaceTemplates templates={formTemplates} typeLabel={typeLabel} onChoose={(form) => go({ view: 'forms', form })} />
           )}

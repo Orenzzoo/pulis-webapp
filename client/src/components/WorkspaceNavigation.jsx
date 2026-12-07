@@ -1,13 +1,41 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { PanelLeft } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import WorkspaceLogo from './WorkspaceLogo.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
-import { workspaceDestination } from '../utils/workspaceNavigation.js'
+import { useRecords } from '../records/useRecords.js'
+import { useSession } from '../session/useSession.js'
+import { useUnreadMessages } from '../messages/useMessages.js'
+import { useUnreadAnnouncements } from '../announcements/useAnnouncements.js'
+import { waitingFor } from '../utils/routes.js'
+import { cameFromWorkspace, classicDestination, workspaceDestination } from '../utils/workspaceNavigation.js'
+import '../pages/admin/WorkspaceApprovals.css'
+
+const BADGE_LABEL = { messages: 'unread', announcements: 'unread', approvals: 'waiting for approval' }
+
+// Slim strip on a Classic page opened from the workspace menu.
+export function ClassicBackNotice({ page, home }) {
+  const [params] = useSearchParams()
+  if (!cameFromWorkspace(params)) return null
+  return (
+    <p className="classic-notice" role="status">
+      <span>{page} opens in the original view for now.</span>
+      <Link to={workspaceDestination(home, true)}>Back to workspace</Link>
+    </p>
+  )
+}
 
 export function WorkspaceDestinations({ onNavigate }) {
   const { destinations, requestPageFocus } = useContext(WorkspaceShellContext)
   const location = useLocation()
+  const { account } = useSession()
+  const { documents } = useRecords()
+  // Same counts as the Classic top bar.
+  const counts = {
+    messages: useUnreadMessages(),
+    announcements: useUnreadAnnouncements(),
+    approvals: waitingFor(documents, account.department).length,
+  }
 
   function follow(event, to) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
@@ -18,13 +46,25 @@ export function WorkspaceDestinations({ onNavigate }) {
 
   return (
     <nav aria-label="Main">
-      {destinations.map(({ title, to, Icon }) => (
-        <NavLink key={to} to={location.pathname === to ? location : workspaceDestination(to, true)}
-          replace={location.pathname === to} end onClick={(event) => follow(event, to)}>
-          <Icon aria-hidden="true" />
-          {title}
-        </NavLink>
-      ))}
+      {destinations.map(({ title, to, Icon, badge, classic }) => {
+        const count = badge ? counts[badge] : 0
+        const label = [title, classic && 'opens in the original view', count > 0 && `${count} ${BADGE_LABEL[badge]}`]
+          .filter(Boolean).join(', ')
+        return (
+          <NavLink key={to} to={classic ? classicDestination(to)
+            : location.pathname === to ? location : workspaceDestination(to, true)}
+            replace={!classic && location.pathname === to} end
+            aria-label={label === title ? undefined : label}
+            onClick={(event) => (classic ? onNavigate?.() : follow(event, to))}>
+            <Icon aria-hidden="true" />
+            <span className="workspace-nav-label">
+              <span className="workspace-nav-title">{title}</span>
+              {classic && <small className="workspace-nav-hint" aria-hidden="true">Original view</small>}
+            </span>
+            {count > 0 && <span className="workspace-nav-badge" aria-hidden="true">{count}</span>}
+          </NavLink>
+        )
+      })}
     </nav>
   )
 }

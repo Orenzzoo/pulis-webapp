@@ -16,7 +16,7 @@ export default function ReportDetails({ id, item, station, onReturn, onClose, wo
     <div className="modal__card ops__detail" onMouseDown={(e) => e.stopPropagation()}
       role={workspace ? undefined : 'dialog'} aria-modal={workspace ? undefined : 'true'} aria-labelledby={workspace ? undefined : id}>
       <InterventionDetail key={item.id} item={item} station={station} titleId={id} workspace={workspace}
-        onLogOut={(endAt, remarks) => onReturn(item.id, endAt, remarks)} onClose={workspace ? closeFromButton : onClose} />
+        onLogOut={onReturn && ((endAt, remarks) => onReturn(item.id, endAt, remarks))} onClose={workspace ? closeFromButton : onClose} />
     </div>
   )
 

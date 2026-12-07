@@ -6,7 +6,7 @@ import { useOpsStore } from './store/useOpsStore.js'
 import { fmtWhen } from '../../utils/date.js'
 import { fmtDuration, isOngoing, sectorLabel } from './utils/interventions.js'
 import { countInRange, filterReports, patrollerLabel, RANGES, sortedInRange } from './utils/reports.js'
-import { usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { showsWorkspace } from '../../utils/workspaceNavigation.js'
 import WorkspaceReports from './components/WorkspaceReports.jsx'
 import { WorkspaceShellContext } from '../../components/workspaceShellContext.js'
 import './Interventions.css'
@@ -17,7 +17,7 @@ import './Interventions.css'
 export default function ReportsPage({ readOnly = false }) {
   const shell = useContext(WorkspaceShellContext)
   const [params] = useSearchParams()
-  return shell && usesWorkspace(params)
+  return showsWorkspace({ shell, params })
     ? <WorkspaceReports readOnly={readOnly} />
     : <ClassicReports readOnly={readOnly} />
 }

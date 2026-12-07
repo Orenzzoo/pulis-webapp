@@ -8,6 +8,8 @@ import logo from '../assets/pulis-logo.png'
 import WorkspaceLogin from './WorkspaceLogin.jsx'
 import './Login.css'
 
+const WORKSPACE_ROLES = ['Admin', 'Operations']
+
 export default function Login() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -23,7 +25,9 @@ export default function Login() {
   function handleSubmit(e) {
     e.preventDefault()
     const user = signIn(username)
-    navigate(workspaceDestination(user.home, workspace))
+    // Only Admin and Operations have a workspace view; other roles land on their Classic home
+    // without a layout parameter that would do nothing there.
+    navigate(workspaceDestination(user.home, workspace && WORKSPACE_ROLES.includes(user.role)))
   }
 
   if (workspace) {
