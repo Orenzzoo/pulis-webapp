@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { displayName, initials } from '../utils/account.js'
 import AccountPasswordForm from './AccountPasswordForm.jsx'
 import AccountProfileForm from './AccountProfileForm.jsx'
+import AppearanceSettings from './AppearanceSettings.jsx'
 import WorkspaceDialog from './WorkspaceDialog.jsx'
 import './AccountModal.css'
 
@@ -28,12 +29,13 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
         <div className="segmented" role="group" aria-label="Account sections">
           <button type="button" className={tab === 'profile' ? 'is-active' : ''} aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
           <button type="button" className={tab === 'password' ? 'is-active' : ''} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</button>
+          <button type="button" className={tab === 'appearance' ? 'is-active' : ''} aria-pressed={tab === 'appearance'} onClick={() => setTab('appearance')}>Appearance</button>
         </div>
       </div>
 
-      {tab === 'profile'
-        ? <AccountProfileForm account={account} onSave={onSave} onClose={onClose} workspace={workspace} />
-        : <AccountPasswordForm onClose={onClose} workspace={workspace} />}
+      {tab === 'profile' && <AccountProfileForm account={account} onSave={onSave} onClose={onClose} workspace={workspace} />}
+      {tab === 'password' && <AccountPasswordForm onClose={onClose} workspace={workspace} />}
+      {tab === 'appearance' && <AppearanceSettings onClose={onClose} />}
     </div>
   )
 

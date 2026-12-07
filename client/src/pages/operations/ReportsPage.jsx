@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Siren } from 'lucide-react'
 import InterventionModal from './components/InterventionModal.jsx'
@@ -8,14 +8,21 @@ import { fmtDuration, isOngoing, sectorLabel } from './utils/interventions.js'
 import { countInRange, filterReports, patrollerLabel, RANGES, sortedInRange } from './utils/reports.js'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 import WorkspaceReports from './components/WorkspaceReports.jsx'
+import { WorkspaceShellContext } from '../../components/workspaceShellContext.js'
 import './Interventions.css'
 
-export default function ReportsPage() {
+// `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
+// The workspace view needs the Operations workspace shell; without it (e.g. the Chief's layout)
+// `?layout=workspace` is ignored, so the URL can't swap in a view with editing controls.
+export default function ReportsPage({ readOnly = false }) {
+  const shell = useContext(WorkspaceShellContext)
   const [params] = useSearchParams()
-  return usesWorkspace(params) ? <WorkspaceReports /> : <ClassicReports />
+  return shell && usesWorkspace(params)
+    ? <WorkspaceReports readOnly={readOnly} />
+    : <ClassicReports readOnly={readOnly} />
 }
 
-function ClassicReports() {
+function ClassicReports({ readOnly }) {
   const store = useOpsStore()
   const { interventions, sectors, activities, station } = store
   const [params, setParams] = useSearchParams()
@@ -43,11 +50,13 @@ function ClassicReports() {
       <header className="page-head requests__head">
         <div>
           <h1>Submitted reports</h1>
-          <p>Every intervention Operations has logged. Open one to log the team out or copy its reports again.</p>
+          <p>{readOnly ? 'Every intervention Operations has logged. Open one to see the team and its reports. View only.' : 'Every intervention Operations has logged. Open one to log the team out or copy its reports again.'}</p>
         </div>
-        <Link className="btn btn--primary" to="/operations">
-          <Plus size={16} /> New report
-        </Link>
+        {!readOnly && (
+          <Link className="btn btn--primary" to="/operations">
+            <Plus size={16} /> New report
+          </Link>
+        )}
       </header>
 
       <section className="card requests__main">
@@ -143,7 +152,7 @@ function ClassicReports() {
         <InterventionModal
           item={selected}
           station={station}
-          onLogOut={(endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
+          onLogOut={readOnly ? undefined : (endAt, remarks) => store.logOutIntervention(selected.id, endAt, remarks)}
           onClose={() => select(null)}
         />
       )}

@@ -1,5 +1,5 @@
 import { Outlet, useSearchParams } from 'react-router-dom'
-import { ClipboardList, FileText, History, Mail, Siren } from 'lucide-react'
+import { ClipboardList, FileText, History, Mail, Megaphone, Siren } from 'lucide-react'
 import OpsStoreProvider from './store/OpsStoreProvider.jsx'
 import TopBar from '../../components/TopBar.jsx'
 import WorkspaceShell from '../../components/WorkspaceShell.jsx'
@@ -15,8 +15,9 @@ import '../../styles/report-page.css'
 const NAV = [
   { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
   { label: 'Submitted reports', Icon: History, to: '/operations/reports' },
-  { label: 'Documents', Icon: FileText, to: '/operations/documents' },
-  { label: 'Messages', Icon: Mail },
+  { label: 'Documents', Icon: FileText, to: '/operations/documents', badge: 'approvals' },
+  { label: 'Messages', Icon: Mail, to: '/operations/messages', badge: 'messages' },
+  { label: 'Announcements', Icon: Megaphone, to: '/operations/announcements', badge: 'announcements' },
 ]
 const WORKSPACE_NAV = [
   { title: 'Intervention reports', Icon: ClipboardList, to: '/operations' },

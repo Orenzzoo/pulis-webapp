@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState } from 'react'
+import { trimValues } from './forms.js'
+
+// Rebuilds the form's PDF a moment after typing stops, for the live preview beside the form.
+// Keeps showing the last good PDF while the next one builds, and drops results that come back
+// out of order (an older, slower build never replaces a newer one).
+export function usePdfPreview(template, values, delayMs = 450) {
+  const [url, setUrl] = useState(null)
+  const [building, setBuilding] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const latest = useRef(0)
+  const current = useRef(null) // the URL on screen, so it can be freed when replaced or closed
+
+  useEffect(() => {
+    const run = ++latest.current
+    const timer = setTimeout(async () => {
+      setBuilding(true)
+      try {
+        // pdf-lib is big, so it only loads once a form is open.
+        const { renderFormPdf } = await import('./pdf.js')
+        const blob = await renderFormPdf(template, trimValues(values))
+        if (run !== latest.current) return
+        if (current.current) URL.revokeObjectURL(current.current)
+        current.current = URL.createObjectURL(blob)
+        setUrl(current.current)
+        setFailed(false)
+      } catch (err) {
+        console.error(err)
+        if (run === latest.current) setFailed(true)
+      } finally {
+        if (run === latest.current) setBuilding(false)
+      }
+    }, delayMs)
+    return () => clearTimeout(timer)
+  }, [template, values, delayMs])
+
+  useEffect(() => () => current.current && URL.revokeObjectURL(current.current), [])
+
+  return { url, building, failed }
+}

@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  // Tests run in Node, not the browser.
+  {
+    files: ['tests/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

@@ -13,7 +13,8 @@ const RANGES = [
   { id: 'all', label: 'All' },
 ]
 
-export default function ReportsPage() {
+// `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
+export default function ReportsPage({ readOnly = false }) {
   const { reports, activityTypes, station } = usePcrStore()
   const [params, setParams] = useSearchParams()
   const [range, setRange] = useState('all')
@@ -37,11 +38,13 @@ export default function ReportsPage() {
       <header className="page-head requests__head">
         <div>
           <h1>Submitted reports</h1>
-          <p>Every daily activity report the PCR Dept has sent. Open one to copy it again.</p>
+          <p>{readOnly ? 'Every daily activity report the PCR Dept has sent. View only.' : 'Every daily activity report the PCR Dept has sent. Open one to copy it again.'}</p>
         </div>
-        <Link className="btn btn--primary" to="/pcr">
-          <Plus size={16} /> New report
-        </Link>
+        {!readOnly && (
+          <Link className="btn btn--primary" to="/pcr">
+            <Plus size={16} /> New report
+          </Link>
+        )}
       </header>
 
       <section className="card requests__main">

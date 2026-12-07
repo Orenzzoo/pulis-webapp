@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CircleHelp, KeyRound, LogOut, UserPen } from 'lucide-react'
+import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
 import AccountModal from './AccountModal.jsx'
 import WorkspaceViewLink from './WorkspaceViewLink.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
@@ -14,7 +14,7 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
   const { account, updateAccount, signOut: endSession } = useSession()
   const shell = useContext(WorkspaceShellContext)
   const [open, setOpen] = useState(false)
-  const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password'
+  const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password' | 'appearance'
   const ref = useRef(null)
   const trigger = useRef(null)
   const menu = useRef(null)
@@ -141,6 +141,11 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
           <button type="button" role={compact ? undefined : 'menuitem'} tabIndex={compact ? undefined : -1} className="menu__item" onClick={() => openModal('password')}>
             <KeyRound size={16} aria-hidden="true" /> Change password
           </button>
+          {!compact && (
+            <button type="button" role="menuitem" tabIndex={-1} className="menu__item" onClick={() => openModal('appearance')}>
+              <Palette size={16} aria-hidden="true" /> Appearance
+            </button>
+          )}
           {!embedded && (
             <button role="menuitem" className="menu__item" disabled title="Coming soon">
               <CircleHelp size={16} /> Help &amp; support

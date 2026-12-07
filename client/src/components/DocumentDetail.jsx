@@ -3,6 +3,7 @@ import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
 import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
 import DocumentAttachment from './DocumentAttachment.jsx'
+import RoutePanel from './RoutePanel.jsx'
 
 // In review -> Validating -> Approved/Declined -> Released
 function StatusTracker({ doc }) {
@@ -22,7 +23,10 @@ function StatusTracker({ doc }) {
 }
 
 // Without onAdvance/onDecline it's read-only: departments track their uploads, Admin reviews them.
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, workspace = false }) {
+// A document sent along a path shows the path instead of Admin's review steps; `mine` and
+// `routeActions` ({ onApprove, onReturn, onResend, onPrinted }) let the right department act on it.
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, workspace = false }) {
+  const routed = Boolean(doc.route)
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -44,7 +48,8 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
     requestAnimationFrame(() => declineButton.current?.focus({ preventScroll: true }))
   }
 
-  const reviewActions = !onAdvance ? null : declining ? (
+  // Admin's review steps don't apply once a document is on a path.
+  const reviewActions = !onAdvance || routed ? null : declining ? (
     <div className="release">
       <label>
         Reason for declining
@@ -77,6 +82,13 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
     </div>
   )
 
+  const signedNote = doc.originalFile && (
+    <>
+      {' · Signed by the Chief · '}
+      <a href={doc.originalFile.url} target="_blank" rel="noreferrer">unsigned original</a>
+    </>
+  )
+
   const history = (
     <>
       <h3 className="panel__title detail__history-title">History</h3>
@@ -104,17 +116,32 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </button>
       </header>
 
-      <StatusTracker doc={doc} />
+      {routed ? (
+        <RoutePanel
+          doc={doc}
+          mine={mine}
+          onApprove={routeActions.onApprove}
+          onSignOff={routeActions.onSignOff}
+          onReturn={routeActions.onReturn}
+          onResend={routeActions.onResend}
+          onPrinted={routeActions.onPrinted}
+        />
+      ) : (
+        <StatusTracker doc={doc} />
+      )}
 
       {workspace && reviewActions}
       <DocumentFacts doc={doc} typeLabel={typeLabel} workspace={workspace} />
 
-      {workspace ? <DocumentAttachment file={doc.file} /> : (
+      {workspace ? <><DocumentAttachment file={doc.file} />{doc.originalFile && <p className="detail__signed">{signedNote}</p>}</> : (
         <div className="docfile">
           <FileText size={20} />
           {doc.file ? (
             <>
-              <span><strong>{doc.file.name}</strong><small>{fmtSize(doc.file.size)}</small></span>
+              <span>
+                <strong>{doc.file.name}</strong>
+                <small>{fmtSize(doc.file.size)}{signedNote}</small>
+              </span>
               <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
                 <ExternalLink size={14} /> View
               </a>
@@ -126,7 +153,7 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </div>
       )}
 
-      {doc.status === 'declined' && (
+      {!routed && doc.status === 'declined' && (
         <div className="detail__result detail__result--declined">
           <span><strong>Reason:</strong> {doc.declineReason}</span>
         </div>

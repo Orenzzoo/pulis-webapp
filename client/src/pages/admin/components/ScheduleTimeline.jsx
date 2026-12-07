@@ -6,9 +6,10 @@ import { fmtHour, shiftSegments } from '../utils/time.js'
 
 const pct = (h) => `${(h / 24) * 100}%`
 
-export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect }) {
-  const ticks = expanded ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24] : [0, 6, 12, 18, 24]
-  const now = new Date()
+// `now` comes from the page (useNow) so the red line moves while the page stays open.
+// Without `onSelect` the chart is read-only (the Chief's overview).
+export default function ScheduleTimeline({ shifts, personnel, now = new Date(), expanded, onSelect }) {
+  const ticks = expanded ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24]
   const nowHour = now.getHours() + now.getMinutes() / 60
   const scrollRef = useRef(null)
 
@@ -46,11 +47,11 @@ export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect
 
         return (
           <div key={shift.id} className="gantt__row" style={{ '--shift': shift.color }}>
-            <button className="gantt__label" onClick={() => onSelect(shift.id)} title={label}>
+            <button className="gantt__label" onClick={() => onSelect?.(shift.id)} disabled={!onSelect} title={label}>
               <i />
               <span>
                 <strong>{shift.name}</strong>
-                <small>{fmtHour(shift.start)}–{fmtHour(shift.end)}</small>
+                <small>{fmtHour(shift.start)} – {fmtHour(shift.end)} · {crew.length}</small>
               </span>
             </button>
             <div className="gantt__track">
@@ -62,7 +63,8 @@ export default function ScheduleTimeline({ shifts, personnel, expanded, onSelect
                   key={i}
                   className="gantt__bar"
                   style={{ left: pct(s), width: pct(e - s) }}
-                  onClick={() => onSelect(shift.id)}
+                  onClick={() => onSelect?.(shift.id)}
+                  disabled={!onSelect}
                   title={label}
                 >
                   {i === main && (

@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { Check, CornerUpLeft, PenLine, Printer, RotateCcw } from 'lucide-react'
+import RouteStepper from './RouteStepper.jsx'
+import SignOffDialog from './SignOffDialog.jsx'
+import { fmtWhen } from '../utils/date.js'
+import { CHIEF_STOP, isWaitingFor, routeSteps, stopLabel } from '../utils/routes.js'
+import '../styles/routes.css'
+
+// A document's path, top to bottom: sent → each stop → back to the sender to print. Below it,
+// the actions for whoever's turn it is: the current stop approves or returns it; the sender
+// resends a returned document or marks a ready one as printed.
+// The Chief signs off instead of approving: the signature goes on the PDF (onSignOff gets the file).
+export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, onResend, onPrinted }) {
+  const [returning, setReturning] = useState(false)
+  const [signing, setSigning] = useState(false)
+  const chief = mine === CHIEF_STOP
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const myTurn = onApprove && isWaitingFor(doc, mine)
+  const isSender = doc.department === mine
+
+  function sendBack() {
+    if (!reason.trim()) return setError('Say what needs fixing so the sender knows.')
+    onReturn(reason.trim())
+    setReturning(false)
+  }
+
+  return (
+    <section className="route" aria-label="Path">
+      <h3 className="panel__title">Path{doc.route.round > 1 ? ` · round ${doc.route.round}` : ''}</h3>
+      <RouteStepper steps={routeSteps(doc)} />
+      {/* Who approved and when, under the tracker */}
+      <ul className="route__log">
+        {doc.route.stops.filter((s) => s.by).map((s, i) => (
+          <li key={i} className={`is-${s.state}`}>
+            <strong>{stopLabel(s.dept)}</strong> {s.state === 'returned' ? 'returned it' : s.dept === CHIEF_STOP ? 'signed off' : 'approved'} · {s.by} · {fmtWhen(s.at)}
+            {s.note && <em className="route__note"> “{s.note}”</em>}
+          </li>
+        ))}
+      </ul>
+
+      {myTurn && !returning && (
+        <div className="detail__actions">
+          {chief ? (
+            <button className="btn btn--primary" onClick={() => setSigning(true)}>
+              <PenLine size={15} /> Sign off
+            </button>
+          ) : (
+            <button className="btn btn--primary" onClick={onApprove}>
+              <Check size={15} /> Approve for {stopLabel(mine)}
+            </button>
+          )}
+          <button className="btn btn--ghost btn--ghost-danger" onClick={() => setReturning(true)}>
+            <CornerUpLeft size={15} /> Return to sender
+          </button>
+        </div>
+      )}
+
+      {returning && (
+        <div className="release">
+          <label>
+            What needs fixing?
+            <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+          </label>
+          {error && <p className="form__error">{error}</p>}
+          <div className="detail__actions">
+            <button className="btn btn--ghost" onClick={() => setReturning(false)}>Cancel</button>
+            <button className="btn btn--danger" onClick={sendBack}>Return to {doc.department}</button>
+          </div>
+        </div>
+      )}
+
+      {signing && (
+        <SignOffDialog
+          doc={doc}
+          onSign={(file) => {
+            onSignOff(file)
+            setSigning(false)
+          }}
+          onClose={() => setSigning(false)}
+        />
+      )}
+
+      {isSender && doc.status === 'returned' && onResend && (
+        <div className="detail__result detail__result--declined">
+          <span><strong>Returned:</strong> {doc.declineReason}</span>
+          <button className="btn btn--primary btn--sm" onClick={onResend}>
+            <RotateCcw size={14} /> Fixed, resend from the start
+          </button>
+        </div>
+      )}
+
+      {isSender && doc.status === 'ready' && onPrinted && (
+        <div className="detail__result route__ready">
+          <span><strong>Approved by everyone.</strong> Print it, then mark it printed.</span>
+          <button className="btn btn--primary btn--sm" onClick={onPrinted}>
+            <Printer size={14} /> Mark as printed
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

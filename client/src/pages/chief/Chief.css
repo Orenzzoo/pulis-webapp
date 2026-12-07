@@ -1,0 +1,83 @@
+/* Chief's overview. Band, summary strip, schedule and attention table come from Admin.css. */
+
+.summary__of {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+a.summary__cell--link {
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.12s;
+}
+
+a.summary__cell--link:hover {
+  background: var(--surface-2);
+}
+
+.depts {
+  padding: 18px 12px 12px;
+}
+
+.depts__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 16px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--surface-2);
+  font-size: 0.88rem;
+}
+
+.depts__row:last-child {
+  border-bottom: none;
+}
+
+.depts__row span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.depts__row--head {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom-color: var(--neutral-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.depts__row strong {
+  font-weight: 600;
+}
+
+.depts__muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.gantt__label:disabled,
+.gantt__bar:disabled {
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .depts__row--head {
+    display: none;
+  }
+
+  /* department and counts on one line, latest upload underneath */
+  .depts__row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 14px;
+  }
+
+  .depts__row > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}

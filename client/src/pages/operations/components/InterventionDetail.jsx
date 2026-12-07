@@ -115,7 +115,7 @@ export default function InterventionDetail({ item, station, titleId, workspace, 
         )}
       </dl>
 
-      {ongoing && !loggingOut && (
+      {ongoing && onLogOut && !loggingOut && (
         <div className="detail__actions">
           <button ref={returnAction} className="btn btn--primary" onClick={() => setLoggingOut(true)}>
             <LogOut size={15} aria-hidden="true" /> {workspace ? 'Record team return' : 'Team is back – log out'}

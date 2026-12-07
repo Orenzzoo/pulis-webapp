@@ -5,6 +5,11 @@ export const DOC_STATUS = {
   approved: 'Approved',
   declined: 'Declined',
   released: 'Released',
+  // documents sent along a path (utils/routes.js)
+  on_route: 'On route',
+  returned: 'Returned',
+  ready: 'Ready to print',
+  printed: 'Printed',
 }
 
 export const DOC_TABS = [
@@ -14,6 +19,7 @@ export const DOC_TABS = [
   { id: 'approved', label: 'Approved' },
   { id: 'released', label: 'Released' },
   { id: 'declined', label: 'Declined' },
+  { id: 'on_route', label: 'On route' },
 ]
 
 // The one forward action each status allows. Declining is separate (see canDecline).
@@ -62,3 +68,7 @@ export function documentPreviewKind(file) {
   if (file.type === 'image/jpeg' || file.type === 'image/png') return 'image'
   return null
 }
+
+// File rules for every upload (documents and message attachments). Matches the Tech Design.
+export const UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.docx'
