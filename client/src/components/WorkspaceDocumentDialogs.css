@@ -1,14 +1,3 @@
-.workspace .document-form-window { width: min(53rem, 100%); overflow: hidden; }
-.document-form-window :is(.modal__head, .modal__foot) { flex: none; }
-.workspace .document-form-window .document-form {
-  min-height: 0;
-  overflow: auto;
-  padding: var(--space-16) var(--workspace-space);
-  gap: var(--space-16);
-  scroll-padding-block: var(--space-12);
-  scrollbar-width: thin;
-  scrollbar-color: var(--workspace-thumb) transparent;
-}
 .workspace .document-preview-window {
   width: min(var(--workspace-modal-wide), 100%);
   height: min(800px, calc(100dvh - 32px));
@@ -79,4 +68,58 @@
 @media (max-width: 28rem) {
   .document-preview-window .modal__spacer { display: none; }
   .document-preview-window .modal__foot { justify-content: flex-start; }
+}
+
+/* Form filling: upstream's .formsplit (form beside a live preview) inside the workspace dialog */
+.workspace .document-preview-window.modal__card--split {
+  width: min(1200px, 100%);
+  max-width: 100%;
+  height: min(820px, calc(100dvh - 32px));
+}
+.document-preview-window .formsplit { overflow: hidden; }
+.workspace .document-preview-window .formsplit__form { border-right-color: var(--border); background: var(--surface); }
+.workspace .document-preview-window .formsplit__form .document-form { flex: 1; }
+.workspace .document-preview-window .formsplit__preview { background: var(--workspace-control); }
+.workspace .document-preview-window .formsplit__status {
+  flex: none;
+  padding: 7px 12px;
+  background: var(--workspace-toolbar);
+  font-size: var(--workspace-text-meta);
+  line-height: var(--workspace-leading-meta);
+}
+.workspace .document-preview-window .formsplit__placeholder { font-size: var(--workspace-text-control); }
+.workspace .document-preview-window .formsplit__preview .document-preview-surface { flex: 1; }
+.workspace .document-preview-window .formsplit__switch {
+  flex: none;
+  width: calc(100% - 2 * var(--space-16));
+  margin: var(--space-8) var(--space-16) 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--workspace-control);
+}
+.workspace .document-preview-window .formsplit__switch button { justify-content: center; border: 1px solid transparent; border-radius: var(--radius-sm); }
+.workspace .document-preview-window .formsplit__switch button[aria-pressed='true'] { border-color: var(--workspace-control-border); background: var(--surface); box-shadow: none; }
+@media (max-width: 900px) {
+  .workspace .document-preview-window .formsplit__switch { display: grid; }
+  .workspace .document-preview-window .formsplit__form { border-right: 0; }
+}
+
+/* "Signed by the Chief" note in the document detail */
+.workspace .detail__signed {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--workspace-text-meta);
+  line-height: var(--workspace-leading-meta);
+}
+.workspace .detail__signed a { color: var(--workspace-selected-ink); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.workspace .document-preview-window .document-form {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-16) var(--workspace-space);
+  gap: var(--space-16);
+  scroll-padding-block: var(--space-12);
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-thumb) transparent;
 }

@@ -4,7 +4,7 @@ import { isHex } from './color.js'
 // shared station PC keeps one look and a personal phone keeps another.
 
 export const DEFAULTS = {
-  mode: 'light', // light | dark | system
+  mode: 'system', // light | dark | system; new users follow the device
   glass: false,
   glassStyle: 'frosted',
   wallpaper: 'aurora',

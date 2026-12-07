@@ -1,11 +1,9 @@
 import logo from '../assets/pulis-logo.png'
 import darkLogo from '../assets/pulis-logo-light.png'
+import { useTheme } from '../theme/useTheme.js'
 
-export default function WorkspaceLogo({ appearance, width = 144, alt = '' }) {
-  return (
-    <picture>
-      {appearance === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />}
-      <img src={appearance === 'dark' ? darkLogo : logo} width={width} alt={alt} />
-    </picture>
-  )
+// Follows the resolved theme (including "Match device"), not a media query of its own.
+export default function WorkspaceLogo({ width = 144, alt = '' }) {
+  const { dark } = useTheme()
+  return <img src={dark ? darkLogo : logo} width={width} alt={alt} />
 }

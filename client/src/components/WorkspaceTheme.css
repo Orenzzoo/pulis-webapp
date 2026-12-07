@@ -1,6 +1,8 @@
-/* The workspace aliases the Admin tokens so shared forms follow its appearance. */
+/* The workspace aliases the Admin tokens so shared forms follow its appearance.
+   Light and dark come from the theme on <html> (ThemeProvider sets data-theme and the inline
+   color-scheme), which the light-dark() values below inherit. The workspace ignores the accent,
+   density, corners, glass, wallpaper and font-size choices: it keeps its own scale. */
 :is(.workspace, .workspace-login) {
-  color-scheme: light dark;
   --bg: light-dark(#f5f5f7, #1c1c1e);
   --surface: light-dark(#ffffff, #242426);
   --surface-2: light-dark(#f2f2f6, #303033);
@@ -40,6 +42,16 @@
   --workspace-disabled-text: light-dark(#62626d, #aaaab3);
   --workspace-disabled-fill: light-dark(#e9e9ef, #303035);
   --workspace-overlay: light-dark(#17171c5c, #08080aa6);
+  /* Upstream tokens that Classic components can bring into the shell */
+  --surface-solid: var(--surface);
+  --chat-bg: var(--bg);
+  --bubble-out: var(--blue-soft);
+  --overlay: var(--workspace-overlay);
+  --teal: light-dark(#0b5f58, #5eead4);
+  --teal-soft: light-dark(#e0f2f0, #1f3a38);
+  --ok-border: light-dark(#a9d3b9, #3f6a50);
+  --warn-border: light-dark(#e3c88f, #6a5830);
+  --danger-border: light-dark(#e1aab0, #7a4047);
   --workspace-shadow-panel: none;
   --workspace-shadow-menu: 0 4px 14px light-dark(#17171c26, #00000066);
   --workspace-shadow-dialog: 0 8px 28px light-dark(#17171c33, #00000080);
@@ -103,8 +115,8 @@
   --workspace-modal-wide: 920px;
 }
 
-:is(.workspace, .workspace-login)[data-appearance='light'] { color-scheme: only light; }
-:is(.workspace, .workspace-login)[data-appearance='dark'] { color-scheme: only dark; }
+/* The Font size choice changes the root size; the workspace sizes its type in rem from 15px. */
+html[data-view='workspace'] { font-size: 15px !important; }
 
 @media (max-width: 47.5rem), (pointer: coarse) {
   :is(.workspace, .workspace-login) {

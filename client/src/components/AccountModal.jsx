@@ -35,7 +35,7 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
 
       {tab === 'profile' && <AccountProfileForm account={account} onSave={onSave} onClose={onClose} workspace={workspace} />}
       {tab === 'password' && <AccountPasswordForm onClose={onClose} workspace={workspace} />}
-      {tab === 'appearance' && <AppearanceSettings onClose={onClose} />}
+      {tab === 'appearance' && <AppearanceSettings onClose={onClose} workspace={workspace} />}
     </div>
   )
 

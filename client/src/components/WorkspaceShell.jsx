@@ -7,14 +7,18 @@ import WorkspaceLogo from './WorkspaceLogo.jsx'
 import { WorkspaceDestinations } from './WorkspaceNavigation.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
 import { useSession } from '../session/useSession.js'
-import { useWorkspaceAppearance } from '../utils/useWorkspaceAppearance.js'
+import { useTheme } from '../theme/useTheme.js'
+import { useWorkspaceView } from '../theme/useWorkspaceView.js'
 import { workspaceDestination } from '../utils/workspaceNavigation.js'
 import './WorkspaceTheme.css'
 import './WorkspaceShell.css'
 import './WorkspaceCompact.css'
 
 export default function WorkspaceShell({ title, label, homeLabel, destinations, children }) {
-  const [appearance, changeAppearance] = useWorkspaceAppearance()
+  const { prefs, set } = useTheme()
+  const appearance = prefs.mode
+  const changeAppearance = (mode) => set('mode', mode)
+  useWorkspaceView()
   const [settings, setSettings] = useState(null)
   const { account, updateAccount } = useSession()
   const shell = useRef(null)
@@ -48,12 +52,12 @@ export default function WorkspaceShell({ title, label, homeLabel, destinations, 
 
   return (
     <WorkspaceShellContext.Provider value={{ appearance, changeAppearance, destinations, title, openAccountSettings, requestPageFocus }}>
-      <div className="workspace" data-appearance={appearance} ref={shell}>
+      <div className="workspace" ref={shell}>
         <a className="workspace-skip" href="#workspace-content">Skip to main content</a>
         <aside className="workspace-sidebar" aria-label={label}>
           <Link className="workspace-brand" to={location.pathname === home ? location : workspaceDestination(home, true)}
             replace={location.pathname === home} aria-label={homeLabel}>
-            <WorkspaceLogo appearance={appearance} />
+            <WorkspaceLogo />
           </Link>
           <div className="workspace-nav">
             <h2>{title}</h2>

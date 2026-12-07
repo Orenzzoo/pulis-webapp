@@ -3,27 +3,29 @@ import { Eye, EyeOff, Info } from 'lucide-react'
 import WorkspaceAppearance from '../components/WorkspaceAppearance.jsx'
 import WorkspaceLogo from '../components/WorkspaceLogo.jsx'
 import WorkspaceViewLink from '../components/WorkspaceViewLink.jsx'
-import { useWorkspaceAppearance } from '../utils/useWorkspaceAppearance.js'
+import { useTheme } from '../theme/useTheme.js'
+import { useWorkspaceView } from '../theme/useWorkspaceView.js'
 import '../components/WorkspaceTheme.css'
 import './WorkspaceLogin.css'
 
 export default function WorkspaceLogin({ username, setUsername, password, setPassword, demoAccounts, demoRole, onSubmit }) {
-  const [appearance, setAppearance] = useWorkspaceAppearance()
+  const { prefs, set } = useTheme()
+  useWorkspaceView()
   const [showPassword, setShowPassword] = useState(false)
   const [inspected, setInspected] = useState(false)
   const fieldId = useId()
   const unmatched = inspected && username.trim() && !demoRole
 
   return (
-    <main className="workspace-login" data-appearance={appearance}>
+    <main className="workspace-login">
       <div className="signin">
         <div className="signin__toolbar">
-          <WorkspaceAppearance appearance={appearance} onChange={setAppearance} />
+          <WorkspaceAppearance appearance={prefs.mode} onChange={(mode) => set('mode', mode)} />
           <WorkspaceViewLink />
         </div>
         <section className="signin__window" aria-labelledby={`${fieldId}-title`}>
           <header className="signin__brand">
-            <WorkspaceLogo appearance={appearance} width={174} alt="PULIS – Police Unified Local Information System" />
+            <WorkspaceLogo width={174} alt="PULIS – Police Unified Local Information System" />
             <p>PNP San Jose del Monte City Police Station</p>
           </header>
 

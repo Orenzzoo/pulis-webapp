@@ -79,7 +79,7 @@
 
 /* ---------- Glass (frosted, iOS-style) ---------- */
 /* A soft wallpaper behind see-through, blurred surfaces. */
-[data-glass] {
+[data-glass]:not([data-view='workspace']) {
   --surface: rgba(255, 255, 255, 0.58);
   --surface-2: rgba(255, 255, 255, 0.42);
   --border: rgba(255, 255, 255, 0.65);
@@ -87,14 +87,14 @@
   --glass-blur: blur(22px) saturate(170%);
 }
 
-[data-glass][data-theme='dark'] {
+[data-glass]:not([data-view='workspace'])[data-theme='dark'] {
   --surface: rgba(24, 32, 54, 0.55);
   --surface-2: rgba(30, 40, 66, 0.5);
   --border: rgba(255, 255, 255, 0.1);
   --neutral-soft: rgba(255, 255, 255, 0.07);
 }
 
-[data-glass] body {
+[data-glass]:not([data-view='workspace']) body {
   background:
     radial-gradient(60vw 60vw at 8% 12%, color-mix(in srgb, var(--blue) 30%, transparent), transparent 60%),
     radial-gradient(50vw 50vw at 92% 18%, rgba(242, 194, 48, 0.22), transparent 60%),
@@ -103,46 +103,46 @@
   background-attachment: fixed;
 }
 
-[data-glass] .admin {
+[data-glass]:not([data-view='workspace']) .admin {
   background: transparent;
 }
 
-[data-glass] .topbar {
+[data-glass]:not([data-view='workspace']) .topbar {
   background: color-mix(in srgb, var(--bar, var(--navy)) 72%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 
-[data-glass] .dash-band {
+[data-glass]:not([data-view='workspace']) .dash-band {
   background: color-mix(in srgb, var(--bar, var(--navy)) 78%, transparent);
 }
 
-[data-glass] .card,
-[data-glass] .summary,
-[data-glass] .detail,
-[data-glass] .modal__card,
-[data-glass] .menu,
-[data-glass] .messages__panes,
-[data-glass] .thread__head,
-[data-glass] .composer,
-[data-glass] .composer__menu,
-[data-glass] .annbanner,
-[data-glass] .msg__bubble {
+[data-glass]:not([data-view='workspace']) .card,
+[data-glass]:not([data-view='workspace']) .summary,
+[data-glass]:not([data-view='workspace']) .detail,
+[data-glass]:not([data-view='workspace']) .modal__card,
+[data-glass]:not([data-view='workspace']) .menu,
+[data-glass]:not([data-view='workspace']) .messages__panes,
+[data-glass]:not([data-view='workspace']) .thread__head,
+[data-glass]:not([data-view='workspace']) .composer,
+[data-glass]:not([data-view='workspace']) .composer__menu,
+[data-glass]:not([data-view='workspace']) .annbanner,
+[data-glass]:not([data-view='workspace']) .msg__bubble {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
 
-[data-glass] .modal__card,
-[data-glass] .menu,
-[data-glass] .composer__menu {
+[data-glass]:not([data-view='workspace']) .modal__card,
+[data-glass]:not([data-view='workspace']) .menu,
+[data-glass]:not([data-view='workspace']) .composer__menu {
   background: color-mix(in srgb, var(--surface-solid) 80%, transparent);
 }
 
-[data-glass] .thread__body,
-[data-glass] .messages__placeholder {
+[data-glass]:not([data-view='workspace']) .thread__body,
+[data-glass]:not([data-view='workspace']) .messages__placeholder {
   background: transparent;
 }
 
-[data-glass] .msg--in .msg__bubble {
+[data-glass]:not([data-view='workspace']) .msg--in .msg__bubble {
   background: color-mix(in srgb, var(--surface-solid) 75%, transparent);
 }
 
@@ -151,17 +151,17 @@
 [data-corners='round'] { --radius-sm: 12px; --radius: 18px; --radius-lg: 24px; }
 
 /* ---------- Compact spacing ---------- */
-[data-density='compact'] .card { padding: 14px; }
-[data-density='compact'] .reqtable__row,
-[data-density='compact'] .attention__row,
-[data-density='compact'] .depts__row { padding-top: 7px; padding-bottom: 7px; }
-[data-density='compact'] .convlist__item { padding: 6px 8px; }
-[data-density='compact'] .summary__cell { padding: 12px 18px; }
-[data-density='compact'] .dash,
-[data-density='compact'] .announce,
-[data-density='compact'] .requests { gap: 14px; }
-[data-density='compact'] .dash-band__inner { padding-top: 20px; padding-bottom: 76px; }
-[data-density='compact'] .btn { height: 34px; }
+[data-density='compact']:not([data-view='workspace']) .card { padding: 14px; }
+[data-density='compact']:not([data-view='workspace']) .reqtable__row,
+[data-density='compact']:not([data-view='workspace']) .attention__row,
+[data-density='compact']:not([data-view='workspace']) .depts__row { padding-top: 7px; padding-bottom: 7px; }
+[data-density='compact']:not([data-view='workspace']) .convlist__item { padding: 6px 8px; }
+[data-density='compact']:not([data-view='workspace']) .summary__cell { padding: 12px 18px; }
+[data-density='compact']:not([data-view='workspace']) .dash,
+[data-density='compact']:not([data-view='workspace']) .announce,
+[data-density='compact']:not([data-view='workspace']) .requests { gap: 14px; }
+[data-density='compact']:not([data-view='workspace']) .dash-band__inner { padding-top: 20px; padding-bottom: 76px; }
+[data-density='compact']:not([data-view='workspace']) .btn { height: 34px; }
 
 /* ---------- Higher contrast ---------- */
 [data-contrast] {
@@ -189,8 +189,8 @@
 
 /* The shift chart pins its labels with an opaque background for sideways scrolling; in glass
    mode that stacks a second see-through layer, so drop it where the chart doesn't scroll. */
-[data-glass] .gantt:not(.is-expanded) .gantt__label,
-[data-glass] .gantt:not(.is-expanded) .gantt__row--axis > span:first-child {
+[data-glass]:not([data-view='workspace']) .gantt:not(.is-expanded) .gantt__label,
+[data-glass]:not([data-view='workspace']) .gantt:not(.is-expanded) .gantt__row--axis > span:first-child {
   background: transparent;
   box-shadow: none;
 }
@@ -198,7 +198,7 @@
 /* ---------- Glass styles ---------- */
 /* Clear ("liquid") glass: thin, barely tinted, bright top edge and a soft sheen. */
 /* Grey text gets darker (lighter in dark mode) so it still reads over a vivid wallpaper. */
-[data-glass][data-glass-style='clear'] {
+[data-glass]:not([data-view='workspace'])[data-glass-style='clear'] {
   --surface: rgba(255, 255, 255, 0.42);
   --surface-2: rgba(255, 255, 255, 0.3);
   --border: rgba(255, 255, 255, 0.6);
@@ -207,7 +207,7 @@
   --glass-blur: blur(12px) saturate(190%);
 }
 
-[data-glass][data-glass-style='clear'][data-theme='dark'] {
+[data-glass]:not([data-view='workspace'])[data-glass-style='clear'][data-theme='dark'] {
   --surface: rgba(12, 18, 36, 0.42);
   --surface-2: rgba(18, 26, 48, 0.36);
   --border: rgba(255, 255, 255, 0.18);
@@ -215,7 +215,7 @@
   --ink-2: #e3e8f4;
 }
 
-[data-glass-style='clear'][data-glass] :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
+[data-glass-style='clear'][data-glass]:not([data-view='workspace']) :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
   background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 65%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
@@ -223,7 +223,7 @@
     0 10px 30px rgba(8, 20, 50, 0.14);
 }
 
-[data-theme='dark'][data-glass-style='clear'][data-glass] :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
+[data-theme='dark'][data-glass-style='clear'][data-glass]:not([data-view='workspace']) :is(.card, .summary, .detail, .messages__panes, .msg__bubble, .annbanner) {
   background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 65%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
@@ -232,13 +232,13 @@
 }
 
 /* Tinted glass: the panels take on the accent colour. */
-[data-glass][data-glass-style='tinted'] {
+[data-glass]:not([data-view='workspace'])[data-glass-style='tinted'] {
   --surface: color-mix(in srgb, var(--blue) 16%, rgba(255, 255, 255, 0.6));
   --surface-2: color-mix(in srgb, var(--blue) 12%, rgba(255, 255, 255, 0.45));
   --border: color-mix(in srgb, var(--blue) 25%, rgba(255, 255, 255, 0.6));
 }
 
-[data-glass][data-glass-style='tinted'][data-theme='dark'] {
+[data-glass]:not([data-view='workspace'])[data-glass-style='tinted'][data-theme='dark'] {
   --surface: color-mix(in srgb, var(--blue) 20%, rgba(16, 22, 40, 0.62));
   --surface-2: color-mix(in srgb, var(--blue) 16%, rgba(20, 28, 48, 0.55));
   --border: color-mix(in srgb, var(--blue) 30%, rgba(255, 255, 255, 0.08));
@@ -246,7 +246,7 @@
 
 /* ---------- Wallpapers (behind glass) ---------- */
 /* Ocean: overlapping teal and blue curves. */
-[data-glass][data-wallpaper='ocean'] body {
+[data-glass]:not([data-view='workspace'])[data-wallpaper='ocean'] body {
   background:
     radial-gradient(ellipse 70% 120% at 105% 30%, #1d4ed8 0 52%, transparent 52.5%),
     radial-gradient(ellipse 55% 85% at 92% 40%, #2563eb 0 50%, transparent 50.5%),
@@ -256,7 +256,7 @@
   background-attachment: fixed;
 }
 
-[data-glass][data-wallpaper='ocean'][data-theme='dark'] body {
+[data-glass]:not([data-view='workspace'])[data-wallpaper='ocean'][data-theme='dark'] body {
   background:
     linear-gradient(rgba(4, 9, 24, 0.55), rgba(4, 9, 24, 0.55)),
     radial-gradient(ellipse 70% 120% at 105% 30%, #1e40af 0 52%, transparent 52.5%),
@@ -267,18 +267,18 @@
 }
 
 /* The station's own photo, softened so text stays readable. */
-[data-glass][data-wallpaper='station'] body {
+[data-glass]:not([data-view='workspace'])[data-wallpaper='station'] body {
   background:
     linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)),
     url('../assets/station-bg.jpg') center / cover fixed;
 }
 
-[data-glass][data-wallpaper='station'][data-theme='dark'] body {
+[data-glass]:not([data-view='workspace'])[data-wallpaper='station'][data-theme='dark'] body {
   background:
     linear-gradient(rgba(4, 9, 24, 0.6), rgba(4, 9, 24, 0.6)),
     url('../assets/station-bg.jpg') center / cover fixed;
 }
 
-[data-glass][data-wallpaper='plain'] body {
+[data-glass]:not([data-view='workspace'])[data-wallpaper='plain'] body {
   background: var(--bg);
 }
