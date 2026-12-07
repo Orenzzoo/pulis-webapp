@@ -12,6 +12,10 @@ export function mergeParams(params, changes) {
   return next
 }
 
+// Messages: open a conversation (or close it with null) by changing only `with`, so
+// `from=workspace` and any other parameters survive.
+export const withConversation = (params, dept) => mergeParams(params, { with: dept })
+
 // Same search, filter and sort rules as the Classic page.
 export function visibleDocs(docs, query, status) {
   return docs

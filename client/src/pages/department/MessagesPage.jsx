@@ -6,6 +6,7 @@ import Conversation from './components/Conversation.jsx'
 import { useMessages } from '../../messages/useMessages.js'
 import { useRecords } from '../../records/useRecords.js'
 import { attachableDocuments, conversationsFor, threadKey } from '../../utils/messages.js'
+import { withConversation } from './utils/records.js'
 // Status pills live in the admin stylesheets; the department layouts load them, Admin's doesn't.
 import '../admin/Requests.css'
 import '../admin/Documents.css'
@@ -29,6 +30,11 @@ export default function MessagesPage() {
     if (selected) markRead(selected)
   }, [selected, markRead])
 
+  // Only `with` changes, so `from=workspace` (the way back to the workspace) and any other
+  // parameters survive picking, switching and leaving a conversation.
+  const openConversation = (dept) => setParams((current) => withConversation(current, dept))
+  const closeConversation = () => setParams((current) => withConversation(current, null))
+
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
 
   return (
@@ -37,7 +43,7 @@ export default function MessagesPage() {
     <main className={`messages ${selected ? 'has-thread' : ''}`}>
       <h1 className="sr-only">Messages</h1>
       <div className="messages__panes">
-        <ConversationList items={conversations} selected={selected} mine={mine} onPick={(dept) => setParams({ with: dept })} />
+        <ConversationList items={conversations} selected={selected} mine={mine} onPick={openConversation} />
 
         {selected ? (
           <Conversation
@@ -49,7 +55,7 @@ export default function MessagesPage() {
             attachable={attachableDocuments(documents, requests, mine)}
             typeLabel={typeLabel}
             onSend={(body, attachments) => send(selected, body, attachments)}
-            onBack={() => setParams({})}
+            onBack={closeConversation}
           />
         ) : (
           <div className="messages__placeholder">

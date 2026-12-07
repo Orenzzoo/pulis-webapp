@@ -138,9 +138,22 @@ appearance key check became a `pulis.appearance` check (decision 4).
 - Custom accent and bar colors are not contrast-checked: a light custom accent can fail 4.5:1 for
   white text on primary buttons, and the dark-mode lightening can fail on soft tints (decision 8).
 - Messages, Announcements, Chief and the new department pages have no workspace styling yet.
-- High contrast and a custom bar color still apply inside the workspace; the workspace Appearance
-  tab doesn't offer them.
 - Route stepper sub-labels (10.5px) and route log (11.7px) are small; "Ready to print" wraps in
   narrow status columns.
 - `admin/DocumentsPage.jsx` is over the 300-line guideline.
 - Real PDF rendering in previews can't be confirmed in headless Chromium; signing a real PDF works.
+
+## Phase 2.2.4 corrections
+
+1. Messages lost the way back to the workspace. Picking a conversation called `setParams({ with })`
+   and mobile Back called `setParams({})`, which replaced the whole query and dropped
+   `from=workspace`, so the Classic notice and its Back to workspace link disappeared. Both now go
+   through `withConversation` (`pages/department/utils/records.js`, built on `mergeParams`), which
+   changes only `with`. Repeated unrelated parameters survive; a Classic visit never gains
+   `from=workspace`. Tests: `tests/messagesQuery.test.js`.
+2. Correction to this PRP. An earlier version listed "High contrast and a custom bar color still
+   apply inside the workspace" as deferred. That came from a code review, not a reproduction, and it
+   is wrong: high contrast only changes tokens on `<html>`, which `.workspace` redefines, and no
+   workspace style reads `--bar`. Codex measured the workspace independently with Classic high
+   contrast, custom bar colors, glass, wallpaper, typography, spacing and corner settings, and found
+   no change in its appearance.
