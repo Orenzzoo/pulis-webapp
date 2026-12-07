@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  onPath, selectableApproval, selectableRequest, selectableUpload, releasedDocument, uploadMessage, waitingQueue,
+  onPath, selectableApproval, selectableRequest, selectableUpload, uploadMessage, waitingQueue,
 } from '../src/pages/department/utils/records.js'
 import { showsWorkspace, cameFromWorkspace, classicDestination } from '../src/utils/workspaceNavigation.js'
 import { makeRoute } from '../src/utils/routes.js'
@@ -50,10 +50,9 @@ test('the waiting queue holds only documents currently at our stop', () => {
   assert.deepEqual(waitingQueue(documents, 'Office of the Chief'), [])
 })
 
-test('a released request resolves its document only through our own request', () => {
-  assert.equal(releasedDocument(requests, documents, OPS, 'REQ-1').id, 'DOC-2')
-  assert.equal(releasedDocument(requests, documents, OPS, 'REQ-2'), undefined)
-  assert.equal(releasedDocument(requests, documents, OPS, 'REQ-3'), undefined)
+test('the waiting queue tolerates a document without history', () => {
+  const bare = { ...documents.find((d) => d.id === 'DOC-3'), history: undefined }
+  assert.deepEqual(waitingQueue([bare], OPS).map((d) => d.id), ['DOC-3'])
 })
 
 test('upload feedback says when a document was sent along its path', () => {

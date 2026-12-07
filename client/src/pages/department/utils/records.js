@@ -48,18 +48,13 @@ export const selectableUpload = (documents, dept, id) => ownDocuments(documents,
 export const selectableRequest = (requests, dept, id) => ownRequests(requests, dept).find((r) => r.id === id)
 export const selectableApproval = (documents, dept, id) => documents.find((d) => d.id === id && onPath(d, dept))
 
+const arrivedAt = (d) => new Date(d.history?.at(-1)?.at ?? d.uploadedAt ?? 0)
+
 // What waits at this department's stop, oldest wait first (the last history entry is when it arrived).
 export function waitingQueue(documents, dept) {
   return documents
     .filter((d) => d.status === 'on_route' && d.route?.stops.find((s) => s.state === 'current')?.dept === dept)
-    .sort((a, b) => new Date(a.history.at(-1).at) - new Date(b.history.at(-1).at))
-}
-
-// A released request shows its document only through the department's own request.
-export function releasedDocument(requests, documents, dept, requestId) {
-  const request = selectableRequest(requests, dept, requestId)
-  if (request?.status !== 'released' || !request.documentId) return undefined
-  return documents.find((d) => d.id === request.documentId)
+    .sort((a, b) => arrivedAt(a) - arrivedAt(b))
 }
 
 export const uploadMessage = (doc) => (doc.status === 'on_route' ? 'Document sent along its path.' : 'Document uploaded.')

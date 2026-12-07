@@ -23,7 +23,6 @@ function useMedia(query) {
 export default function ThemeProvider({ children }) {
   const [prefs, setPrefs] = useState(load)
   const systemDark = useMedia('(prefers-color-scheme: dark)')
-  const systemReduce = useMedia('(prefers-reduced-motion: reduce)')
   const dark = prefs.mode === 'dark' || (prefs.mode === 'system' && systemDark)
 
   useEffect(() => {
@@ -54,7 +53,9 @@ export default function ThemeProvider({ children }) {
     if (prefs.bar === 'navy') el.style.removeProperty('--bar')
     else el.style.setProperty('--bar', bar)
     el.toggleAttribute('data-contrast', prefs.contrast)
-    el.toggleAttribute('data-reduce-motion', prefs.reduceMotion || systemReduce) // the device setting counts too
+    // Only the saved choice: Classic keeps upstream behavior. The workspace also follows the device
+    // setting through its own @media rule (components/WorkspaceInteraction.css).
+    el.toggleAttribute('data-reduce-motion', prefs.reduceMotion)
     el.style.fontSize = `${FONT_SIZES.find((f) => f.id === prefs.fontSize).px}px`
     el.style.colorScheme = dark ? 'dark' : 'light' // native inputs, scrollbars, date pickers
     try {
@@ -62,7 +63,7 @@ export default function ThemeProvider({ children }) {
     } catch {
       // storage blocked: the choice still applies until reload
     }
-  }, [prefs, dark, systemReduce])
+  }, [prefs, dark])
 
   const value = useMemo(
     () => ({
