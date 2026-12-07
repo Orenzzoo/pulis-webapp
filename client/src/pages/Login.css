@@ -59,6 +59,17 @@
   color: var(--muted);
 }
 
+.login__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
 .login__field {
   display: flex;
   flex-direction: column;
