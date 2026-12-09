@@ -19,6 +19,7 @@ import AnnouncementsPage from './pages/department/AnnouncementsPage.jsx'
 import DepartmentLayout from './pages/department/DepartmentLayout.jsx'
 import FormsPage from './pages/department/FormsPage.jsx'
 import { DEPARTMENT_FORMS } from './pages/department/data/departmentForms.js'
+import SchedulePage from './pages/schedule/SchedulePage.jsx'
 import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
 
 export default function App() {
@@ -31,12 +32,14 @@ export default function App() {
         <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="attendance" element={<AttendancePage />} />
+        <Route path="schedule" element={<SchedulePage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="announcements" element={<AnnouncementsPage />} />
       </Route>
       <Route path="/operations" element={<OperationsLayout />}>
         <Route index element={<InterventionsPage />} />
         <Route path="reports" element={<OpsReportsPage />} />
+        <Route path="schedule" element={<SchedulePage canEdit />} />
         <Route path="documents" element={<DeptDocumentsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="announcements" element={<AnnouncementsPage />} />
@@ -61,6 +64,7 @@ export default function App() {
       <Route path="/chief" element={<ChiefLayout />}>
         <Route index element={<ChiefOverview />} />
         <Route path="documents" element={<DeptDocumentsPage stationWide />} />
+        <Route path="schedule" element={<SchedulePage />} />
         <Route path="operations" element={<OpsReportsPage readOnly />} />
         <Route path="pcr" element={<PcrReportsPage readOnly />} />
         <Route path="messages" element={<MessagesPage />} />

@@ -9,6 +9,7 @@ import ThemeProvider from './theme/ThemeProvider.jsx'
 import RecordsProvider from './records/RecordsProvider.jsx'
 import MessagesProvider from './messages/MessagesProvider.jsx'
 import AnnouncementsProvider from './announcements/AnnouncementsProvider.jsx'
+import ScheduleProvider from './schedule/ScheduleProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -18,7 +19,9 @@ createRoot(document.getElementById('root')).render(
           <RecordsProvider>
             <MessagesProvider>
               <AnnouncementsProvider>
-                <App />
+                <ScheduleProvider>
+                  <App />
+                </ScheduleProvider>
               </AnnouncementsProvider>
             </MessagesProvider>
           </RecordsProvider>

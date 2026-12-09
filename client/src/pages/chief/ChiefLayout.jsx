@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { ClipboardList, FileText, LayoutDashboard, Mail, Megaphone, Siren } from 'lucide-react'
+import { CalendarRange, ClipboardList, FileText, LayoutDashboard, Mail, Megaphone, Siren } from 'lucide-react'
 import AdminStoreProvider from '../admin/store/AdminStoreProvider.jsx'
 import OpsStoreProvider from '../operations/store/OpsStoreProvider.jsx'
 import PcrStoreProvider from '../pcr/store/PcrStoreProvider.jsx'
@@ -15,6 +15,7 @@ import '../../styles/report-page.css'
 const NAV = [
   { label: 'Overview', Icon: LayoutDashboard, to: '/chief', end: true },
   { label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
+  { label: 'Schedule', Icon: CalendarRange, to: '/chief/schedule' },
   { label: 'Operations', Icon: Siren, to: '/chief/operations' },
   { label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
   { label: 'Messages', Icon: Mail, to: '/chief/messages', badge: 'messages' },

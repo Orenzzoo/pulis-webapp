@@ -6,6 +6,7 @@ import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import { useAdminStore } from '../admin/store/useAdminStore.js'
 import { needsAttention, onShiftAt } from '../admin/utils/attention.js'
 import { useNow } from '../admin/utils/useNow.js'
+import { dayKey } from '../admin/utils/attendance.js'
 import { useOpsStore } from '../operations/store/useOpsStore.js'
 import { isOngoing } from '../operations/utils/interventions.js'
 import { fmtAgo } from '../../utils/date.js'
@@ -106,8 +107,17 @@ export default function ChiefOverview() {
                 {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
             </div>
+            <Link className="card__link" to="/chief/schedule">
+              Full schedule <ArrowRight size={14} />
+            </Link>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} />
+          <ScheduleTimeline
+            shifts={shifts}
+            personnel={personnel}
+            now={now}
+            expanded={false}
+            onSelect={(id) => navigate(`/chief/schedule?date=${dayKey()}&shift=${id}`)}
+          />
         </section>
 
         <section className="card depts">

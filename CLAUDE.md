@@ -45,6 +45,7 @@ client/src/
                              DocumentDetail, UploadDocumentModal
   records/                   documents + requests store shared by all roles (mockRecords.js is the seed); paths: utils/routes.js
   messages/                  department-to-department messages store (MessagesProvider at the app root, useMessages())
+  schedule/                  duty schedules by date range (ScheduleProvider at the app root, useSchedule()); helpers in utils/schedule.js
   data/station.js            station name and hashtags printed on group-chat reports
   styles/report-page.css     layout for the form + preview report pages (Operations, PCR)
   session/                   mock sign-in: SessionProvider, useSession, RequireRole, mockUsers
@@ -57,6 +58,7 @@ client/src/
   pages/operations/          Operations role (/operations): intervention report + submitted reports list
     OperationsLayout.jsx, InterventionsPage.jsx (/operations), ReportsPage.jsx (/operations/reports), Interventions.css
     components/  store/  data/  utils/
+  pages/schedule/            SchedulePage: Operations makes duty schedules (/operations/schedule), Admin and Chief read them
   pages/department/          pages every department role reuses: DeptDocumentsPage (uploads + requests),
                              MessagesPage (/<role>/messages, Admin included)
   pages/pcr/                 PCR role (/pcr): daily activity report + submitted reports list; pages/chief/ = Chief (/chief), read-only
