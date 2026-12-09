@@ -11,8 +11,9 @@ const PERSON = 'rank, first_name, last_name'
 const DOC_SELECT = `
   id, doc_no, type, title, ref_no, notes, status, decline_reason, created_at, updated_at,
   file_path, original_file_path, file_name, mime, size_bytes,
-  department:departments(name),
+  department:departments!documents_department_id_fkey(name),
   uploader:profiles(${PERSON}),
+  recipients:document_recipients(acknowledged_at, department:departments!document_recipients_department_id_fkey(name), acknowledger:profiles(${PERSON})),
   route:document_routes(round, stops:document_route_stops(
     position, state, acted_at, note, department:departments(name), actor:profiles(${PERSON})
   ))`

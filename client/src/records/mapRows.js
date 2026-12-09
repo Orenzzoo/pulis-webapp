@@ -75,6 +75,10 @@ export function mapDocument(row, history, urls) {
             })),
         }
       : null,
+    // Memos and orders the Chief issued; empty for everything else.
+    recipients: (row.recipients ?? [])
+      .map((r) => ({ dept: one(r.department)?.name ?? '', acknowledgedAt: r.acknowledged_at ?? '', acknowledgedBy: personName(one(r.acknowledger)) }))
+      .sort((a, b) => a.dept.localeCompare(b.dept)),
     file: fileOf(row.file_path, row.file_name, row.mime, row.size_bytes, urls),
     // The unsigned copy kept when the Chief signs; its own name and size aren't stored.
     originalFile: row.original_file_path ? fileOf(row.original_file_path, '', 'application/pdf', null, urls) : null,

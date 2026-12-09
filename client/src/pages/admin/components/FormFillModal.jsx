@@ -7,7 +7,8 @@ import { usePdfPreview } from '../utils/usePdfPreview.js'
 
 // Fill a template with the PDF beside it, updating as you type; then download it or file it
 // under Documents. On a phone the form and the preview take turns (Form / Preview).
-export default function FormFillModal({ template, onSave, onClose }) {
+// `saveLabel` names the save button for where the PDF goes next (the Chief's memo uses it as the file to issue).
+export default function FormFillModal({ template, onSave, onClose, saveLabel = 'Save to documents' }) {
   const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -154,7 +155,7 @@ export default function FormFillModal({ template, onSave, onClose }) {
             <Download size={15} /> Download PDF
           </button>
           <button type="submit" className="btn btn--primary" disabled={busy}>
-            <FileUp size={15} /> {busy ? 'Building PDF…' : 'Save to documents'}
+            <FileUp size={15} /> {busy ? 'Building PDF…' : saveLabel}
           </button>
         </footer>
       </form>

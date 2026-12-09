@@ -199,6 +199,7 @@ export default function DocumentsPage() {
             onResend: () => store.resendDocument(selected.id),
             onPrinted: () => store.markPrinted(selected.id),
           }}
+          onAcknowledge={() => store.acknowledgeDocument(selected.id)}
           onClose={() => go(view === 'approvals' ? { view } : {})}
         />
       )}

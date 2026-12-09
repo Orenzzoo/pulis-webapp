@@ -143,6 +143,25 @@ export default function LiveRecordsProvider({ children }) {
       returnDocument: (id, reason) => run('return_document', { p_id: docId(id), p_reason: reason }),
       resendDocument: (id) => run('resend_document', { p_id: docId(id) }),
       markPrinted: (id) => run('mark_printed', { p_id: docId(id) }),
+
+      // The Chief issues a memo or order to departments (`to`: names); it goes out released.
+      async issueDocument(fields, file, to) {
+        const filePath = await uploadFile(departmentId, file)
+        const id = await call('issue_document', {
+          p_type: fields.type,
+          p_title: fields.title,
+          p_ref_no: fields.refNo ?? '',
+          p_notes: fields.notes ?? '',
+          p_file_path: filePath,
+          p_file_name: file.name,
+          p_mime: file.type,
+          p_size: file.size,
+          p_to: to,
+        })
+        const next = await refresh()
+        return next.documents.find((d) => d.dbId === id)
+      },
+      acknowledgeDocument: (id) => run('acknowledge_document', { p_id: docId(id) }),
     }
   }, [refresh, departmentId])
 

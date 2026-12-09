@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FileInput, FilePlus2, FileText, Inbox, MailOpen, Search, Stamp, Upload } from 'lucide-react'
+import { FileInput, FilePlus2, FileText, Inbox, MailOpen, ScrollText, Search, Send, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import DocumentsTable from '../../components/DocumentsTable.jsx'
@@ -10,12 +10,14 @@ import RequestDetail from '../../components/RequestDetail.jsx'
 import RequestDocumentModal from '../../components/RequestDocumentModal.jsx'
 import RequestsTable from '../../components/RequestsTable.jsx'
 import WhatsNew from '../../components/WhatsNew.jsx'
+import IssueDocumentModal from '../chief/components/IssueDocumentModal.jsx'
 import { useActivity, useSeenWhileOpen } from '../../records/useActivity.js'
 import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
 import { displayName } from '../../utils/account.js'
 import { docOrigin, partyOf, receivedBy } from '../../utils/activity.js'
 import { DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
+import { isIssued } from '../../utils/issuances.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../utils/requests.js'
 import { waitingFor } from '../../utils/routes.js'
 import './DeptDocuments.css'
@@ -28,7 +30,7 @@ import './DeptDocuments.css'
 // request buttons; the Chief signs off documents sent to them. Every version has "For our approval": documents waiting at this stop on a path.
 export default function DeptDocumentsPage({ stationWide = false }) {
   const records = useRecords()
-  const { documents, requests, departments, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted } = records
+  const { documents, requests, departments, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted, issueDocument, acknowledgeDocument } = records
   const { account } = useSession()
   const mine = account.department
   const [params, setParams] = useSearchParams()
@@ -37,10 +39,10 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const [query, setQuery] = useState('')
   const { fresh, newFor, markSeen } = useActivity()
 
-  const views = stationWide ? ['requests', 'approvals'] : ['received', 'requests', 'asked', 'approvals']
+  const views = stationWide ? ['issued', 'requests', 'approvals'] : ['received', 'requests', 'asked', 'approvals']
   const view = views.includes(params.get('view')) ? params.get('view') : 'uploads'
   const listsRequests = view === 'requests' || view === 'asked'
-  const listsDocs = view === 'uploads' || view === 'received'
+  const listsDocs = view === 'uploads' || view === 'received' || view === 'issued'
   const go = (next) => setParams({ ...(view !== 'uploads' && { view }), ...next })
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
@@ -49,7 +51,9 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const askedOfUs = stationWide ? [] : askedOf(requests, mine)
   const reqList = view === 'asked' ? askedOfUs : ourRequests
   const received = stationWide ? [] : receivedBy(documents, requests, mine)
-  const docList = view === 'received' ? received : ourDocs
+  // The Chief's memos and orders.
+  const issued = stationWide ? documents.filter((d) => d.department === mine && isIssued(d)) : []
+  const docList = view === 'received' ? received : view === 'issued' ? issued : ourDocs
   const newIn = (list) => list.filter(newFor).length
 
   const waiting = waitingFor(documents, mine)
@@ -77,6 +81,12 @@ export default function DeptDocumentsPage({ stationWide = false }) {
     setParams({ id: doc.id })
   }
 
+  async function issue(fields, file, to) {
+    const doc = await issueDocument(fields, file, to)
+    setDocTab('all')
+    setParams({ view: 'issued', ...(doc && { id: doc.id }) })
+  }
+
   async function request(fields) {
     const req = await createRequest(fields, { note: 'Sent request' })
     setReqTab('all')
@@ -97,6 +107,13 @@ export default function DeptDocumentsPage({ stationWide = false }) {
               : `Upload ${mine}'s files for Admin to review, ask other departments for documents, and handle what they ask of you.`}
           </p>
         </div>
+        {stationWide && (
+          <div className="page-head__actions">
+            <button className="btn btn--primary" onClick={() => go({ new: 'issue' })}>
+              <Send size={16} /> Issue memo or order
+            </button>
+          </div>
+        )}
         {!stationWide && (
           <div className="page-head__actions">
             <button className="btn btn--ghost" onClick={() => go({ new: 'request' })}>
@@ -124,6 +141,11 @@ export default function DeptDocumentsPage({ stationWide = false }) {
         {!stationWide && (
           <button className={view === 'received' ? 'is-active' : ''} onClick={() => setParams({ view: 'received' })}>
             <FileInput size={16} /> Received <span>{received.length}</span> {tabNew(newIn(received))}
+          </button>
+        )}
+        {stationWide && (
+          <button className={view === 'issued' ? 'is-active' : ''} onClick={() => setParams({ view: 'issued' })}>
+            <ScrollText size={16} /> Memos and orders <span>{issued.length}</span> {tabNew(newIn(issued))}
           </button>
         )}
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => setParams({ view: 'requests' })}>
@@ -187,7 +209,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
           <div className="empty">
             <FileText size={28} />
             <p>
-              {docList.length ? 'No documents match.' : view === 'received' ? 'Nothing received from other departments yet.' : 'Nothing uploaded yet.'}
+              {docList.length ? 'No documents match.' : view === 'received' ? 'Nothing received from other departments yet.' : view === 'issued' ? 'No memos or orders issued yet.' : 'Nothing uploaded yet.'}
             </p>
           </div>
         ) : (
@@ -197,7 +219,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
             typeLabel={typeLabel}
             origin={(d) => docOrigin(d, mine, requests)}
             newFor={newFor}
-            label={view === 'received' ? 'Received' : stationWide ? 'All documents' : 'Our uploads'}
+            label={{ received: 'Received', issued: 'Memos and orders' }[view] ?? (stationWide ? 'All documents' : 'Our uploads')}
             onSelect={(d) => setParams({ ...(view !== 'uploads' && { view }), id: d.id })}
           />
         ))}
@@ -232,6 +254,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
             onResend: () => resendDocument(selectedDoc.id),
             onPrinted: () => markPrinted(selectedDoc.id),
           }}
+          onAcknowledge={() => acknowledgeDocument(selectedDoc.id)}
           onClose={() => go({})}
         />
       )}
@@ -242,6 +265,9 @@ export default function DeptDocumentsPage({ stationWide = false }) {
         <MyRequestDetail key={selectedReq.id} request={selectedReq} documents={documents} onClose={() => go({})} />
       )}
 
+      {stationWide && params.get('new') === 'issue' && (
+        <IssueDocumentModal departments={departments} docTypes={docTypes} onIssue={issue} onClose={() => go({})} />
+      )}
       {!stationWide && params.get('new') === 'upload' && (
         <UploadDocumentModal department={mine} docTypes={docTypes} onUpload={upload} onClose={() => go({})} />
       )}

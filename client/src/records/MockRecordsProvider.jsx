@@ -4,6 +4,7 @@ import { recordsReducer } from './reducer.js'
 import { CHIEF_OFFICE, DEPARTMENTS, DOC_TYPES, DOCUMENTS, REQUESTS } from './mockRecords.js'
 import { displayName } from '../utils/account.js'
 import { canDecline, NEXT_STEP } from '../utils/documents.js'
+import { issueNote, needsAcknowledging } from '../utils/issuances.js'
 import { CHIEF_STOP, isWaitingFor, makeRoute, stopLabel } from '../utils/routes.js'
 import { useSession } from '../session/useSession.js'
 
@@ -89,6 +90,16 @@ export default function MockRecordsProvider({ children }) {
         }
         dispatch({ type: 'document/add', document })
         return document
+      },
+      // The Chief issues a memo or order straight to departments (`to`: names), already released.
+      issueDocument(fields, file, to) {
+        if (department !== CHIEF_STOP) return null
+        const recipients = to.map((dept) => ({ dept, acknowledgedAt: '', acknowledgedBy: '' }))
+        return api.addDocument({ ...fields, recipients }, file, { status: 'released', note: issueNote(to, DEPARTMENTS) })
+      },
+      acknowledgeDocument(id) {
+        const doc = state.documents.find((d) => d.id === id)
+        if (doc && needsAcknowledging(doc, department)) dispatch({ type: 'document/acknowledge', id, dept: department })
       },
       advanceDocument(id) {
         const doc = state.documents.find((d) => d.id === id)

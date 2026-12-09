@@ -1,6 +1,8 @@
 // What's new in Documents, and where each document came from. Pure functions over the records
 // every page already has, so the top bar, the "New" strip and the tables agree.
 
+import { isIssued, recipientOf } from './issuances.js'
+
 const CHIEF = 'Office of the Chief'
 
 export function lastEntry(item) {
@@ -21,6 +23,7 @@ export function activityLabel(entry) {
   if (action === 'Uploaded') return 'New upload'
   if (action.startsWith('Uploaded and released')) return 'Released to you'
   if (/^Shared with .* in Messages$/.test(action)) return 'Shared with you'
+  if (action.startsWith('Issued to')) return 'Issued to you'
   if (action.startsWith('Sent along a path')) return 'Sent on a path'
   if (action.startsWith('Returned')) return 'Returned'
   if (action.startsWith('Declined')) return 'Declined'
@@ -29,7 +32,8 @@ export function activityLabel(entry) {
 
 // Where a document came from, from `mine`'s side: { dept, how }.
 export function docOrigin(doc, mine, requests = []) {
-  if (doc.department === mine) return { dept: mine, how: `Uploaded by ${doc.uploadedBy || 'us'}` }
+  if (doc.department === mine) return { dept: mine, how: `${isIssued(doc) ? 'Issued' : 'Uploaded'} by ${doc.uploadedBy || 'us'}` }
+  if (recipientOf(doc, mine)) return { dept: doc.department, how: `Issued by ${doc.uploadedBy}` }
   const req = requests.find((r) => r.documentId === doc.id && r.department === mine)
   if (req) return { dept: doc.department, how: `Released for ${req.id}` }
   if (doc.route?.stops.some((s) => s.dept === mine)) return { dept: doc.department, how: 'Sent on a path to us' }
@@ -39,7 +43,7 @@ export function docOrigin(doc, mine, requests = []) {
 }
 
 // Documents other departments sent this one: released to its requests, shared in Messages,
-// or on a path through it.
+// on a path through it, or issued to it by the Chief.
 export function receivedBy(documents, requests, mine) {
   const released = new Set(requests.filter((r) => r.department === mine && r.documentId).map((r) => r.documentId))
   return documents.filter(
@@ -47,6 +51,7 @@ export function receivedBy(documents, requests, mine) {
       d.department !== mine &&
       (released.has(d.id) ||
         d.route?.stops.some((s) => s.dept === mine) ||
+        recipientOf(d, mine) ||
         d.history?.some((h) => h.action === `Shared with ${mine} in Messages`)),
   )
 }
@@ -74,9 +79,13 @@ export function followed(documents, requests, mine) {
 
 function following(documents, requests, mine) {
   if (mine === CHIEF) {
-    return documents
-      .filter((d) => d.route?.stops.some((s) => s.dept === CHIEF))
-      .map((d) => ({ id: d.id, kind: 'document', item: d, view: 'approvals' }))
+    // What's waiting for the Chief's signature, and the memos and orders it issued (to see
+    // acknowledgements come in).
+    return documents.flatMap((d) => {
+      if (d.department === CHIEF && isIssued(d)) return [{ id: d.id, kind: 'document', item: d, view: 'issued' }]
+      if (d.route?.stops.some((s) => s.dept === CHIEF)) return [{ id: d.id, kind: 'document', item: d, view: 'approvals' }]
+      return []
+    })
   }
   const reqs = requests
     .filter((r) => r.department === mine || r.to === mine)
@@ -102,6 +111,10 @@ export function partyOf(f, mine) {
   const { item } = f
   if (f.kind === 'request') return item.to === mine ? item.department : item.to
   if (item.department !== mine) return item.department
+  if (isIssued(item)) {
+    const ack = item.recipients.filter((r) => r.acknowledgedAt).sort((a, b) => new Date(b.acknowledgedAt) - new Date(a.acknowledgedAt))[0]
+    return ack?.dept ?? item.recipients[0].dept
+  }
   const acted = (item.route?.stops ?? []).filter((s) => s.at).sort((a, b) => new Date(b.at) - new Date(a.at))[0]
   return acted?.dept ?? 'Admin Dept'
 }

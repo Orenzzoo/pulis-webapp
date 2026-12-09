@@ -44,3 +44,20 @@ test('a department follows its uploads, what it received and its requests', () =
     ['DOC-1', 'Approved', 'Admin Dept'],
   ])
 })
+
+test('a memo the Chief issued counts as received and says who issued it', () => {
+  const memo = {
+    id: 'DOC-9', title: 'Holiday visibility', department: 'Office of the Chief', uploadedBy: 'PCol Station Chief',
+    recipients: [{ dept: 'HRAU Dept', acknowledgedAt: '', acknowledgedBy: '' }, { dept: 'WCPD Dept', acknowledgedAt: '2026-12-09T07:00:00Z', acknowledgedBy: 'PCpl Torres' }],
+    history: [h('2026-12-09T06:00:00Z', 'PCol Station Chief', 'Issued to HRAU Dept, WCPD Dept'), h('2026-12-09T07:00:00Z', 'PCpl Torres', 'Acknowledged by WCPD Dept')],
+  }
+  const all = [...docs, memo]
+  assert.ok(receivedBy(all, reqs, 'HRAU Dept').some((d) => d.id === 'DOC-9'))
+  assert.ok(!receivedBy(all, reqs, 'Inves Dept').some((d) => d.id === 'DOC-9'))
+  assert.deepEqual(docOrigin(memo, 'HRAU Dept', reqs), { dept: 'Office of the Chief', how: 'Issued by PCol Station Chief' })
+  assert.equal(activityLabel(memo.history[0]), 'Issued to you')
+  // The Chief follows its memo to see acknowledgements arrive.
+  const chief = followed(all, reqs, 'Office of the Chief').find((f) => f.id === 'DOC-9')
+  assert.equal(chief.view, 'issued')
+  assert.equal(partyOf(chief, 'Office of the Chief'), 'WCPD Dept')
+})
