@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
 import logo from '../assets/pulis-logo.png'
+import logoLight from '../assets/pulis-logo-light.png'
 import './Login.css'
 
 export default function Login() {
@@ -33,7 +34,11 @@ export default function Login() {
       <div className="login__overlay" />
 
       <section className="login__panel">
-        <img className="login__logo" src={logo} alt="PULIS – Police Unified Local Information System" />
+        {/* Dark lettering in the light theme, white lettering in the dark theme (CSS picks one). */}
+        <div className="login__brand">
+          <img className="login__logo login__logo--light" src={logo} alt="PULIS – Police Unified Local Information System" />
+          <img className="login__logo login__logo--dark" src={logoLight} alt="" aria-hidden="true" />
+        </div>
 
         <form className="login__card" onSubmit={handleSubmit}>
           <div className="login__intro">
