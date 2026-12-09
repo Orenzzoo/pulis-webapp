@@ -13,6 +13,7 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
   const [error, setError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [sending, setSending] = useState(false)
   const fileRef = useRef(null)
   const menuRef = useRef(null)
   const attachmentsRef = useRef(attachments)
@@ -29,7 +30,7 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
     [],
   )
 
-  const canSend = text.trim() || attachments.length
+  const canSend = (text.trim() || attachments.length) && !sending
 
   // Close the attach menu on a click outside it or on Escape.
   useEffect(() => {
@@ -72,15 +73,23 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
     )
   }
 
-  function submit(e) {
+  // Waits for the server: if sending fails, the text and attachments stay so nothing is lost.
+  async function submit(e) {
     e.preventDefault()
     if (!canSend) return
-    // `doc` is only here to label the chip; the message stores the ID.
-    onSend(text, attachments.map((a) => (a.kind === 'file' ? { kind: 'file', file: a.file } : { kind: 'document', documentId: a.documentId })))
-    attachments.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
-    setText('')
-    setAttachments([])
+    setSending(true)
     setError('')
+    try {
+      // `doc` is only here to label the chip; the message stores the ID.
+      await onSend(text, attachments.map((a) => (a.kind === 'file' ? { kind: 'file', file: a.file } : { kind: 'document', documentId: a.documentId })))
+      attachments.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
+      setText('')
+      setAttachments([])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSending(false)
+    }
   }
 
   // Enter sends, Shift+Enter adds a line, like Viber on a computer.

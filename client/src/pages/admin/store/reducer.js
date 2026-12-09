@@ -10,15 +10,6 @@ function fullName(firstName, lastName) {
 
 export function adminReducer(state, action) {
   switch (action.type) {
-    case 'shift/save': {
-      const { shiftId, start, end, assign } = action
-      return {
-        ...state,
-        shifts: state.shifts.map((s) => (s.id === shiftId ? { ...s, start, end } : s)),
-        personnel: state.personnel.map((p) => (p.id in assign ? { ...p, shiftId: assign[p.id] } : p)),
-      }
-    }
-
     case 'account/create': {
       const { account } = action
       const newPerson = {
@@ -27,7 +18,7 @@ export function adminReducer(state, action) {
         name: fullName(account.firstName, account.lastName),
         unit: account.department,
         status: 'on-duty',
-        shiftId: state.shifts[0]?.id ?? 'alpha',
+        shiftId: state.shifts?.[0]?.id ?? 'alpha',
       }
       return {
         ...state,
@@ -86,7 +77,7 @@ export function adminReducer(state, action) {
             name: fullName(target.firstName, target.lastName),
             unit: target.department,
             status: 'on-duty',
-            shiftId: state.shifts[0]?.id ?? 'alpha',
+            shiftId: state.shifts?.[0]?.id ?? 'alpha',
           },
         ]
       }
@@ -97,7 +88,6 @@ export function adminReducer(state, action) {
         personnel,
       }
     }
-
     // One person's status and/or note for a date. Either may be left out to keep the old one.
     case 'attendance/mark': {
       const { date, personnelId, status, note, by, at } = action

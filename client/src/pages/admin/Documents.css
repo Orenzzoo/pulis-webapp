@@ -1,9 +1,9 @@
 /* Documents page. Builds on the .requests layout, table, toolbar and detail panel in Requests.css. */
-.documents {
+.requests.documents {
   grid-template-areas: 'head' 'tabs' 'main';
 }
 
-.documents.has-detail {
+.requests.documents.has-detail {
   grid-template-areas:
     'head head'
     'tabs tabs'
@@ -476,7 +476,7 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
-  .documents.has-detail {
+  .requests.documents.has-detail {
     grid-template-areas: 'head' 'tabs' 'main';
   }
 }
@@ -534,6 +534,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
   background: var(--neutral-soft);
 }
 
@@ -589,4 +590,16 @@
   .formsplit.is-preview .formsplit__form {
     display: none;
   }
+}
+
+/* "reload the page" inside the preview status line */
+.formsplit__status { flex-wrap: wrap; }
+.linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

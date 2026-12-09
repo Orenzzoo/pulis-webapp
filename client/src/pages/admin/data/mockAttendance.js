@@ -15,18 +15,22 @@ function entry(date, person, status, note, k) {
   return { status, note, markedBy: MARKERS[k % 2], markedAt: markedAt(date, person.shiftId) }
 }
 
-export function seedAttendance(personnel, today) {
+// `shiftOn(date, person)` is the person's shift that day from the duty schedule, or null on a
+// day off; only people on a shift get a roll call entry.
+export function seedAttendance(personnel, today, shiftOn = (_date, p) => p.shiftId) {
   const attendance = {}
 
   // Today: 4 absent and 2 AWOL as on the mockup. The night batch (Charlie) hasn't had its roll
   // call yet, apart from the two already reported, so "Mark all on duty" has something to do.
   attendance[today] = {}
   personnel.forEach((p, i) => {
+    const shift = shiftOn(today, p)
+    if (!shift) return
     let status = 'on-duty'
     let note = ''
     if (ABSENT_INDEXES.includes(i)) [status, note] = ['absent', 'Called in sick']
     else if (AWOL_INDEXES.includes(i)) [status, note] = ['awol', 'No call, no show']
-    else if (p.shiftId === 'charlie') return
+    else if (shift === 'charlie') return
     attendance[today][p.id] = entry(today, p, status, note, 0)
   })
 
@@ -34,6 +38,7 @@ export function seedAttendance(personnel, today) {
     const date = addDays(today, -k)
     attendance[date] = {}
     personnel.forEach((p, i) => {
+      if (!shiftOn(date, p)) return
       let status = 'on-duty'
       let note = ''
       if ((i + k * 5) % 23 === 0) [status, note] = ['absent', 'Sick']

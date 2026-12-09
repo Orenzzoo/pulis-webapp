@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
 import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
+import IssuedPanel from './IssuedPanel.jsx'
 import RoutePanel from './RoutePanel.jsx'
+import { isIssued } from '../utils/issuances.js'
 
 // In review -> Validating -> Approved/Declined -> Released
 function StatusTracker({ doc }) {
@@ -24,8 +26,10 @@ function StatusTracker({ doc }) {
 // Without onAdvance/onDecline it's read-only: departments track their uploads, Admin reviews them.
 // A document sent along a path shows the path instead of Admin's review steps; `mine` and
 // `routeActions` ({ onApprove, onReturn, onResend, onPrinted }) let the right department act on it.
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {} }) {
+// A memo or order from the Chief shows who it went to; `onAcknowledge` lets a recipient confirm it.
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, onAcknowledge }) {
   const routed = Boolean(doc.route)
+  const issued = isIssued(doc)
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -50,7 +54,9 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </button>
       </header>
 
-      {routed ? (
+      {issued ? (
+        <IssuedPanel doc={doc} mine={mine} onAcknowledge={onAcknowledge} />
+      ) : routed ? (
         <RoutePanel
           doc={doc}
           mine={mine}
@@ -69,9 +75,9 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         <dd>{typeLabel}</dd>
         <dt>Department</dt>
         <dd>{doc.department}</dd>
-        <dt>Uploaded by</dt>
+        <dt>{issued ? 'Issued by' : 'Uploaded by'}</dt>
         <dd>{doc.uploadedBy}</dd>
-        <dt>Uploaded</dt>
+        <dt>{issued ? 'Issued' : 'Uploaded'}</dt>
         <dd>{fmtWhen(doc.createdAt)}</dd>
         {doc.notes && (
           <>

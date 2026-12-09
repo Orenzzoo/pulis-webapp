@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { CheckCheck, ChevronLeft, ChevronRight, Users, X } from 'lucide-react'
 import AttendanceRow from './components/AttendanceRow.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
+import { assignmentsOn, shiftsOn } from '../../utils/schedule.js'
 import {
   addDays,
   ATTENDANCE_STATUSES,
@@ -19,47 +20,42 @@ import './Attendance.css'
 
 const STATUS_IDS = [...ATTENDANCE_STATUSES.map((s) => s.id), NOT_MARKED]
 
-// Roll call: pick a date and a batch, then set each person's status for that day.
+// Roll call: pick a date and a batch, then set each person's status for that day. Who is on
+// each batch that day comes from Operations' duty schedule.
 export default function AttendancePage() {
-  const { shifts, personnel, attendance, today, markAttendance, markAllOnDuty } = useAdminStore()
+  const { schedules, personnel, attendance, today, markAttendance, markAllOnDuty } = useAdminStore()
   const [params, setParams] = useSearchParams()
 
   // A typed-in or stale URL falls back to today and the first batch.
   const date = isValidKey(params.get('date')) ? params.get('date') : today
-  const shift = shifts.find((s) => s.id === params.get('batch')) ?? shifts[0]
+  const shifts = useMemo(() => shiftsOn(schedules, date), [schedules, date])
+  const onDay = useMemo(() => assignmentsOn(schedules, date), [schedules, date])
+  const shift = shifts.find((s) => s.id === params.get('batch')) ?? shifts[0] ?? { id: '', name: 'No schedule' }
+  const shiftId = shift.id
   const readOnly = date > today // 'YYYY-MM-DD' strings sort like dates
 
   // Clicking a count shows only that status. Changing date or batch clears it.
   const filter = STATUS_IDS.includes(params.get('status')) ? params.get('status') : null
   const select = (change) => {
-    const next = { date, batch: shift.id, ...change }
+    const next = { date, batch: shiftId, ...change }
     if ('date' in change || 'batch' in change) delete next.status
     else if (!('status' in change) && filter) next.status = filter
     if (!next.status) delete next.status
     setParams(next, { replace: true })
   }
 
-  const shiftId = shift?.id ?? ''
-  const crew = useMemo(() => personnel.filter((p) => p.shiftId === shiftId), [personnel, shiftId])
+  const crew = useMemo(() => personnel.filter((p) => onDay[p.id] === shiftId), [personnel, onDay, shiftId])
   const day = attendance[date] ?? {}
   const counts = useMemo(() => countStatuses(attendance, date, crew), [attendance, date, crew])
   const unmarked = useMemo(() => crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED), [attendance, date, crew])
   // The filtered rows are picked when the filter is chosen, so someone changed to another status
   // stays in view until the next click instead of vanishing mid roll call.
-  const filterKey = filter ? `${date}|${shiftId}|${filter}` : null
+  const filterKey = filter ? `${date}|${shift.id}|${filter}` : null
   const [picked, setPicked] = useState({ key: null, ids: [] })
   if (filterKey && picked.key !== filterKey) {
     setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
   }
   const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
-
-  if (!shift) {
-    return (
-      <main className="attendance">
-        <p className="attendance__empty">No shift batches configured.</p>
-      </main>
-    )
-  }
 
   return (
     <main className="attendance">
@@ -97,7 +93,7 @@ export default function AttendancePage() {
 
       <nav className="viewtabs" aria-label="Batches">
         {shifts.map((s) => {
-          const left = personnel.filter((p) => p.shiftId === s.id && statusOn(attendance, date, p.id) === NOT_MARKED).length
+          const left = personnel.filter((p) => onDay[p.id] === s.id && statusOn(attendance, date, p.id) === NOT_MARKED).length
           return (
             <button key={s.id} className={s.id === shift.id ? 'is-active' : ''} onClick={() => select({ batch: s.id })}>
               {s.name}
@@ -145,8 +141,10 @@ export default function AttendancePage() {
 
         {readOnly && <p className="attendance__notice">You can't mark attendance for a future date.</p>}
 
-        {crew.length === 0 ? (
-          <p className="attendance__empty">No personnel in this batch. Assign people from the schedule on Home.</p>
+        {shifts.length === 0 ? (
+          <p className="attendance__empty">No duty schedule covers {fmtDayKey(date)}. Operations makes the schedule.</p>
+        ) : crew.length === 0 ? (
+          <p className="attendance__empty">Nobody is scheduled on this batch that day.</p>
         ) : shown.length === 0 ? (
           <p className="attendance__empty">Nobody in {shift.name} is {STATUS_LABEL[filter].toLowerCase()}.</p>
         ) : (

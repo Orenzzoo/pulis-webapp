@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { ClipboardCheck, FileText, House, Mail, Megaphone, Users } from 'lucide-react'
+import { CalendarRange, ClipboardCheck, FileText, House, Mail, Megaphone, Users } from 'lucide-react'
 import AdminStoreProvider from './store/AdminStoreProvider.jsx'
 import TopBar from '../../components/TopBar.jsx'
 import { useAdminSearch } from './utils/useAdminSearch.js'
@@ -9,7 +9,8 @@ import './Admin.css'
 const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
   { label: 'Attendance', Icon: ClipboardCheck, to: '/admin/attendance' },
-  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'approvals' },
+  { label: 'Schedule', Icon: CalendarRange, to: '/admin/schedule' },
+  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'documents' },
   { label: 'Messages', Icon: Mail, to: '/admin/messages', badge: 'messages' },
   { label: 'Announcements', Icon: Megaphone, to: '/admin/announcements', badge: 'announcements' },
   { label: 'Accounts', Icon: Users, to: '/admin/accounts' },

@@ -3,6 +3,7 @@ import { useSession } from '../session/useSession.js'
 import { useRecords } from '../records/useRecords.js'
 import { useMessages } from '../messages/useMessages.js'
 import { useAnnouncements } from '../announcements/useAnnouncements.js'
+import { receivedBy } from '../utils/activity.js'
 import {
   announcementItems,
   documentItems,
@@ -40,6 +41,7 @@ export function useSearchItems(nav, enabled = true) {
       seesAll: account.role === 'Admin' || isChief,
       docsPath,
       typeLabel: (id) => typeMap.get(id) ?? id,
+      received: new Set(receivedBy(documents, requests, account.department).map((d) => d.id)),
     }
 
     return [

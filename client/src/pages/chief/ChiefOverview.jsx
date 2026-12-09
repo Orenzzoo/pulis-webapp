@@ -7,6 +7,7 @@ import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import { useAdminStore } from '../admin/store/useAdminStore.js'
 import { needsAttention, onShiftAt } from '../admin/utils/attention.js'
 import { useNow } from '../admin/utils/useNow.js'
+import { dayKey } from '../admin/utils/attendance.js'
 import { useOpsStore } from '../operations/store/useOpsStore.js'
 import { isOngoing } from '../operations/utils/interventions.js'
 import { fmtAgo } from '../../utils/date.js'
@@ -22,7 +23,7 @@ function greeting(now) {
 }
 
 // The Chief's home: the whole station on one page, read-only. Same calm layout as Admin's
-// home, with a department-by-department table instead of the Log request button.
+// home, with a department-by-department table instead of the Log walk-in request button.
 export default function ChiefOverview() {
   const navigate = useNavigate()
   const { shifts, personnel, requests, documents, departments, issues, docTypes } = useAdminStore()
@@ -117,8 +118,16 @@ export default function ChiefOverview() {
                 {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
             </div>
+            <Link className="card__link" to="/chief/schedule">
+              Full schedule <ArrowRight size={14} />
+            </Link>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} />
+          <ScheduleTimeline
+            shifts={shifts}
+            personnel={personnel}
+            now={now}
+            onSelect={(id) => navigate(`/chief/schedule?date=${dayKey()}&shift=${id}`)}
+          />
         </section>
 
         <section className="card depts">

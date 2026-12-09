@@ -214,7 +214,7 @@ export async function renderFormPdf(template, values) {
       const mid = x + boxW / 2
       // Memos print the name with no line; forms want a line to sign on.
       const centered = b.line !== false
-      const name = clean(b.name).toUpperCase()
+      const name = clean(b.name).replace(/\s*\n\s*/g, ' ').toUpperCase() // one line, whatever was pasted
       if (name) {
         const width = bold.widthOfTextAtSize(name, 12)
         ctx.page.drawText(name, { x: centered ? mid - width / 2 : x, y: ctx.y + 4, size: 12, font: bold, color: INK })

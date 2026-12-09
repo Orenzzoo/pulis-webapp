@@ -68,7 +68,8 @@ export default function LiveRecordsProvider({ children }) {
     }
 
     return {
-      async createRequest(fields, { note = 'Logged request' } = {}) {
+      // `fields.to` is the department asked (default the Admin Dept).
+      async createRequest(fields, { note = 'Sent request' } = {}) {
         const id = await call('create_request', {
           p_department: fields.department ?? '',
           p_requester: fields.requester ?? '',
@@ -77,9 +78,25 @@ export default function LiveRecordsProvider({ children }) {
           p_due: fields.due ? dateFromDue(fields.due) : null,
           p_urgent: Boolean(fields.urgent),
           p_note: note,
+          p_to: fields.to ?? null,
         })
         const next = await refresh()
         return next.requests.find((r) => r.dbId === id)
+      },
+      // Upload a file and release the request with it, in one step. Throws so the form can say why.
+      async releaseWithFile(id, fields, file) {
+        const filePath = await uploadFile(departmentId, file)
+        await call('release_request_with_file', {
+          p_id: reqId(id),
+          p_type: fields.type,
+          p_title: fields.title,
+          p_ref_no: fields.refNo ?? '',
+          p_file_path: filePath,
+          p_file_name: file.name,
+          p_mime: file.type,
+          p_size: file.size,
+        })
+        await refresh()
       },
       startRequest: (id) => run('start_request', { p_id: reqId(id) }),
       releaseRequest: (id, documentId = null) =>
@@ -126,6 +143,25 @@ export default function LiveRecordsProvider({ children }) {
       returnDocument: (id, reason) => run('return_document', { p_id: docId(id), p_reason: reason }),
       resendDocument: (id) => run('resend_document', { p_id: docId(id) }),
       markPrinted: (id) => run('mark_printed', { p_id: docId(id) }),
+
+      // The Chief issues a memo or order to departments (`to`: names); it goes out released.
+      async issueDocument(fields, file, to) {
+        const filePath = await uploadFile(departmentId, file)
+        const id = await call('issue_document', {
+          p_type: fields.type,
+          p_title: fields.title,
+          p_ref_no: fields.refNo ?? '',
+          p_notes: fields.notes ?? '',
+          p_file_path: filePath,
+          p_file_name: file.name,
+          p_mime: file.type,
+          p_size: file.size,
+          p_to: to,
+        })
+        const next = await refresh()
+        return next.documents.find((d) => d.dbId === id)
+      },
+      acknowledgeDocument: (id) => run('acknowledge_document', { p_id: docId(id) }),
     }
   }, [refresh, departmentId])
 

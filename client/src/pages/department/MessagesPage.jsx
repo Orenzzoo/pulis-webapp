@@ -27,7 +27,7 @@ export default function MessagesPage() {
   // that arrive while it's open.
   useEffect(() => {
     if (selected) markRead(selected)
-  }, [selected, markRead])
+  }, [selected, thread, markRead])
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
 

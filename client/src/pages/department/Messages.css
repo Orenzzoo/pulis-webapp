@@ -75,16 +75,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.deptavatar {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: #ffffff;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
 /* ---------- Chat list ---------- */
 .convlist {
   display: flex;

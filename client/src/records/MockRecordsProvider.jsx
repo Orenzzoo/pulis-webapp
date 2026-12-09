@@ -5,6 +5,7 @@ import { CHAT_PARTIES, DEPARTMENTS, DOC_TYPES } from './constants.js'
 import { DOCUMENTS, REQUESTS } from './mockRecords.js'
 import { displayName } from '../utils/account.js'
 import { canDecline, NEXT_STEP } from '../utils/documents.js'
+import { issueNote, needsAcknowledging } from '../utils/issuances.js'
 import { CHIEF_STOP, isWaitingFor, makeRoute, stopLabel } from '../utils/routes.js'
 import { useSession } from '../session/useSession.js'
 
@@ -41,12 +42,15 @@ export default function MockRecordsProvider({ children }) {
   const actions = useMemo(() => {
     // Every change is stamped with who made it (history entries, uploads).
     const dispatch = (action) => rawDispatch({ ...action, by: currentUser })
-    return {
-      // Admin logs requests that came in on paper; departments file their own from Documents.
-      createRequest(fields, { note = 'Logged request' } = {}) {
+    const api = {
+      // Any department asks another (`fields.to`, default the Admin Dept). Admin also logs
+      // walk-in requests to Admin on another department's behalf (`fields.department`).
+      createRequest(fields, { note = 'Sent request' } = {}) {
         const now = new Date().toISOString()
         const request = {
           purpose: '',
+          department,
+          to: 'Admin Dept',
           ...fields,
           id: nextId('REQ', latestRef.current.requests),
           status: 'pending',
@@ -63,6 +67,11 @@ export default function MockRecordsProvider({ children }) {
       startRequest: (id) => dispatch({ type: 'request/start', id }),
       releaseRequest: (id, documentId = null) => dispatch({ type: 'request/release', id, documentId }),
       declineRequest: (id, reason) => dispatch({ type: 'request/decline', id, reason }),
+      // The asked department uploads the file and releases the request with it.
+      releaseWithFile(id, fields, file) {
+        const doc = api.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${id}` })
+        dispatch({ type: 'request/release', id, documentId: doc.id })
+      },
 
       // Mock upload: the file lives in memory as an object URL until reload.
       // New uploads start in review; `status` lets the request release flow file one as released.
@@ -89,6 +98,16 @@ export default function MockRecordsProvider({ children }) {
         latestRef.current = { ...latestRef.current, documents: [document, ...latestRef.current.documents] }
         dispatch({ type: 'document/add', document })
         return document
+      },
+      // The Chief issues a memo or order straight to departments (`to`: names), already released.
+      issueDocument(fields, file, to) {
+        if (department !== CHIEF_STOP) return null
+        const recipients = to.map((dept) => ({ dept, acknowledgedAt: '', acknowledgedBy: '' }))
+        return api.addDocument({ ...fields, recipients }, file, { status: 'released', note: issueNote(to, DEPARTMENTS) })
+      },
+      acknowledgeDocument(id) {
+        const doc = latestRef.current.documents.find((d) => d.id === id)
+        if (doc && needsAcknowledging(doc, department)) dispatch({ type: 'document/acknowledge', id, dept: department })
       },
       advanceDocument(id) {
         const doc = latestRef.current.documents.find((d) => d.id === id)
@@ -128,6 +147,7 @@ export default function MockRecordsProvider({ children }) {
         if (doc && canDecline(doc)) dispatch({ type: 'document/status', id, status: 'declined', reason, note: `Declined: ${reason}` })
       },
     }
+    return api
   }, [currentUser, department])
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])

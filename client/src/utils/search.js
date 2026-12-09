@@ -67,9 +67,10 @@ export function pageItems(nav) {
     .map((n) => ({ key: `page:${n.to}`, group: 'pages', title: n.label, where: ['Menu'], to: n.to, text: haystack(n.label) }))
 }
 
-// Admin and the Chief see every department's documents; a department sees its own uploads and
-// the ones waiting on (or passed through) its stop on a path — the same lists its pages show.
-export function documentItems(documents, { mine, seesAll, docsPath, typeLabel }) {
+// Admin and the Chief see every department's documents; a department sees its own uploads,
+// the ones waiting on (or passed through) its stop on a path, and what other departments sent
+// it (`received`: ids from receivedBy()) — the same lists its pages show.
+export function documentItems(documents, { mine, seesAll, docsPath, typeLabel, received = new Set() }) {
   return documents.flatMap((d) => {
     const own = d.department === mine
     const onPath = d.route?.stops.some((s) => s.dept === mine)
@@ -81,6 +82,9 @@ export function documentItems(documents, { mine, seesAll, docsPath, typeLabel })
     } else if (onPath) {
       tab = 'For our approval'
       to = withQuery(docsPath, { view: 'approvals', id: d.id })
+    } else if (received.has(d.id)) {
+      tab = 'Received'
+      to = withQuery(docsPath, { view: 'received', id: d.id })
     } else return []
     return [{
       key: `doc:${d.id}`,
@@ -94,18 +98,27 @@ export function documentItems(documents, { mine, seesAll, docsPath, typeLabel })
   })
 }
 
+// The Chief sees every request. Everyone else sees the ones they sent and the ones they were
+// asked for (Admin's are both in its Requests tab).
 export function requestItems(requests, { mine, seesAll, docsPath }) {
+  const isAdmin = mine === 'Admin Dept'
+  const isChief = seesAll && !isAdmin
   return requests
-    .filter((r) => seesAll || r.department === mine)
-    .map((r) => ({
-      key: `req:${r.id}`,
-      group: 'requests',
-      title: r.title,
-      meta: `${r.id} · ${r.department} · ${r.requester}`,
-      where: ['Documents', seesAll ? (mine === 'Admin Dept' ? 'Requests' : 'All requests') : 'Our requests'],
-      to: withQuery(docsPath, { view: 'requests', id: r.id }),
-      text: haystack(r.id, r.title, r.department, r.requester),
-    }))
+    .filter((r) => isChief || r.department === mine || r.to === mine)
+    .map((r) => {
+      const asked = r.to === mine
+      const view = isChief || isAdmin || !asked ? 'requests' : 'asked'
+      const tab = isChief ? 'All requests' : isAdmin ? 'Requests' : asked ? 'Asked of us' : 'Our requests'
+      return {
+        key: `req:${r.id}`,
+        group: 'requests',
+        title: r.title,
+        meta: `${r.id} · ${r.department} → ${r.to} · ${r.requester}`,
+        where: ['Documents', tab],
+        to: withQuery(docsPath, { view, id: r.id }),
+        text: haystack(r.id, r.title, r.department, r.to, r.requester),
+      }
+    })
 }
 
 // One item per conversation (find "Inves") and one per message (find what was said).

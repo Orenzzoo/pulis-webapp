@@ -62,8 +62,8 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
       >
         <header className="modal__head" style={{ '--shift': 'var(--blue)' }}>
           <div>
-            <h2 id="new-request-title">Log a document request</h2>
-            <p>For requests that came in by paper, phone or walk-in</p>
+            <h2 id="new-request-title">Log a walk-in request</h2>
+            <p>Someone asked the Admin Dept on paper, by phone or in person. Log it here so it's tracked.</p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -104,7 +104,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
         {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Saving…' : 'Log request'}</button>
+          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Saving…' : 'Log walk-in request'}</button>
         </footer>
       </form>
     </div>

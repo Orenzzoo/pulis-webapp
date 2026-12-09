@@ -9,21 +9,26 @@ import { useUnreadMessages } from '../messages/useMessages.js'
 import { useUnreadAnnouncements } from '../announcements/useAnnouncements.js'
 import AnnouncementBanner from './AnnouncementBanner.jsx'
 import { useRecords } from '../records/useRecords.js'
+import { useActivity } from '../records/useActivity.js'
 import { waitingFor } from '../utils/routes.js'
 
 // Shared by every role: logo on the left, links (icon + label, gold underline on the current page)
 // centred, search and the account menu on the right. `nav` items with `to` are built pages; the
-// rest show dimmed as "coming soon". `badge: 'messages'`, `'announcements'` or `'approvals'`
-// (documents waiting at this department's stop on a path) shows that count on the item. Department roles also get the Chief's newest unread announcement as a strip below.
+// rest show dimmed as "coming soon". `badge: 'messages'`, `'announcements'` or `'documents'`
+// (new since you last looked, plus anything waiting for your approval) shows that count on the item. Department roles also get the Chief's newest unread announcement as a strip below.
 // `useSearchExtras` is a hook from the role's layout returning items only that role can search.
 export default function TopBar({ nav, useSearchExtras = useNoExtraSearch }) {
   const { account } = useSession()
   const { documents } = useRecords()
-  const approvals = useMemo(() => waitingFor(documents, account.department).length, [documents, account.department])
+  const { fresh } = useActivity()
+  const documentsBadge = useMemo(() => {
+    const waiting = waitingFor(documents, account.department)
+    return new Set([...fresh.map((f) => f.id), ...waiting.map((d) => d.id)]).size
+  }, [documents, account.department, fresh])
   const unread = {
     messages: useUnreadMessages(),
     announcements: useUnreadAnnouncements(),
-    approvals,
+    documents: documentsBadge,
   }
   return (
     <>

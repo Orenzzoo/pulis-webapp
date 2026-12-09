@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Plus } from 'lucide-react'
 import ScheduleTimeline from './components/ScheduleTimeline.jsx'
-import ShiftModal from './components/ShiftModal.jsx'
 import AttentionTable from './components/AttentionTable.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { needsAttention, onShiftAt } from './utils/attention.js'
+import { askedOf } from '../../utils/requests.js'
 import { useNow } from './utils/useNow.js'
-import { NOT_MARKED } from './utils/attendance.js'
+import { dayKey, NOT_MARKED } from './utils/attendance.js'
 
 function greeting(now) {
   const h = now.getHours()
@@ -20,8 +20,7 @@ function greeting(now) {
 // and one "Needs attention" list that merges open requests and personnel issues.
 export default function AdminDashboard() {
   const navigate = useNavigate()
-  const { shifts, personnel, requests, issues, saveShift: storeShift } = useAdminStore()
-  const [openShiftId, setOpenShiftId] = useState(null)
+  const { shifts, personnel, requests, issues } = useAdminStore()
 
   const { total, onDuty, absent, awol, notMarked } = useMemo(() => {
     const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
@@ -39,16 +38,13 @@ export default function AdminDashboard() {
   const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
+  // Only what departments asked of Admin; what Admin asked others is theirs to prepare.
   const { rows, openRequests } = useMemo(() => {
-    const list = needsAttention(requests, issues, now)
+    const list = needsAttention(askedOf(requests, 'Admin Dept'), issues, now)
     return { rows: list, openRequests: list.filter((r) => r.kind === 'request').length }
   }, [requests, issues, now])
-  const openShift = shifts.find((s) => s.id === openShiftId)
-
-  function saveShift(change) {
-    storeShift(change)
-    setOpenShiftId(null)
-  }
+  // Operations owns the schedule; a batch opens its crew on the read-only schedule page.
+  const openShift = (id) => navigate(`/admin/schedule?date=${dayKey()}&shift=${id}`)
 
   return (
     <>
@@ -59,7 +55,7 @@ export default function AdminDashboard() {
             <h1>{greeting(now)}, Admin</h1>
           </div>
           <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
-            <Plus size={16} strokeWidth={2.4} /> Log request
+            <Plus size={16} strokeWidth={2.4} /> Log walk-in request
           </button>
         </div>
       </section>
@@ -101,9 +97,11 @@ export default function AdminDashboard() {
                 {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
             </div>
-            <span className="schedule__hint">Click a batch to see or edit who's assigned</span>
+            <Link className="card__link" to="/admin/schedule">
+              Full schedule <ArrowRight size={14} />
+            </Link>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} onSelect={setOpenShiftId} />
+          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} onSelect={openShift} />
         </section>
 
         <section className="card attention">
@@ -125,16 +123,6 @@ export default function AdminDashboard() {
         </section>
       </main>
 
-      {openShift && (
-        <ShiftModal
-          key={openShift.id}
-          shift={openShift}
-          shifts={shifts}
-          personnel={personnel}
-          onSave={saveShift}
-          onClose={() => setOpenShiftId(null)}
-        />
-      )}
     </>
   )
 }

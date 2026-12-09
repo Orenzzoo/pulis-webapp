@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Login from './pages/Login.jsx'
+import { DEPARTMENT_FORMS } from './pages/department/data/departmentForms.js'
 import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
 
 // Route-level code splitting keeps initial RAM and JS parse time small on lower-spec station PCs:
@@ -21,6 +22,8 @@ const DeptDocumentsPage = lazy(() => import('./pages/department/DeptDocumentsPag
 const MessagesPage = lazy(() => import('./pages/department/MessagesPage.jsx'))
 const AnnouncementsPage = lazy(() => import('./pages/department/AnnouncementsPage.jsx'))
 const DepartmentLayout = lazy(() => import('./pages/department/DepartmentLayout.jsx'))
+const FormsPage = lazy(() => import('./pages/department/FormsPage.jsx'))
+const SchedulePage = lazy(() => import('./pages/schedule/SchedulePage.jsx'))
 const ChiefLayout = lazy(() => import('./pages/chief/ChiefLayout.jsx'))
 const ChiefOverview = lazy(() => import('./pages/chief/ChiefOverview.jsx'))
 const ChiefAnnouncementsPage = lazy(() => import('./pages/chief/ChiefAnnouncementsPage.jsx'))
@@ -30,49 +33,53 @@ export default function App() {
     <ErrorBoundary>
       <Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Loading…</div>}>
         <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
-          {/* Requests moved into Documents; keep old links working */}
-          <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
-          <Route path="documents" element={<DocumentsPage />} />
-          <Route path="attendance" element={<AttendancePage />} />
-          <Route path="messages" element={<MessagesPage />} />
-          <Route path="announcements" element={<AnnouncementsPage />} />
-          <Route path="accounts" element={<AccountsPage />} />
-        </Route>
-        <Route path="/operations" element={<OperationsLayout />}>
-          <Route index element={<InterventionsPage />} />
-          <Route path="reports" element={<OpsReportsPage />} />
-          <Route path="documents" element={<DeptDocumentsPage />} />
-          <Route path="messages" element={<MessagesPage />} />
-          <Route path="announcements" element={<AnnouncementsPage />} />
-        </Route>
-        <Route path="/pcr" element={<PcrLayout />}>
-          <Route index element={<DailyReportPage />} />
-          <Route path="reports" element={<PcrReportsPage />} />
-          <Route path="documents" element={<DeptDocumentsPage />} />
-          <Route path="messages" element={<MessagesPage />} />
-          <Route path="announcements" element={<AnnouncementsPage />} />
-        </Route>
-        {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home */}
-        {DEPARTMENT_ROLES.map(({ slug, role }) => (
-          <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} />}>
-            <Route index element={<DeptDocumentsPage />} />
+          <Route path="/" element={<Login />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            {/* Requests moved into Documents; keep old links working */}
+            <Route path="requests" element={<Navigate to="/admin/documents?view=requests" replace />} />
+            <Route path="documents" element={<DocumentsPage />} />
+            <Route path="attendance" element={<AttendancePage />} />
+            <Route path="schedule" element={<SchedulePage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+          </Route>
+          <Route path="/operations" element={<OperationsLayout />}>
+            <Route index element={<InterventionsPage />} />
+            <Route path="reports" element={<OpsReportsPage />} />
+            <Route path="schedule" element={<SchedulePage canEdit />} />
+            <Route path="documents" element={<DeptDocumentsPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
           </Route>
-        ))}
-        {/* Chief of Police: the whole station, read-only */}
-        <Route path="/chief" element={<ChiefLayout />}>
-          <Route index element={<ChiefOverview />} />
-          <Route path="documents" element={<DeptDocumentsPage stationWide />} />
-          <Route path="operations" element={<OpsReportsPage readOnly />} />
-          <Route path="pcr" element={<PcrReportsPage readOnly />} />
-          <Route path="messages" element={<MessagesPage />} />
-          <Route path="announcements" element={<ChiefAnnouncementsPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/pcr" element={<PcrLayout />}>
+            <Route index element={<DailyReportPage />} />
+            <Route path="reports" element={<PcrReportsPage />} />
+            <Route path="documents" element={<DeptDocumentsPage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
+          </Route>
+          {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home; Inves also has Forms */}
+          {DEPARTMENT_ROLES.map(({ slug, role }) => (
+            <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} hasForms={slug in DEPARTMENT_FORMS} />}>
+              <Route index element={<DeptDocumentsPage />} />
+              {DEPARTMENT_FORMS[slug] && <Route path="forms" element={<FormsPage forms={DEPARTMENT_FORMS[slug]} base={`/${slug}`} />} />}
+              <Route path="messages" element={<MessagesPage />} />
+              <Route path="announcements" element={<AnnouncementsPage />} />
+            </Route>
+          ))}
+          {/* Chief of Police: the whole station, read-only */}
+          <Route path="/chief" element={<ChiefLayout />}>
+            <Route index element={<ChiefOverview />} />
+            <Route path="documents" element={<DeptDocumentsPage stationWide />} />
+            <Route path="schedule" element={<SchedulePage />} />
+            <Route path="operations" element={<OpsReportsPage readOnly />} />
+            <Route path="pcr" element={<PcrReportsPage readOnly />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="announcements" element={<ChiefAnnouncementsPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

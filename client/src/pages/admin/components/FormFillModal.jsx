@@ -9,7 +9,8 @@ import { usePdfPreview } from '../utils/usePdfPreview.js'
 
 // Loads the full form definition on demand when passed a lightweight catalog entry, then mounts
 // the live form + PDF preview editor.
-export default function FormFillModal({ template, onSave, onClose }) {
+// `saveLabel` names the save button for where the PDF goes next (the Chief's memo uses it as the file to issue).
+export default function FormFillModal({ template, onSave, onClose, saveLabel = 'Save to documents' }) {
   const [loaded, setLoaded] = useState(() => (template.fields ? template : null))
   const [loadError, setLoadError] = useState('')
   useEscapeKey(onClose)
@@ -57,12 +58,12 @@ export default function FormFillModal({ template, onSave, onClose }) {
     )
   }
 
-  return <FormFillEditor template={loaded} onSave={onSave} onClose={onClose} />
+  return <FormFillEditor template={loaded} onSave={onSave} onClose={onClose} saveLabel={saveLabel} />
 }
 
 // Fill a template with the PDF beside it, updating as you type; then download it or file it
 // under Documents. On a phone the form and the preview take turns (Form / Preview).
-function FormFillEditor({ template, onSave, onClose }) {
+function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -106,7 +107,11 @@ function FormFillEditor({ template, onSave, onClose }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
       console.error(err)
-      setFailed("Couldn't build the PDF. Check the fields and try again.")
+      setFailed(
+        preview.failed === 'load'
+          ? "Couldn't load the PDF tools. Reload the page and try again."
+          : "Couldn't build the PDF. Check the fields and try again.",
+      )
     } finally {
       setBusy(false)
     }
@@ -182,7 +187,13 @@ function FormFillEditor({ template, onSave, onClose }) {
 
           <section className="formsplit__preview" aria-label="Live preview">
             <p className="formsplit__status" aria-live="polite">
-              {preview.failed ? (
+              {preview.failed === 'load' ? (
+                <>
+                  Couldn't load the preview. Check your connection, then
+                  <button type="button" className="linkbtn" onClick={() => window.location.reload()}>reload the page</button>
+                  (what you typed here will be lost).
+                </>
+              ) : preview.failed ? (
                 "Preview couldn't update. Keep typing or check the fields."
               ) : preview.building ? (
                 <><Loader2 size={13} className="spin" /> Updating preview…</>
@@ -195,7 +206,7 @@ function FormFillEditor({ template, onSave, onClose }) {
               // zoom and print.
               <iframe className="pdfpreview" src={`${preview.url}#navpanes=0&view=FitH`} title={`${template.name} preview`} />
             ) : (
-              <div className="formsplit__placeholder">Building the preview…</div>
+              <div className="formsplit__placeholder">{preview.failed ? 'No preview yet.' : 'Building the preview…'}</div>
             )}
           </section>
         </div>
@@ -207,7 +218,7 @@ function FormFillEditor({ template, onSave, onClose }) {
             <Download size={15} /> Download PDF
           </button>
           <button type="submit" className="btn btn--primary" disabled={busy}>
-            <FileUp size={15} /> {busy ? 'Building PDF…' : 'Save to documents'}
+            <FileUp size={15} /> {busy ? 'Building PDF…' : saveLabel}
           </button>
         </footer>
       </form>

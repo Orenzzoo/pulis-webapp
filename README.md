@@ -65,7 +65,7 @@ npm --prefix client run build
 - **PCR.** A daily activity report that writes the group chat post, a list of submitted reports,
   and a documents page.
 - **Logistics, Police Clearance, TOC, Inves, HRAU and WCPD.** A documents page (upload files,
-  request documents from Admin), Messages and Announcements. Sign in as `logistics.staff`,
+  request documents from any department), Messages and Announcements. Sign in as `logistics.staff`,
   `clearance.staff`, `toc.staff`, `inves.staff`, `hrau.staff` or `wcpd.staff`.
 - **Chief of Police.** A read-only overview of the whole station (personnel, shifts, every
   department's requests and documents, Operations and PCR reports) and chats with every department.
@@ -89,8 +89,8 @@ L31-35).
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Documents, requests and paths are live on Supabase when `client/.env` is set (`client/src/records/LiveRecordsProvider.jsx`); everything else still runs on mock stores in memory. |
-| Database & storage (`supabase/`) | Live on dev Supabase: 23 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–005`, `seed.sql`). |
+| Frontend (`client/`) | Documents, requests, paths, the Chief's memos and orders, and messages are live on Supabase when `client/.env` is set (`client/src/records/`, `client/src/messages/`); everything else, including duty schedules (`client/src/schedule/`), still runs on mock stores in memory. |
+| Database & storage (`supabase/`) | Live on dev Supabase: 24 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–008`, `seed.sql`). |
 | Login (`client/src/session/`) | Live Supabase Auth + `public.profiles` when `client/.env` is set; automatic mock fallback when absent. |
 | Deployment | Dev demo runs on Supabase Free (mock data only). Production hosting (offline station PC vs cloud) is still open (see `docs/TechDesign-PULIS-MVP.md` L33-44). |
 
@@ -122,7 +122,9 @@ client/tests/     tests for the logic (no screens)
 supabase/
   migrations/     SQL schema (001), RLS policies (002), private storage buckets (003),
                   RLS helpers moved out of the public API (004),
-                  documents/requests/paths functions, file access rules, live updates (005)
+                  documents/requests/paths functions, file access rules, live updates (005),
+                  requests between any two departments (006), live messages (007),
+                  memos and orders the Chief issues to departments (008)
   seed.sql        mock departments, shift batches, ops sectors and sample personnel
 docs/
   PRD-PULIS-MVP.md          what version 1 must do, and the questions still open
