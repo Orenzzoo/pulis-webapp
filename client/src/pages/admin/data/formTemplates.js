@@ -8,6 +8,7 @@
 //
 // Template keys: id, name, description, category, docType, fields, title(v), refNo(v)?,
 // validate(v)?, blocks(v), plus the PDF options font, margin, border and letterhead.
+// Keep formCatalog.js in sync when adding or editing forms (verified by tests/formCatalog.test.js).
 import { DEED_OF_SALE_FIREARM } from './forms/deedOfSale.js'
 import { IRF } from './forms/irf.js'
 import { LETTER_TEMPLATES } from './forms/letters.js'

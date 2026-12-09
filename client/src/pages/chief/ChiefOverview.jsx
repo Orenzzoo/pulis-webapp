@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import ScheduleTimeline from '../admin/components/ScheduleTimeline.jsx'
@@ -27,17 +28,27 @@ export default function ChiefOverview() {
   const { shifts, personnel, requests, documents, departments, issues, docTypes } = useAdminStore()
   const { interventions } = useOpsStore()
   const now = useNow()
-  const forMe = waitingFor(documents, CHIEF_STOP)
-  const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
+  const forMe = useMemo(() => waitingFor(documents, CHIEF_STOP), [documents])
+  const typeMap = useMemo(() => new Map(docTypes.map((t) => [t.id, t.label])), [docTypes])
+  const typeLabel = useCallback((id) => typeMap.get(id) ?? id, [typeMap])
 
-  const total = personnel.length
-  const onDuty = personnel.filter((p) => p.status === 'on-duty').length
-  const awol = personnel.filter((p) => p.status === 'awol').length
-  const teamsOut = interventions.filter(isOngoing).length
-  const rows = needsAttention(requests, issues, now)
-  const openRequests = rows.filter((r) => r.kind === 'request')
-  const overdue = openRequests.filter((r) => r.rank === 0).length
-  const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
+  const { total, onDuty, awol } = useMemo(() => {
+    let duty = 0
+    let awolCount = 0
+    for (const p of personnel) {
+      if (p.status === 'on-duty') duty += 1
+      else if (p.status === 'awol') awolCount += 1
+    }
+    return { total: personnel.length, onDuty: duty, awol: awolCount }
+  }, [personnel])
+  const teamsOut = useMemo(() => interventions.filter(isOngoing).length, [interventions])
+  const { rows, openRequests, overdue } = useMemo(() => {
+    const list = needsAttention(requests, issues, now)
+    const open = list.filter((r) => r.kind === 'request')
+    return { rows: list, openRequests: open, overdue: open.filter((r) => r.rank === 0).length }
+  }, [requests, issues, now])
+  const deptSummary = useMemo(() => departmentRows(departments, requests, documents), [departments, requests, documents])
+  const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
@@ -107,7 +118,7 @@ export default function ChiefOverview() {
               </span>
             </div>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} />
+          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} />
         </section>
 
         <section className="card depts">
@@ -124,7 +135,7 @@ export default function ChiefOverview() {
               <span role="columnheader">Documents in review</span>
               <span role="columnheader">Latest upload</span>
             </div>
-            {departmentRows(departments, requests, documents).map((d) => (
+            {deptSummary.map((d) => (
               <div key={d.dept} className="depts__row" role="row">
                 <strong role="cell">{d.dept}</strong>
                 <span role="cell">

@@ -44,15 +44,6 @@
   width: 100%;
 }
 
-.login__logo--dark,
-[data-theme='dark'] .login__logo--light {
-  display: none;
-}
-
-[data-theme='dark'] .login__logo--dark {
-  display: block;
-}
-
 .login__card {
   display: flex;
   flex-direction: column;

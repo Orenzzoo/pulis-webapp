@@ -1,13 +1,68 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Download, FileUp, Loader2, X } from 'lucide-react'
 import FormField from './FormField.jsx'
 import { todayInput } from '../../../utils/date.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { loadFormTemplate } from '../data/formCatalog.js'
 import { blankValues, trimValues } from '../utils/forms.js'
 import { usePdfPreview } from '../utils/usePdfPreview.js'
 
+// Loads the full form definition on demand when passed a lightweight catalog entry, then mounts
+// the live form + PDF preview editor.
+export default function FormFillModal({ template, onSave, onClose }) {
+  const [loaded, setLoaded] = useState(() => (template.fields ? template : null))
+  const [loadError, setLoadError] = useState('')
+  useEscapeKey(onClose)
+
+  useEffect(() => {
+    if (template.fields) return undefined
+    let active = true
+    loadFormTemplate(template.id)
+      .then((full) => {
+        if (active) setLoaded(full)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (active) setLoadError("Couldn't load this form. Close and try again.")
+      })
+    return () => {
+      active = false
+    }
+  }, [template])
+
+  if (!loaded) {
+    return (
+      <div className="modal" onMouseDown={onClose}>
+        <div
+          className="modal__card modal__card--split"
+          onMouseDown={(e) => e.stopPropagation()}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="form-fill-title"
+        >
+          <header className="modal__head">
+            <div>
+              <h2 id="form-fill-title">{template.name}</h2>
+              <p>{template.description}</p>
+            </div>
+            <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+              <X size={20} />
+            </button>
+          </header>
+          <div className="formsplit__placeholder">
+            {loadError ? <p className="form__error">{loadError}</p> : <><Loader2 size={16} className="spin" /> Loading form…</>}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return <FormFillEditor template={loaded} onSave={onSave} onClose={onClose} />
+}
+
 // Fill a template with the PDF beside it, updating as you type; then download it or file it
 // under Documents. On a phone the form and the preview take turns (Form / Preview).
-export default function FormFillModal({ template, onSave, onClose }) {
+function FormFillEditor({ template, onSave, onClose }) {
   const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -25,53 +80,61 @@ export default function FormFillModal({ template, onSave, onClose }) {
 
   // Download and Save build the PDF fresh from the final values, so a preview that is a beat
   // behind the typing never ends up in the file.
-  async function finalPdf() {
+  async function buildPdf() {
     setTried(true)
     if (!valid) {
       setPane('form')
       return null
     }
+    const v = trimValues(values)
+    const { pdfFileName, renderFormPdf } = await import('../utils/pdf.js')
+    const blob = await renderFormPdf(template, v)
+    return { blob, name: pdfFileName(template.title(v)), values: v }
+  }
+
+  async function download() {
     setBusy(true)
     setFailed('')
     try {
-      const v = trimValues(values)
-      const { pdfFileName, renderFormPdf } = await import('../utils/pdf.js')
-      const blob = await renderFormPdf(template, v)
-      return { blob, name: pdfFileName(template.title(v)), values: v }
+      const pdf = await buildPdf()
+      if (!pdf) return
+      const url = URL.createObjectURL(pdf.blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = pdf.name
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
       console.error(err)
       setFailed("Couldn't build the PDF. Check the fields and try again.")
-      return null
     } finally {
       setBusy(false)
     }
   }
 
-  async function download() {
-    const pdf = await finalPdf()
-    if (!pdf) return
-    const url = URL.createObjectURL(pdf.blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = pdf.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
   async function save(e) {
     e.preventDefault()
-    const pdf = await finalPdf()
-    if (!pdf) return
-    const v = pdf.values
-    onSave(
-      {
-        title: template.title(v),
-        type: template.docType,
-        refNo: template.refNo?.(v) ?? '',
-        notes: `Generated from the ${template.name} form.`,
-      },
-      new File([pdf.blob], pdf.name, { type: 'application/pdf' }),
-    )
+    setBusy(true)
+    setFailed('')
+    try {
+      const pdf = await buildPdf()
+      if (!pdf) return
+      const v = pdf.values
+      await onSave(
+        {
+          title: template.title(v),
+          type: template.docType,
+          refNo: template.refNo?.(v) ?? '',
+          notes: `Generated from the ${template.name} form.`,
+        },
+        new File([pdf.blob], pdf.name, { type: 'application/pdf' }),
+      )
+    } catch (err) {
+      console.error(err)
+      setFailed(err instanceof Error && err.message ? err.message : "Couldn't save the document. Try again.")
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (

@@ -2,17 +2,16 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, X } from 'lucide-react'
 import { fmtSize } from '../../../utils/documents.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 
 // Full-size photo over a dark backdrop. Closes on Escape, the × button or a click outside it.
 export default function ImageViewer({ image, onClose }) {
   const closeRef = useRef(null)
 
+  useEscapeKey(onClose)
   useEffect(() => {
     closeRef.current?.focus()
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   // Portal so the viewer covers the whole page, not just the chat pane.
   return createPortal(

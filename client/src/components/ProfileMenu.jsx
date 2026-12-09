@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
-import AccountModal from './AccountModal.jsx'
+import LazyModal from './LazyModal.jsx'
 import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
+
+const AccountModal = lazy(() => import('./AccountModal.jsx'))
 
 export default function ProfileMenu() {
   const navigate = useNavigate()
@@ -82,12 +84,14 @@ export default function ProfileMenu() {
       {/* Portal so the modal doesn't inherit the top bar's white text */}
       {modalTab &&
         createPortal(
-          <AccountModal
-            account={account}
-            initialTab={modalTab}
-            onSave={updateAccount}
-            onClose={() => setModalTab(null)}
-          />,
+          <LazyModal onClose={() => setModalTab(null)}>
+            <AccountModal
+              account={account}
+              initialTab={modalTab}
+              onSave={updateAccount}
+              onClose={() => setModalTab(null)}
+            />
+          </LazyModal>,
           document.body,
         )}
     </div>

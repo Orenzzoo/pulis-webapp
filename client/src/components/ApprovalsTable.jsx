@@ -15,7 +15,7 @@ export default function ApprovalsTable({ documents, selectedId, typeLabel, onSel
     )
   }
   // When it reached this stop = the latest step in its history.
-  const arrived = (d) => d.history.at(-1).at
+  const arrived = (d) => d.history?.at(-1)?.at ?? d.updatedAt ?? d.createdAt
   const shown = [...documents].sort((a, b) => new Date(arrived(a)) - new Date(arrived(b)))
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, CheckCheck, Download, FileText, Paperclip } from 'lucide-react'
 import Composer from './Composer.jsx'
 import DeptAvatar from './DeptAvatar.jsx'
@@ -61,13 +61,13 @@ function Attachment({ item, documents, typeLabel, onView }) {
 export default function Conversation({ dept, mine, thread, documents, attachable, typeLabel, onSend, onBack }) {
   const endRef = useRef(null)
   const [viewing, setViewing] = useState(null)
-  const messages = thread?.messages ?? []
-  const days = groupByDay(messages)
+  const messages = thread?.messages
+  const days = useMemo(() => groupByDay(messages ?? []), [messages])
 
   // Keep the newest message in view when the thread opens and after each send.
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages.length])
+  }, [messages?.length])
 
   return (
     <section className="thread" aria-label={`Chat with ${dept}`}>

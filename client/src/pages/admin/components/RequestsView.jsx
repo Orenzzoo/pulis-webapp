@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Inbox, Search } from 'lucide-react'
 import NewRequestModal from './NewRequestModal.jsx'
@@ -20,15 +20,24 @@ export default function RequestsView() {
   const selected = requests.find((r) => r.id === selectedId)
   const creating = params.get('new') === '1'
 
-  const count = (id) => (id === 'all' ? requests.length : requests.filter((r) => r.status === id).length)
+  const counts = useMemo(() => {
+    const map = { all: requests.length }
+    for (const r of requests) map[r.status] = (map[r.status] ?? 0) + 1
+    return map
+  }, [requests])
+  const count = (id) => counts[id] ?? 0
 
   // Open requests first (soonest due), then closed ones (most recent first).
-  const shown = requests
-    .filter((r) => (tab === 'all' || r.status === tab) && matchesSearch(r, query))
-    .sort((a, b) => {
-      if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1
-      return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.due) - new Date(a.due)
-    })
+  const shown = useMemo(
+    () =>
+      requests
+        .filter((r) => (tab === 'all' || r.status === tab) && matchesSearch(r, query))
+        .sort((a, b) => {
+          if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1
+          return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.due) - new Date(a.due)
+        }),
+    [requests, tab, query],
+  )
 
   function select(id) {
     setParams(id ? { view: 'requests', id } : { view: 'requests' })
@@ -37,7 +46,7 @@ export default function RequestsView() {
   async function create(fields) {
     const request = await store.createRequest(fields)
     setTab('all')
-    select(request.id)
+    select(request?.id ?? null)
   }
 
   return (

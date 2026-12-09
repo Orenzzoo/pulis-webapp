@@ -171,7 +171,6 @@
   color: var(--ink);
 }
 
-.page-head__eyebrow,
 .page-head p {
   margin: 0;
   font-size: 0.85rem;
@@ -449,12 +448,6 @@ button.attention__row:hover {
   letter-spacing: -0.01em;
 }
 
-.card__sub {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
 .card__count {
   min-width: 22px;
   padding: 1px 7px;
@@ -534,12 +527,6 @@ button.attention__row:hover {
   min-width: calc(var(--label-w) + 12px + 24 * var(--hour-w));
 }
 
-.gantt.is-expanded {
-  --row-h: 64px;
-  --hour-w: 72px;
-  gap: 12px;
-}
-
 .gantt__row {
   display: grid;
   grid-template-columns: var(--label-w) minmax(0, 1fr);
@@ -586,9 +573,9 @@ button.attention__row:hover {
   left: 0;
   z-index: 3;
   align-self: stretch;
-  background: var(--surface);
+  background: var(--surface-solid);
   /* cover the column gap so bars slide under cleanly */
-  box-shadow: 12px 0 0 var(--surface);
+  box-shadow: 12px 0 0 var(--surface-solid);
 }
 
 .gantt__label {
@@ -599,7 +586,7 @@ button.attention__row:hover {
   padding: 4px 6px;
   border: none;
   border-radius: 8px;
-  background: var(--surface); /* opaque: bars scroll underneath */
+  background: var(--surface-solid); /* opaque: bars scroll underneath even in glass mode */
   text-align: left;
 }
 
@@ -804,6 +791,12 @@ button.attention__row:hover {
   border-color: var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.btn--ok {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .btn:disabled {
@@ -1209,14 +1202,6 @@ button.attention__row:hover {
   .attention__row > :nth-child(3) { grid-column: 1; grid-row: 2; }
   .attention__row > :nth-child(4) { display: none; }
   .attention__row > :nth-child(5) { grid-column: 2; grid-row: 1; }
-
-  .topbar__search {
-    width: 180px;
-  }
-
-  .topbar__search kbd {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1495,7 +1480,7 @@ button.attention__row:hover {
 @media (max-width: 680px) {
   .menu {
     position: fixed;
-    top: 72px;
+    top: 62px;
     right: 12px;
     left: 12px;
     width: auto;

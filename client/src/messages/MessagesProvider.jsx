@@ -1,4 +1,4 @@
-import { useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { MessagesContext } from './context.js'
 import { messagesReducer } from './reducer.js'
 import { MESSAGE_THREADS } from './mockMessages.js'
@@ -20,11 +20,17 @@ export default function MessagesProvider({ children }) {
   const mine = account?.department ?? ''
   const sender = account ? displayName(account) : ''
 
+  const threadsRef = useRef(state.threads)
+  useEffect(() => {
+    threadsRef.current = state.threads
+  }, [state.threads])
+
   const actions = useMemo(() => ({
     // attachments: [{ kind: 'document', documentId }] or [{ kind: 'file', file: File }]
     send(toDept, body, attachments = []) {
+      const key = threadKey(mine, toDept)
       const message = {
-        id: nextId(state.threads),
+        id: nextId(threadsRef.current),
         from: mine,
         sender,
         at: new Date().toISOString(),
@@ -36,16 +42,25 @@ export default function MessagesProvider({ children }) {
             : a,
         ),
       }
-      dispatch({ type: 'message/send', key: threadKey(mine, toDept), departments: [mine, toDept], message })
+      const existing = threadsRef.current[key]
+      threadsRef.current = {
+        ...threadsRef.current,
+        [key]: {
+          departments: existing?.departments ?? [mine, toDept],
+          lastRead: existing?.lastRead ?? {},
+          messages: [...(existing?.messages ?? []), message],
+        },
+      }
+      dispatch({ type: 'message/send', key, departments: [mine, toDept], message })
     },
     markRead(otherDept) {
       const key = threadKey(mine, otherDept)
       // Skip the update when nothing is unread, so opening a thread doesn't re-render in a loop.
-      if (unreadIn(state.threads[key], mine) > 0) {
+      if (unreadIn(threadsRef.current[key], mine) > 0) {
         dispatch({ type: 'thread/read', key, dept: mine, at: new Date().toISOString() })
       }
     },
-  }), [state.threads, mine, sender])
+  }), [mine, sender])
 
   const value = useMemo(() => ({ ...state, mine, ...actions }), [state, mine, actions])
   return <MessagesContext.Provider value={value}>{children}</MessagesContext.Provider>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Login from './pages/Login.jsx'
 import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
 
@@ -26,8 +27,9 @@ const ChiefAnnouncementsPage = lazy(() => import('./pages/chief/ChiefAnnouncemen
 
 export default function App() {
   return (
-    <Suspense fallback={null}>
-      <Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Loading…</div>}>
+        <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
@@ -71,7 +73,8 @@ export default function App() {
           <Route path="announcements" element={<ChiefAnnouncementsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   )
 }

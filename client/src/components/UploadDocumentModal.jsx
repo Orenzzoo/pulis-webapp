@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { FileUp, X } from 'lucide-react'
 import RoutePicker from './RoutePicker.jsx'
 import { fmtSize, UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../utils/documents.js'
+import { useEscapeKey } from '../utils/useEscapeKey.js'
+
+const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
 export default function UploadDocumentModal({ department, docTypes, onUpload, onClose }) {
+  useEscapeKey(onClose)
   const [form, setForm] = useState({ title: '', type: docTypes[0]?.id ?? '', refNo: '', notes: '' })
   const [file, setFile] = useState(null)
   const [routing, setRouting] = useState(false)
@@ -24,8 +28,12 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     }
   }
 
+  const fileBadType = file && !ALLOWED_EXTS.some((ext) => file.name.toLowerCase().endsWith(ext))
   const errors = {
-    file: (!file && 'Choose a file to upload') || (file.size > UPLOAD_MAX_BYTES && 'File is larger than 25 MB'),
+    file:
+      (!file && 'Choose a file to upload') ||
+      (fileBadType && 'File must be a PDF, JPG, PNG or Word file') ||
+      (file.size > UPLOAD_MAX_BYTES && 'File is larger than 25 MB'),
     title: !form.title.trim() && 'Required',
     path: routing && path.length === 0 && 'Add at least one department, or pick Admin review',
   }

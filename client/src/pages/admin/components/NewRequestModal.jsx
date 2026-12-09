@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 
 export default function NewRequestModal({ departments, onCreate, onClose }) {
+  useEscapeKey(onClose)
   const [form, setForm] = useState({
     title: '',
     department: '',

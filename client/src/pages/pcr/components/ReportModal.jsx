@@ -1,10 +1,12 @@
 import { X } from 'lucide-react'
 import MessageBox from '../../../components/MessageBox.jsx'
 import { fmtWhen } from '../../../utils/date.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { longDate, reportText } from '../utils/reports.js'
 
 // A submitted report, ready to copy into the group chat again.
 export default function ReportModal({ report, station, onClose }) {
+  useEscapeKey(onClose)
   return (
     <div className="modal" onMouseDown={onClose}>
       <div

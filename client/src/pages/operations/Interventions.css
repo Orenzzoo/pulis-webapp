@@ -37,12 +37,6 @@
   color: var(--muted);
 }
 
-.btn--ok {
-  border: 1px solid transparent;
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
 /* sector buttons 1-6 plus a sub-sector letter */
 .sectorpick {
   display: flex;

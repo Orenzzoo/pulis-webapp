@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { Check, CornerUpLeft, PenLine, Printer, RotateCcw } from 'lucide-react'
+import LazyModal from './LazyModal.jsx'
 import RouteStepper from './RouteStepper.jsx'
-import SignOffDialog from './SignOffDialog.jsx'
 import { fmtWhen } from '../utils/date.js'
 import { CHIEF_STOP, isWaitingFor, routeSteps, stopLabel } from '../utils/routes.js'
 import '../styles/routes.css'
+
+const SignOffDialog = lazy(() => import('./SignOffDialog.jsx'))
 
 // A document's path, top to bottom: sent → each stop → back to the sender to print. Below it,
 // the actions for whoever's turn it is: the current stop approves or returns it; the sender
@@ -71,14 +73,16 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
       )}
 
       {signing && (
-        <SignOffDialog
-          doc={doc}
-          onSign={(file) => {
-            onSignOff(file)
-            setSigning(false)
-          }}
-          onClose={() => setSigning(false)}
-        />
+        <LazyModal onClose={() => setSigning(false)}>
+          <SignOffDialog
+            doc={doc}
+            onSign={async (file) => {
+              await onSignOff(file)
+              setSigning(false)
+            }}
+            onClose={() => setSigning(false)}
+          />
+        </LazyModal>
       )}
 
       {isSender && doc.status === 'returned' && onResend && (

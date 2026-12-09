@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CheckCheck, ChevronLeft, ChevronRight, Users, X } from 'lucide-react'
 import AttendanceRow from './components/AttendanceRow.jsx'
@@ -13,6 +13,7 @@ import {
   STATUS_LABEL,
   statusOn,
 } from './utils/attendance.js'
+import './Requests.css' // .toolbar
 import './Documents.css' // .viewtabs
 import './Attendance.css'
 
@@ -38,18 +39,27 @@ export default function AttendancePage() {
     setParams(next, { replace: true })
   }
 
-  const crew = personnel.filter((p) => p.shiftId === shift.id)
+  const shiftId = shift?.id ?? ''
+  const crew = useMemo(() => personnel.filter((p) => p.shiftId === shiftId), [personnel, shiftId])
   const day = attendance[date] ?? {}
-  const counts = countStatuses(attendance, date, crew)
-  const unmarked = crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED)
+  const counts = useMemo(() => countStatuses(attendance, date, crew), [attendance, date, crew])
+  const unmarked = useMemo(() => crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED), [attendance, date, crew])
   // The filtered rows are picked when the filter is chosen, so someone changed to another status
   // stays in view until the next click instead of vanishing mid roll call.
-  const filterKey = `${date}|${shift.id}|${filter}`
+  const filterKey = filter ? `${date}|${shiftId}|${filter}` : null
   const [picked, setPicked] = useState({ key: null, ids: [] })
-  if (picked.key !== filterKey) {
+  if (filterKey && picked.key !== filterKey) {
     setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
   }
   const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
+
+  if (!shift) {
+    return (
+      <main className="attendance">
+        <p className="attendance__empty">No shift batches configured.</p>
+      </main>
+    )
+  }
 
   return (
     <main className="attendance">

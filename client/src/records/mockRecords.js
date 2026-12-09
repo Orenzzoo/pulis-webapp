@@ -1,24 +1,6 @@
 // Documents and requests every role reads and writes (placeholder data until the API).
 // Names and numbers are made up.
-
-// The station's official departments (confirmed by the team, 2026-12-04).
-export const DEPARTMENTS = [
-  'Admin Dept', 'PCR Dept', 'Logistics Dept', 'Police Clearance Dept', 'TOC Dept', 'Inves Dept',
-  'HRAU Dept', 'WCPD Dept', 'Operations Dept',
-]
-
-// The Chief of Police's office: not a department, but it chats with every department and can be
-// the last stop on a document's path. One name everywhere, defined with the path rules.
-export { CHIEF_STOP as CHIEF_OFFICE } from '../utils/routes.js'
-
-export const DOC_TYPES = [
-  { id: 'memorandum', label: 'Memorandum' },
-  { id: 'directive', label: 'Directive' },
-  { id: 'special_order', label: 'Special Order' },
-  { id: 'personnel_record', label: 'Personnel Record' },
-  { id: 'report', label: 'Report' },
-  { id: 'issue_document', label: 'Issue Document' },
-]
+export { CHAT_PARTIES, CHIEF_OFFICE, DEPARTMENTS, DOC_TYPES } from './constants.js'
 
 // ISO timestamp `days` from today at `hour`:00, so sorting and "overdue" work on any date.
 function at(days, hour = 17) {

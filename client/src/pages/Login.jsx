@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
+import { useTheme } from '../theme/useTheme.js'
 import logo from '../assets/pulis-logo.png'
 import logoLight from '../assets/pulis-logo-light.png'
 import './Login.css'
 
 export default function Login() {
   const navigate = useNavigate()
+  const { dark } = useTheme()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -34,10 +36,13 @@ export default function Login() {
       <div className="login__overlay" />
 
       <section className="login__panel">
-        {/* Dark lettering in the light theme, white lettering in the dark theme (CSS picks one). */}
+        {/* Dark lettering in the light theme, white lettering in the dark theme. */}
         <div className="login__brand">
-          <img className="login__logo login__logo--light" src={logo} alt="PULIS – Police Unified Local Information System" />
-          <img className="login__logo login__logo--dark" src={logoLight} alt="" aria-hidden="true" />
+          <img
+            className="login__logo"
+            src={dark ? logoLight : logo}
+            alt="PULIS – Police Unified Local Information System"
+          />
         </div>
 
         <form className="login__card" onSubmit={handleSubmit}>

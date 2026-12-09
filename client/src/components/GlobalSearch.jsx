@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ChevronRight,
@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react'
 import { groupResults, searchItems } from '../utils/search.js'
+import { useEscapeKey } from '../utils/useEscapeKey.js'
 import { useSearchItems } from '../search/useSearchItems.js'
 import '../styles/search.css'
 
@@ -61,21 +62,36 @@ function Highlight({ text, query }) {
 // (personnel, forms, reports).
 export default function GlobalSearch({ nav, useExtras }) {
   const navigate = useNavigate()
-  const common = useSearchItems(nav)
-  const extras = useExtras()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  const deferredQuery = useDeferredValue(query)
+  const searching = open || query.trim() !== ''
+  const common = useSearchItems(nav, searching)
+  const extras = useExtras()
   const inputRef = useRef(null)
   const boxRef = useRef(null)
   const listId = useId()
   useSlashToSearch(inputRef)
 
-  const results = useMemo(() => searchItems([...common, ...extras], query), [common, extras, query])
-  const groups = groupResults(results)
+  const results = useMemo(() => {
+    if (!searching || !deferredQuery.trim()) return []
+    return searchItems([...common, ...extras], deferredQuery)
+  }, [searching, common, extras, deferredQuery])
+  const groups = useMemo(() => {
+    let idx = 0
+    return groupResults(results).map((g) => ({
+      ...g,
+      items: g.items.map((item) => ({ item, index: idx++ })),
+    }))
+  }, [results])
   const showing = open && query.trim() !== ''
 
-  // Close when clicking anywhere else.
+  // Close when clicking anywhere else or pressing Escape while open.
+  // Keep focus on the combobox (WAI-ARIA combobox pattern) instead of calling blur(), which avoids
+  // focus-bounce loops that immediately re-trigger onFocus.
+  useEscapeKey(() => setOpen(false), open)
+
   useEffect(() => {
     if (!open) return
     const onDown = (e) => !boxRef.current?.contains(e.target) && setOpen(false)
@@ -92,8 +108,9 @@ export default function GlobalSearch({ nav, useExtras }) {
 
   function onKeyDown(e) {
     if (e.key === 'Escape') {
-      setOpen(false)
-      inputRef.current?.blur()
+      e.preventDefault()
+      if (showing) setOpen(false)
+      else if (query) setQuery('')
     } else if (e.key === 'ArrowDown' && results.length) {
       e.preventDefault()
       setOpen(true)
@@ -147,9 +164,7 @@ export default function GlobalSearch({ nav, useExtras }) {
               return (
                 <section key={g.id} className="gsearch__group" aria-label={g.label}>
                   <h3>{g.label}</h3>
-                  {g.items.map((item) => {
-                    const index = results.indexOf(item)
-                    return (
+                  {g.items.map(({ item, index }) => (
                       <button
                         key={item.key}
                         id={`${listId}-${index}`}
@@ -178,8 +193,7 @@ export default function GlobalSearch({ nav, useExtras }) {
                           </span>
                         </span>
                       </button>
-                    )
-                  })}
+                  ))}
                 </section>
               )
             })

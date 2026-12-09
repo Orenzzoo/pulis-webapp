@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, X } from 'lucide-react'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { loginSlipText } from '../utils/accounts.js'
 
 // Shown right after creating an account or resetting a password so Admin can hand over the login.
 export default function LoginSlipModal({ slip, onClose }) {
   const [copied, setCopied] = useState(false)
+  const timerRef = useRef(null)
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useEscapeKey(onClose)
+  useEffect(() => () => clearTimeout(timerRef.current), [])
 
   async function copySlip() {
     try {
       await navigator.clipboard.writeText(loginSlipText(slip))
       setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setCopied(false), 1800)
     } catch {
       // clipboard can be blocked in non-HTTPS contexts
     }

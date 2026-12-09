@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import logo from '../assets/pulis-logo-light.png' // white-text version for the dark bar
 import ProfileMenu from './ProfileMenu.jsx'
@@ -18,10 +19,11 @@ import { waitingFor } from '../utils/routes.js'
 export default function TopBar({ nav, useSearchExtras = useNoExtraSearch }) {
   const { account } = useSession()
   const { documents } = useRecords()
+  const approvals = useMemo(() => waitingFor(documents, account.department).length, [documents, account.department])
   const unread = {
     messages: useUnreadMessages(),
     announcements: useUnreadAnnouncements(),
-    approvals: waitingFor(documents, account.department).length,
+    approvals,
   }
   return (
     <>

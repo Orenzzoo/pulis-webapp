@@ -7,7 +7,7 @@ import { useRecords } from '../../../records/useRecords.js'
 import { PERSONNEL, PERSONNEL_ISSUES, SHIFTS } from '../data/mockAdmin.js'
 import { ACCOUNTS } from '../data/mockAccounts.js'
 import { seedAttendance } from '../data/mockAttendance.js'
-import { FORM_CATEGORIES, FORM_TEMPLATES } from '../data/formTemplates.js'
+import { FORM_CATEGORIES, FORM_CATALOG } from '../data/formCatalog.js'
 import { departmentRole } from '../utils/accounts.js'
 import { dayKey, statusOn } from '../utils/attendance.js'
 
@@ -17,7 +17,7 @@ const initialState = () => ({
   issues: PERSONNEL_ISSUES,
   accounts: ACCOUNTS,
   attendance: seedAttendance(PERSONNEL, dayKey()),
-  formTemplates: FORM_TEMPLATES,
+  formTemplates: FORM_CATALOG,
   formCategories: FORM_CATEGORIES,
 })
 

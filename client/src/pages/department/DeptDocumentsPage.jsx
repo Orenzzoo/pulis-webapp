@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilePlus2, FileText, Inbox, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
@@ -31,11 +31,13 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const view = ['requests', 'approvals'].includes(params.get('view')) ? params.get('view') : 'uploads'
   const go = (next) => setParams({ ...(view !== 'uploads' && { view }), ...next })
 
-  const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
-  const ourDocs = stationWide ? documents : documents.filter((d) => d.department === mine)
-  const ourRequests = stationWide ? requests : requests.filter((r) => r.department === mine)
+  const typeMap = useMemo(() => new Map(docTypes.map((t) => [t.id, t.label])), [docTypes])
+  const typeLabel = useCallback((id) => typeMap.get(id) ?? id, [typeMap])
+  const ourDocs = useMemo(() => (stationWide ? documents : documents.filter((d) => d.department === mine)), [stationWide, documents, mine])
+  const ourRequests = useMemo(() => (stationWide ? requests : requests.filter((r) => r.department === mine)), [stationWide, requests, mine])
+  const openRequestsCount = useMemo(() => ourRequests.filter(isOpen).length, [ourRequests])
 
-  const waiting = waitingFor(documents, mine)
+  const waiting = useMemo(() => waitingFor(documents, mine), [documents, mine])
   // In "For our approval", keep a document open after approving it (it's no longer waiting).
   const onOurPath = (d) => d.route?.stops.some((s) => s.dept === mine)
   const selectedDoc =
@@ -43,32 +45,50 @@ export default function DeptDocumentsPage({ stationWide = false }) {
     (view === 'approvals' && documents.find((d) => d.id === params.get('id') && onOurPath(d)))
   const selectedReq = view === 'requests' && ourRequests.find((r) => r.id === params.get('id'))
 
-  const docsFound = ourDocs.filter((d) => matchesDocSearch(d, query))
-  const docCount = (id) => (id === 'all' ? docsFound.length : docsFound.filter((d) => d.status === id).length)
-  const docsShown = docsFound
-    .filter((d) => docTab === 'all' || d.status === docTab)
-    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+  const { docCounts, docsShown } = useMemo(() => {
+    if (view !== 'uploads') return { docCounts: {}, docsShown: [] }
+    const counts = { all: 0 }
+    const list = []
+    for (const d of ourDocs) {
+      if (!matchesDocSearch(d, query)) continue
+      counts.all += 1
+      counts[d.status] = (counts[d.status] ?? 0) + 1
+      if (docTab === 'all' || d.status === docTab) list.push(d)
+    }
+    list.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    return { docCounts: counts, docsShown: list }
+  }, [view, ourDocs, query, docTab])
+  const docCount = (id) => docCounts[id] ?? 0
 
-  const reqsFound = ourRequests.filter((r) => matchesSearch(r, query))
-  const reqCount = (id) => (id === 'all' ? reqsFound.length : reqsFound.filter((r) => r.status === id).length)
-  // Open requests first (soonest needed), then closed ones (most recent first).
-  const reqsShown = reqsFound
-    .filter((r) => reqTab === 'all' || r.status === reqTab)
-    .sort((a, b) => {
+  const { reqCounts, reqsShown } = useMemo(() => {
+    if (view !== 'requests') return { reqCounts: {}, reqsShown: [] }
+    const counts = { all: 0 }
+    const list = []
+    for (const r of ourRequests) {
+      if (!matchesSearch(r, query)) continue
+      counts.all += 1
+      counts[r.status] = (counts[r.status] ?? 0) + 1
+      if (reqTab === 'all' || r.status === reqTab) list.push(r)
+    }
+    // Open requests first (soonest needed), then closed ones (most recent first).
+    list.sort((a, b) => {
       if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1
       return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.createdAt) - new Date(a.createdAt)
     })
+    return { reqCounts: counts, reqsShown: list }
+  }, [view, ourRequests, query, reqTab])
+  const reqCount = (id) => reqCounts[id] ?? 0
 
   async function upload(fields, file) {
     const doc = await addDocument(fields, file)
     setDocTab('all')
-    setParams({ id: doc.id })
+    setParams(doc?.id ? { id: doc.id } : {})
   }
 
   async function request(fields) {
     const req = await createRequest(fields, { note: 'Sent request' })
     setReqTab('all')
-    setParams({ view: 'requests', id: req.id })
+    setParams(req?.id ? { view: 'requests', id: req.id } : { view: 'requests' })
   }
 
   const hasDetail = selectedDoc || selectedReq
@@ -101,7 +121,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
           <FileText size={16} /> {stationWide ? 'All documents' : 'Our uploads'} <span>{ourDocs.length}</span>
         </button>
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => setParams({ view: 'requests' })}>
-          <Inbox size={16} /> {stationWide ? 'All requests' : 'Our requests'} <span>{ourRequests.filter(isOpen).length} open</span>
+          <Inbox size={16} /> {stationWide ? 'All requests' : 'Our requests'} <span>{openRequestsCount} open</span>
         </button>
         <button className={view === 'approvals' ? 'is-active' : ''} onClick={() => setParams({ view: 'approvals' })}>
           <Stamp size={16} /> {stationWide ? 'For your signature' : 'For our approval'}{' '}

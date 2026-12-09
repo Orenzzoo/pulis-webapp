@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { lazy, useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilePen, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
-import FormFillModal from './components/FormFillModal.jsx'
+import LazyModal from '../../components/LazyModal.jsx'
 import FormsView from './components/FormsView.jsx'
 import RequestsView from './components/RequestsView.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
@@ -14,6 +14,8 @@ import { isOpen } from '../../utils/requests.js'
 import { routeProgress, waitingFor } from '../../utils/routes.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
+
+const FormFillModal = lazy(() => import('./components/FormFillModal.jsx'))
 
 const MINE = '__mine'
 const OTHERS = '__others'
@@ -35,24 +37,34 @@ export default function DocumentsPage() {
   const uploading = params.get('upload') === '1'
   const template = formTemplates.find((t) => t.id === params.get('form'))
 
-  const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
+  const typeMap = useMemo(() => new Map(docTypes.map((t) => [t.id, t.label])), [docTypes])
+  const typeLabel = useCallback((id) => typeMap.get(id) ?? id, [typeMap])
   const mine = department
-  const waiting = waitingFor(documents, mine)
+  const waiting = useMemo(() => waitingFor(documents, mine), [documents, mine])
+  const openRequestsCount = useMemo(() => requests.filter(isOpen).length, [requests])
 
-  const inScope = (d) =>
-    !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
-  const scoped = documents.filter((d) => inScope(d) && matchesDocSearch(d, query))
-  const count = (id) => (id === 'all' ? scoped.length : scoped.filter((d) => d.status === id).length)
-  const shown = scoped
-    .filter((d) => tab === 'all' || d.status === tab)
-    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+  const { counts, shown } = useMemo(() => {
+    const countsByStatus = { all: 0 }
+    const filtered = []
+    for (const d of documents) {
+      const inScope =
+        !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
+      if (!inScope || !matchesDocSearch(d, query)) continue
+      countsByStatus.all += 1
+      countsByStatus[d.status] = (countsByStatus[d.status] ?? 0) + 1
+      if (tab === 'all' || d.status === tab) filtered.push(d)
+    }
+    filtered.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    return { counts: countsByStatus, shown: filtered }
+  }, [documents, scope, mine, query, tab])
+  const count = (id) => counts[id] ?? 0
 
   const go = (next) => setParams(next)
 
   async function upload(fields, file) {
     const doc = await store.addDocument(fields, file)
     setTab('all')
-    go({ id: doc.id })
+    go(doc?.id ? { id: doc.id } : {})
   }
 
   return (
@@ -83,7 +95,7 @@ export default function DocumentsPage() {
           <Stamp size={16} /> For our approval <span className={waiting.length ? 'is-alert' : ''}>{waiting.length}</span>
         </button>
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => go({ view: 'requests' })}>
-          <Inbox size={16} /> Requests <span>{requests.filter(isOpen).length} open</span>
+          <Inbox size={16} /> Requests <span>{openRequestsCount} open</span>
         </button>
         <button className={view === 'forms' ? 'is-active' : ''} onClick={() => go({ view: 'forms' })}>
           <FilePen size={16} /> Forms <span>{formTemplates.length}</span>
@@ -221,12 +233,14 @@ export default function DocumentsPage() {
       )}
 
       {template && (
-        <FormFillModal
-          key={template.id}
-          template={template}
-          onSave={upload}
-          onClose={() => go({ view: 'forms' })}
-        />
+        <LazyModal onClose={() => go({ view: 'forms' })}>
+          <FormFillModal
+            key={template.id}
+            template={template}
+            onSave={upload}
+            onClose={() => go({ view: 'forms' })}
+          />
+        </LazyModal>
       )}
     </main>
   )

@@ -70,10 +70,20 @@
 [data-theme='dark'][data-accent='rose']   { --blue: #fb7185; --blue-hover: #fda4af; }
 [data-theme='dark'][data-accent='orange'] { --blue: #fb923c; --blue-hover: #fdba74; }
 
-/* Primary buttons keep white text in dark mode, so use the deeper light-mode accent there. */
+/* Accent buttons and pills keep white text in dark mode, so use a deeper accent there. */
 [data-theme='dark'] .btn--primary,
 [data-theme='dark'] .composer__send:not(:disabled),
-[data-theme='dark'] .convlist__badge {
+[data-theme='dark'] .convlist__badge,
+[data-theme='dark'] .deptchips__btn.is-active span,
+[data-theme='dark'] .pagination__btn.is-active,
+[data-theme='dark'] .acctstep__title span,
+[data-theme='dark'] .routepick__num,
+[data-theme='dark'] .viewtabs span.is-alert,
+[data-theme='dark'] .stepper__step.is-done .stepper__marker,
+[data-theme='dark'] .attachment__icon,
+[data-theme='dark'] .sectorpick > button.is-active,
+[data-theme='dark'] .scorecard__scale button.is-active,
+[data-theme='dark'] .addsector__row button:first-of-type {
   background: color-mix(in srgb, var(--blue) 70%, #000);
 }
 

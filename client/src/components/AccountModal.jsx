@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, X } from 'lucide-react'
 import { initials, PNP_RANKS } from '../utils/account.js'
+import { useEscapeKey } from '../utils/useEscapeKey.js'
 import AppearanceSettings from './AppearanceSettings.jsx'
 
 const MIN_PASSWORD = 10 // matches the Tech Design rule
@@ -15,10 +16,13 @@ function ProfileForm({ account, onSave, onClose }) {
     mobile: account.mobile,
   })
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) => {
     setSaved(false)
+    setFailed('')
     setForm((f) => ({ ...f, [key]: e.target.value }))
   }
 
@@ -32,22 +36,31 @@ function ProfileForm({ account, onSave, onClose }) {
   const valid = !Object.values(errors).some(Boolean)
   const err = (key) => tried && errors[key]
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
     if (!valid) return
-    onSave({
-      ...form,
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      email: form.email.trim(),
-      mobile: form.mobile.trim(),
-    })
-    setSaved(true)
+    setSaving(true)
+    setSaved(false)
+    setFailed('')
+    try {
+      await onSave({
+        ...form,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        mobile: form.mobile.trim(),
+      })
+      setSaved(true)
+    } catch (error) {
+      setFailed(error instanceof Error && error.message ? error.message : "Couldn't save your changes.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <div className="form">
         <div className="form__row">
           <label className="form__narrow">
@@ -90,6 +103,7 @@ function ProfileForm({ account, onSave, onClose }) {
         <p className="form__note">
           Department and role are set by the system administrator.
         </p>
+        {failed && <p className="form__error" role="alert">{failed}</p>}
         {saved && (
           <p className="form__success">
             <CheckCircle2 size={16} /> Account updated.
@@ -98,7 +112,7 @@ function ProfileForm({ account, onSave, onClose }) {
       </div>
       <footer className="modal__foot">
         <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
-        <button type="submit" className="btn btn--primary">Save changes</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
       </footer>
     </form>
   )
@@ -168,6 +182,7 @@ function PasswordForm({ onClose }) {
 
 export default function AccountModal({ account, initialTab = 'profile', onSave, onClose }) {
   const [tab, setTab] = useState(initialTab)
+  useEscapeKey(onClose)
 
   return (
     <div className="modal" onMouseDown={onClose}>

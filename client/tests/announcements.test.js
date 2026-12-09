@@ -26,6 +26,7 @@ test('marking read records the first reader once', () => {
   const state = { announcements: [ann('1', 'all', 'x')] }
   const once = announcementsReducer(state, { type: 'announcement/read', id: '1', dept: 'A', by: 'Ana', at: 't1' })
   const twice = announcementsReducer(once, { type: 'announcement/read', id: '1', dept: 'A', by: 'Ben', at: 't2' })
+  assert.equal(twice, once)
   assert.deepEqual(twice.announcements[0].readBy.A, { at: 't1', by: 'Ana' })
 })
 

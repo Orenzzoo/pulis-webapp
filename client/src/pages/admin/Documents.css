@@ -34,14 +34,10 @@
 }
 
 .viewtabs button {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.viewtabs button {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
   height: 42px;
   padding: 0 14px;
@@ -50,6 +46,7 @@
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .viewtabs button:hover {
@@ -463,15 +460,6 @@
 
 .form--grid .form__wide {
   grid-column: 1 / -1;
-}
-
-.modal__card--roomy {
-  width: min(860px, 100%);
-}
-
-.modal__card--wide {
-  width: min(920px, 100%);
-  height: calc(100vh - 32px);
 }
 
 .pdfpreview {

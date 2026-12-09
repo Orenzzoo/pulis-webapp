@@ -1,4 +1,4 @@
-import { useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { OpsStoreContext } from './context.js'
 import { opsReducer } from './reducer.js'
 import { displayName } from '../../../utils/account.js'
@@ -24,17 +24,23 @@ export default function OpsStoreProvider({ children }) {
   const { account } = useSession()
   const currentUser = displayName(account)
 
+  const listRef = useRef(state.interventions)
+  useEffect(() => {
+    listRef.current = state.interventions
+  }, [state.interventions])
+
   const actions = useMemo(
     () => ({
       logIntervention(fields) {
-        const item = { remarks: '', ...fields, id: nextId(state.interventions), endAt: null, loggedBy: currentUser }
+        const item = { remarks: '', ...fields, id: nextId(listRef.current), endAt: null, loggedBy: currentUser }
+        listRef.current = [item, ...listRef.current]
         dispatch({ type: 'intervention/add', item })
         return item
       },
       logOutIntervention: (id, endAt, remarks) => dispatch({ type: 'intervention/logout', id, endAt, remarks }),
       addSector: (name) => dispatch({ type: 'sector/add', name }),
     }),
-    [state.interventions, currentUser],
+    [currentUser],
   )
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])

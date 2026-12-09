@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Plus } from 'lucide-react'
 import ScheduleTimeline from './components/ScheduleTimeline.jsx'
@@ -9,8 +9,8 @@ import { needsAttention, onShiftAt } from './utils/attention.js'
 import { useNow } from './utils/useNow.js'
 import { NOT_MARKED } from './utils/attendance.js'
 
-function greeting() {
-  const h = new Date().getHours()
+function greeting(now) {
+  const h = now.getHours()
   if (h < 12) return 'Good morning'
   if (h < 18) return 'Good afternoon'
   return 'Good evening'
@@ -23,19 +23,26 @@ export default function AdminDashboard() {
   const { shifts, personnel, requests, issues, saveShift: storeShift } = useAdminStore()
   const [openShiftId, setOpenShiftId] = useState(null)
 
-  const total = personnel.length
-  const count = (status) => personnel.filter((p) => p.status === status).length
-  const onDuty = count('on-duty')
-  const awol = count('awol')
-  const notMarked = count(NOT_MARKED)
+  const { total, onDuty, absent, awol, notMarked } = useMemo(() => {
+    const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
+    for (const p of personnel) {
+      if (p.status === 'on-duty') counts.onDuty += 1
+      else if (p.status === 'absent') counts.absent += 1
+      else if (p.status === 'awol') counts.awol += 1
+      else if (p.status === NOT_MARKED) counts.notMarked += 1
+    }
+    return counts
+  }, [personnel])
 
   const now = useNow()
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
-  const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
+  const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
-  const rows = needsAttention(requests, issues, now)
-  const openRequests = rows.filter((r) => r.kind === 'request').length
+  const { rows, openRequests } = useMemo(() => {
+    const list = needsAttention(requests, issues, now)
+    return { rows: list, openRequests: list.filter((r) => r.kind === 'request').length }
+  }, [requests, issues, now])
   const openShift = shifts.find((s) => s.id === openShiftId)
 
   function saveShift(change) {
@@ -49,7 +56,7 @@ export default function AdminDashboard() {
         <div className="dash-band__inner">
           <div>
             <p className="dash-band__date">{today}</p>
-            <h1>{greeting()}, Admin</h1>
+            <h1>{greeting(now)}, Admin</h1>
           </div>
           <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
             <Plus size={16} strokeWidth={2.4} /> Log request
@@ -74,7 +81,7 @@ export default function AdminDashboard() {
           </div>
           <div className="summary__cell">
             <p className="summary__label">Absent</p>
-            <p className="summary__value">{count('absent')}</p>
+            <p className="summary__value">{absent}</p>
           </div>
           <div className={`summary__cell ${awol ? 'is-alert' : ''}`}>
             <p className="summary__label">AWOL</p>
@@ -96,7 +103,7 @@ export default function AdminDashboard() {
             </div>
             <span className="schedule__hint">Click a batch to see or edit who's assigned</span>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} onSelect={setOpenShiftId} />
+          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} onSelect={setOpenShiftId} />
         </section>
 
         <section className="card attention">

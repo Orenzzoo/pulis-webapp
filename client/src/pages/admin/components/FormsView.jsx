@@ -47,7 +47,7 @@ export default function FormsView({ templates, categories, typeLabel, onOpen }) 
                   <div>
                     <h3>{t.name}</h3>
                     <p>{t.description}</p>
-                    <small>{typeLabel(t.docType)} · {t.fields.filter((f) => f.type !== 'section').length} fields</small>
+                    <small>{typeLabel(t.docType)} · {t.fieldCount ?? t.fields.filter((f) => f.type !== 'section').length} fields</small>
                   </div>
                   <button className="btn btn--primary btn--sm" onClick={() => onOpen(t.id)}>
                     Fill out

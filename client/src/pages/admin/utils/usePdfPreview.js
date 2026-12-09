@@ -34,7 +34,16 @@ export function usePdfPreview(template, values, delayMs = 450) {
     return () => clearTimeout(timer)
   }, [template, values, delayMs])
 
-  useEffect(() => () => current.current && URL.revokeObjectURL(current.current), [])
+  useEffect(() => {
+    return () => {
+      // Invalidate any in-flight build so it won't create an orphaned Blob URL after unmount.
+      latest.current += 1
+      if (current.current) {
+        URL.revokeObjectURL(current.current)
+        current.current = null
+      }
+    }
+  }, [])
 
   return { url, building, failed }
 }

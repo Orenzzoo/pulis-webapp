@@ -1,7 +1,8 @@
-import { useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { RecordsContext } from './context.js'
 import { recordsReducer } from './reducer.js'
-import { CHIEF_OFFICE, DEPARTMENTS, DOC_TYPES, DOCUMENTS, REQUESTS } from './mockRecords.js'
+import { CHAT_PARTIES, DEPARTMENTS, DOC_TYPES } from './constants.js'
+import { DOCUMENTS, REQUESTS } from './mockRecords.js'
 import { displayName } from '../utils/account.js'
 import { canDecline, NEXT_STEP } from '../utils/documents.js'
 import { CHIEF_STOP, isWaitingFor, makeRoute, stopLabel } from '../utils/routes.js'
@@ -10,7 +11,7 @@ import { useSession } from '../session/useSession.js'
 const initialState = {
   departments: DEPARTMENTS,
   // Who can be messaged: every department plus the Chief's office.
-  chatParties: [...DEPARTMENTS, CHIEF_OFFICE],
+  chatParties: CHAT_PARTIES,
   docTypes: DOC_TYPES,
   requests: REQUESTS,
   documents: DOCUMENTS,
@@ -32,6 +33,11 @@ export default function MockRecordsProvider({ children }) {
   const currentUser = account ? displayName(account) : ''
   const department = account?.department ?? ''
 
+  const latestRef = useRef({ requests: state.requests, documents: state.documents })
+  useEffect(() => {
+    latestRef.current = { requests: state.requests, documents: state.documents }
+  }, [state.requests, state.documents])
+
   const actions = useMemo(() => {
     // Every change is stamped with who made it (history entries, uploads).
     const dispatch = (action) => rawDispatch({ ...action, by: currentUser })
@@ -42,7 +48,7 @@ export default function MockRecordsProvider({ children }) {
         const request = {
           purpose: '',
           ...fields,
-          id: nextId('REQ', state.requests),
+          id: nextId('REQ', latestRef.current.requests),
           status: 'pending',
           documentId: null,
           releasedPhysically: false,
@@ -50,6 +56,7 @@ export default function MockRecordsProvider({ children }) {
           createdAt: now,
           history: [{ at: now, by: currentUser, action: note }],
         }
+        latestRef.current = { ...latestRef.current, requests: [request, ...latestRef.current.requests] }
         dispatch({ type: 'request/create', request })
         return request
       },
@@ -70,7 +77,7 @@ export default function MockRecordsProvider({ children }) {
           notes: '',
           declineReason: '',
           ...fields,
-          id: nextId('DOC', state.documents),
+          id: nextId('DOC', latestRef.current.documents),
           status: routed ? 'on_route' : status,
           route: routed ? makeRoute(path) : null,
           uploadedBy: currentUser,
@@ -79,24 +86,25 @@ export default function MockRecordsProvider({ children }) {
           file: file ? { name: file.name, size: file.size, type: file.type, url: URL.createObjectURL(file) } : null,
           history: [{ at: now, by: currentUser, action: note }],
         }
+        latestRef.current = { ...latestRef.current, documents: [document, ...latestRef.current.documents] }
         dispatch({ type: 'document/add', document })
         return document
       },
       advanceDocument(id) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         const step = doc && NEXT_STEP[doc.status]
         if (step) dispatch({ type: 'document/status', id, status: step.to, note: step.note })
       },
       // Path steps. Only the department at the current stop approves or returns; only the
       // sender's department resends or marks it printed. The API must check the same.
       approveStop(id) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (doc && isWaitingFor(doc, department)) dispatch({ type: 'route/approve', id, dept: department, at: new Date().toISOString() })
       },
       // The Chief's approval: same as approveStop, plus the PDF with the signature stamped on it
       // (SignOffDialog makes it; null when the document has no PDF).
       signOff(id, signedFile) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (department !== CHIEF_STOP || !doc || !isWaitingFor(doc, department)) return
         const file = signedFile
           ? { name: signedFile.name, size: signedFile.size, type: signedFile.type, url: URL.createObjectURL(signedFile) }
@@ -104,23 +112,23 @@ export default function MockRecordsProvider({ children }) {
         dispatch({ type: 'route/approve', id, dept: department, file, at: new Date().toISOString() })
       },
       returnDocument(id, reason) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (doc && isWaitingFor(doc, department)) dispatch({ type: 'route/return', id, dept: department, reason, at: new Date().toISOString() })
       },
       resendDocument(id) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (doc?.department === department) dispatch({ type: 'route/resend', id, at: new Date().toISOString() })
       },
       markPrinted(id) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (doc?.department === department) dispatch({ type: 'route/printed', id, at: new Date().toISOString() })
       },
       declineDocument(id, reason) {
-        const doc = state.documents.find((d) => d.id === id)
+        const doc = latestRef.current.documents.find((d) => d.id === id)
         if (doc && canDecline(doc)) dispatch({ type: 'document/status', id, status: 'declined', reason, note: `Declined: ${reason}` })
       },
     }
-  }, [state.requests, state.documents, currentUser, department])
+  }, [currentUser, department])
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])
   return <RecordsContext.Provider value={value}>{children}</RecordsContext.Provider>

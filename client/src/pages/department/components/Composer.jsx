@@ -15,6 +15,19 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
   const [picking, setPicking] = useState(false)
   const fileRef = useRef(null)
   const menuRef = useRef(null)
+  const attachmentsRef = useRef(attachments)
+
+  useEffect(() => {
+    attachmentsRef.current = attachments
+  }, [attachments])
+
+  // Revoke any remaining photo preview URLs when leaving or switching conversations.
+  useEffect(
+    () => () => {
+      attachmentsRef.current.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
+    },
+    [],
+  )
 
   const canSend = text.trim() || attachments.length
 

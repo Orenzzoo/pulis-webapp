@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 
 // A department asks the Admin Dept for a document. Admin prepares it and releases it back.
 export default function RequestDocumentModal({ department, requester, onCreate, onClose }) {
+  useEscapeKey(onClose)
   const [form, setForm] = useState({ title: '', purpose: '', due: todayInput(), urgent: false })
   const [tried, setTried] = useState(false)
   // Saving can fail on the server (connection, file type); keep the form open and say why.

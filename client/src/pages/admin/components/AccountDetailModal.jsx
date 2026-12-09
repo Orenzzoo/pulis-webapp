@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { initials } from '../../../utils/account.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { accountName, departmentScope, generateTempPassword, MIN_TEMP_PASSWORD } from '../utils/accounts.js'
 
 // Centered profile modal opened when clicking View on an account row.
@@ -11,11 +12,7 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
   const active = account.status === 'active'
   const fullName = accountName(account)
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useEscapeKey(onClose)
 
   function startReset() {
     setTempPass(generateTempPassword())

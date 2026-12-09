@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import {
   ACCOUNT_DEPARTMENTS,
   accountName,
@@ -29,11 +30,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   const [touchedUsername, setTouchedUsername] = useState(isEdit)
   const [tried, setTried] = useState(false)
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useEscapeKey(onClose)
 
   // Build O(1) username lookup Set once instead of scanning accounts on every keystroke.
   const usernameSet = useMemo(
