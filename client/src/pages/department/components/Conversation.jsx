@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, CheckCheck, Download, FileText, Paperclip } from 'lucide-react'
 import Composer from './Composer.jsx'
-import DeptAvatar from './DeptAvatar.jsx'
+import DeptAvatar from '../../../components/DeptAvatar.jsx'
 import ImageViewer from './ImageViewer.jsx'
 import { fmtDay, fmtTime } from '../../../utils/date.js'
 import { DOC_STATUS, fmtSize } from '../../../utils/documents.js'
@@ -31,7 +31,7 @@ function Attachment({ item, documents, typeLabel, onView }) {
     )
   }
   const doc = documents.find((d) => d.id === item.documentId)
-  if (!doc) return <span className="attachment is-missing">Document {item.documentId} is no longer available</span>
+  if (!doc) return <span className="attachment is-missing">{item.documentId ?? 'This document'} is no longer available</span>
   // A PULIS document that is a photo shows the picture with its title underneath.
   if (doc.file && isImage(doc.file)) {
     return (

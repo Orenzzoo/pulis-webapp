@@ -1,0 +1,197 @@
+/* Where a record came from, and what's new since this account last looked (Documents). */
+
+.deptavatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--white);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Source cell: department badge, name, and how it reached you */
+.reqtable__dept.source {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.source__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.source__text > span,
+.source__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* New rows: a dot before the title and a tinted strip on the left */
+.reqtable__row.is-new {
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+
+.reqtable__row.is-new .reqtable__main strong {
+  font-weight: 700;
+}
+
+.newdot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: middle;
+}
+
+.newmark {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* "3 new" next to a tab's count */
+.viewtabs em,
+.segmented em {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--white);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* "New since you last looked" strip at the top of Documents */
+.whatsnew {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--blue);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.whatsnew__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.whatsnew__head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.whatsnew__head h2 em {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--white);
+  font-size: 0.72rem;
+  font-style: normal;
+}
+
+.whatsnew__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.whatsnew__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+.whatsnew__item:hover {
+  background: var(--surface-2);
+}
+
+.whatsnew__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.whatsnew__text strong,
+.whatsnew__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.whatsnew__text strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.whatsnew__text small,
+.whatsnew__when,
+.whatsnew__more {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.whatsnew__when {
+  flex-shrink: 0;
+}
+
+.whatsnew__more {
+  margin: 2px 8px 0;
+}
+
+@media (max-width: 640px) {
+  .whatsnew__when {
+    display: none;
+  }
+}
+
+/* The strip gets its own row under the page title when there's something new. */
+.whatsnew { grid-area: news; }
+
+.documents.has-news {
+  grid-template-areas: 'head' 'news' 'tabs' 'main';
+}
+
+.documents.has-news.has-detail {
+  grid-template-areas:
+    'head head'
+    'news news'
+    'tabs tabs'
+    'main detail';
+}
+
+@media (max-width: 1100px) {
+  .documents.has-news.has-detail {
+    grid-template-areas: 'head' 'news' 'tabs' 'main';
+  }
+}

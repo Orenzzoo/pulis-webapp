@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import DeptAvatar from './DeptAvatar.jsx'
+import DeptAvatar from '../../../components/DeptAvatar.jsx'
 import { fmtAgo } from '../../../utils/date.js'
 import { matchesDept, preview } from '../../../utils/messages.js'
 

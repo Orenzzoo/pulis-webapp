@@ -73,7 +73,7 @@ export function groupByDay(messages) {
 
 // Documents a department may attach: Admin and the Chief's office can share every document;
 // other departments can share their own uploads and anything Admin released to them.
-// The backend must enforce the same rule and log the share when it exists.
+// send_message() in supabase/migrations/007 enforces the same rule and logs each share.
 export function attachableDocuments(documents, requests, mine) {
   if (mine === 'Admin Dept' || mine === 'Office of the Chief') return documents
   const releasedToUs = new Set(
