@@ -17,6 +17,8 @@ import ChiefOverview from './pages/chief/ChiefOverview.jsx'
 import ChiefAnnouncementsPage from './pages/chief/ChiefAnnouncementsPage.jsx'
 import AnnouncementsPage from './pages/department/AnnouncementsPage.jsx'
 import DepartmentLayout from './pages/department/DepartmentLayout.jsx'
+import FormsPage from './pages/department/FormsPage.jsx'
+import { DEPARTMENT_FORMS } from './pages/department/data/departmentForms.js'
 import { DEPARTMENT_ROLES } from './session/departmentRoles.js'
 
 export default function App() {
@@ -46,10 +48,11 @@ export default function App() {
         <Route path="messages" element={<MessagesPage />} />
         <Route path="announcements" element={<AnnouncementsPage />} />
       </Route>
-      {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home */}
+      {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home; Inves also has Forms */}
       {DEPARTMENT_ROLES.map(({ slug, role }) => (
-        <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} />}>
+        <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} hasForms={slug in DEPARTMENT_FORMS} />}>
           <Route index element={<DeptDocumentsPage />} />
+          {DEPARTMENT_FORMS[slug] && <Route path="forms" element={<FormsPage forms={DEPARTMENT_FORMS[slug]} base={`/${slug}`} />} />}
           <Route path="messages" element={<MessagesPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
         </Route>
