@@ -40,7 +40,11 @@ export default function FormFillModal({ template, onSave, onClose }) {
       return { blob, name: pdfFileName(template.title(v)), values: v }
     } catch (err) {
       console.error(err)
-      setFailed("Couldn't build the PDF. Check the fields and try again.")
+      setFailed(
+        preview.failed === 'load'
+          ? "Couldn't load the PDF tools. Reload the page and try again."
+          : "Couldn't build the PDF. Check the fields and try again.",
+      )
       return null
     } finally {
       setBusy(false)
@@ -119,7 +123,13 @@ export default function FormFillModal({ template, onSave, onClose }) {
 
           <section className="formsplit__preview" aria-label="Live preview">
             <p className="formsplit__status" aria-live="polite">
-              {preview.failed ? (
+              {preview.failed === 'load' ? (
+                <>
+                  Couldn't load the preview. Check your connection, then
+                  <button type="button" className="linkbtn" onClick={() => window.location.reload()}>reload the page</button>
+                  (what you typed here will be lost).
+                </>
+              ) : preview.failed ? (
                 "Preview couldn't update. Keep typing or check the fields."
               ) : preview.building ? (
                 <><Loader2 size={13} className="spin" /> Updating preview…</>
@@ -132,7 +142,7 @@ export default function FormFillModal({ template, onSave, onClose }) {
               // zoom and print.
               <iframe className="pdfpreview" src={`${preview.url}#navpanes=0&view=FitH`} title={`${template.name} preview`} />
             ) : (
-              <div className="formsplit__placeholder">Building the preview…</div>
+              <div className="formsplit__placeholder">{preview.failed ? 'No preview yet.' : 'Building the preview…'}</div>
             )}
           </section>
         </div>
