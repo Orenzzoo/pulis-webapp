@@ -1,6 +1,7 @@
 -- PULIS — Row-Level Security policies (002_rls.sql)
 -- Turns RLS ON for every public table and scopes access by active user role & department.
 -- Run after 001_schema.sql in Supabase SQL Editor.
+-- Note: 004_harden_functions.sql later moves the helper functions below into the `private` schema.
 
 -- ---------------------------------------------------------------------------
 -- Helper functions (SECURITY DEFINER avoids recursive RLS reads on profiles)
