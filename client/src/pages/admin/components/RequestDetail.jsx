@@ -20,7 +20,9 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
     }
     if (mode === 'upload') {
       if (!file) return setError('Choose a file to upload.')
+      setError('')
       return onUpload({ type, title: request.title, refNo: refNo.trim(), department: request.department }, file)
+        .catch((err) => setError(err.message))
     }
     if (!physical) return setError('Tick the box to confirm the paper copy was handed over.')
     return onRelease(null)
@@ -119,9 +121,9 @@ export default function RequestDetail({ request, documents, store, onClose }) {
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
 
-  function upload(fields, file) {
-    const doc = store.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${request.id}` })
-    store.releaseRequest(request.id, doc.id)
+  async function upload(fields, file) {
+    const doc = await store.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${request.id}` })
+    await store.releaseRequest(request.id, doc.id)
     setMode(null)
   }
 

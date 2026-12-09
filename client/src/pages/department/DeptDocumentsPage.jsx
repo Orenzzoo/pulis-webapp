@@ -59,14 +59,14 @@ export default function DeptDocumentsPage({ stationWide = false }) {
       return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.createdAt) - new Date(a.createdAt)
     })
 
-  function upload(fields, file) {
-    const doc = addDocument(fields, file)
+  async function upload(fields, file) {
+    const doc = await addDocument(fields, file)
     setDocTab('all')
     setParams({ id: doc.id })
   }
 
-  function request(fields) {
-    const req = createRequest(fields, { note: 'Sent request' })
+  async function request(fields) {
+    const req = await createRequest(fields, { note: 'Sent request' })
     setReqTab('all')
     setParams({ view: 'requests', id: req.id })
   }

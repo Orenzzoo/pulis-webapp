@@ -9,6 +9,9 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
   const [routing, setRouting] = useState(false)
   const [path, setPath] = useState([])
   const [tried, setTried] = useState(false)
+  // Saving can fail on the server (connection, file type); keep the form open and say why.
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -29,11 +32,18 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
   const valid = !Object.values(errors).some(Boolean)
   const err = (key) => tried && errors[key]
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
     if (!valid) return
-    onUpload({ ...form, title: form.title.trim(), refNo: form.refNo.trim(), notes: form.notes.trim(), path: routing ? path : [] }, file)
+    setSending(true)
+    setFailed('')
+    try {
+      await onUpload({ ...form, title: form.title.trim(), refNo: form.refNo.trim(), notes: form.notes.trim(), path: routing ? path : [] }, file)
+    } catch (err) {
+      setFailed(err.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -107,9 +117,10 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
           />
         </div>
 
+        {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">{routing ? 'Upload and send' : 'Upload'}</button>
+          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Uploading…' : routing ? 'Upload and send' : 'Upload'}</button>
         </footer>
       </form>
     </div>

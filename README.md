@@ -89,8 +89,8 @@ L31-35).
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Built on mock stores in memory; wiring to Supabase one slice at a time. |
-| Database & storage (`supabase/`) | Live on dev Supabase: 23 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–004`, `seed.sql`). |
+| Frontend (`client/`) | Documents, requests and paths are live on Supabase when `client/.env` is set (`client/src/records/LiveRecordsProvider.jsx`); everything else still runs on mock stores in memory. |
+| Database & storage (`supabase/`) | Live on dev Supabase: 23 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–005`, `seed.sql`). |
 | Login (`client/src/session/`) | Live Supabase Auth + `public.profiles` when `client/.env` is set; automatic mock fallback when absent. |
 | Deployment | Dev demo runs on Supabase Free (mock data only). Production hosting (offline station PC vs cloud) is still open (see `docs/TechDesign-PULIS-MVP.md` L33-44). |
 
@@ -121,7 +121,8 @@ client/src/
 client/tests/     tests for the logic (no screens)
 supabase/
   migrations/     SQL schema (001), RLS policies (002), private storage buckets (003),
-                  RLS helpers moved out of the public API (004)
+                  RLS helpers moved out of the public API (004),
+                  documents/requests/paths functions, file access rules, live updates (005)
   seed.sql        mock departments, shift batches, ops sectors and sample personnel
 docs/
   PRD-PULIS-MVP.md          what version 1 must do, and the questions still open

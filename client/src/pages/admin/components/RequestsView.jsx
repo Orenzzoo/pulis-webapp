@@ -34,8 +34,8 @@ export default function RequestsView() {
     setParams(id ? { view: 'requests', id } : { view: 'requests' })
   }
 
-  function create(fields) {
-    const request = store.createRequest(fields)
+  async function create(fields) {
+    const request = await store.createRequest(fields)
     setTab('all')
     select(request.id)
   }

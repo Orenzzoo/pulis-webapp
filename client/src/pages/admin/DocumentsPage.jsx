@@ -49,8 +49,8 @@ export default function DocumentsPage() {
 
   const go = (next) => setParams(next)
 
-  function upload(fields, file) {
-    const doc = store.addDocument(fields, file)
+  async function upload(fields, file) {
+    const doc = await store.addDocument(fields, file)
     setTab('all')
     go({ id: doc.id })
   }
