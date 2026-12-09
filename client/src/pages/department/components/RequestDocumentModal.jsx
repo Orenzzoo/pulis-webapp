@@ -6,6 +6,9 @@ import { dateInputToIso, todayInput } from '../../../utils/date.js'
 export default function RequestDocumentModal({ department, requester, onCreate, onClose }) {
   const [form, setForm] = useState({ title: '', purpose: '', due: todayInput(), urgent: false })
   const [tried, setTried] = useState(false)
+  // Saving can fail on the server (connection, file type); keep the form open and say why.
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -17,18 +20,25 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
   const valid = !Object.values(errors).some(Boolean)
   const err = (key) => tried && errors[key]
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
     if (!valid) return
-    onCreate({
-      title: form.title.trim(),
-      purpose: form.purpose.trim(),
-      department,
-      requester,
-      due: dateInputToIso(form.due),
-      urgent: form.urgent,
-    })
+    setSending(true)
+    setFailed('')
+    try {
+      await onCreate({
+        title: form.title.trim(),
+        purpose: form.purpose.trim(),
+        department,
+        requester,
+        due: dateInputToIso(form.due),
+        urgent: form.urgent,
+      })
+    } catch (err) {
+      setFailed(err.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -76,9 +86,10 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
           <p className="form__note">Requested by {requester}, {department}.</p>
         </div>
 
+        {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">Send request</button>
+          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
         </footer>
       </form>
     </div>

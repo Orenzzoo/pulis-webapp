@@ -1,0 +1,41 @@
+/* A failed document or request action, shown at the bottom of the screen */
+.records-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.9rem;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+
+.records-notice button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.records-notice button:hover {
+  background: var(--surface-2);
+}
+
+/* A save that failed on the server, above a modal's buttons */
+.modal__failed {
+  margin: 0 24px 12px;
+}

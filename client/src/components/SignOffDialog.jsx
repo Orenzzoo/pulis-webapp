@@ -33,7 +33,7 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
         file = new File([blob], signedName(doc.file.name), { type: 'application/pdf' })
       }
       if (redraw && remember) updateAccount({ signature })
-      onSign(file)
+      await onSign(file)
     } catch (err) {
       console.error(err)
       setError("Couldn't stamp the PDF. Try again, or check that the file opens.")

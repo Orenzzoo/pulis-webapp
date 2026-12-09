@@ -11,6 +11,9 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
     urgent: false,
   })
   const [tried, setTried] = useState(false)
+  // Saving can fail on the server (connection, file type); keep the form open and say why.
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -23,17 +26,24 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
   }
   const valid = !Object.values(missing).some(Boolean)
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
     if (!valid) return
-    onCreate({
-      title: form.title.trim(),
-      department: form.department,
-      requester: form.requester.trim(),
-      due: dateInputToIso(form.due),
-      urgent: form.urgent,
-    })
+    setSending(true)
+    setFailed('')
+    try {
+      await onCreate({
+        title: form.title.trim(),
+        department: form.department,
+        requester: form.requester.trim(),
+        due: dateInputToIso(form.due),
+        urgent: form.urgent,
+      })
+    } catch (err) {
+      setFailed(err.message)
+      setSending(false)
+    }
   }
 
   const err = (key) => (tried && missing[key] ? 'is-invalid' : '')
@@ -89,9 +99,10 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
           {tried && !valid && <p className="form__error">Fill in the highlighted fields.</p>}
         </div>
 
+        {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">Log request</button>
+          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Saving…' : 'Log request'}</button>
         </footer>
       </form>
     </div>
