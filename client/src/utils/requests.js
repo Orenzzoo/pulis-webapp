@@ -20,6 +20,16 @@ export function isOpen(request) {
 export function matchesSearch(request, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [request.id, request.title, request.department, request.requester]
-    .some((field) => field.toLowerCase().includes(q))
+  return [request.id, request.title, request.department, request.to, request.requester]
+    .some((field) => (field ?? '').toLowerCase().includes(q))
+}
+
+// Requests the department was asked for, and the ones it sent.
+export const askedOf = (requests, dept) => requests.filter((r) => r.to === dept)
+export const sentBy = (requests, dept) => requests.filter((r) => r.department === dept && r.to !== dept)
+
+// Open first (soonest needed), then closed ones (most recent first).
+export function byUrgency(a, b) {
+  if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1
+  return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.createdAt) - new Date(a.createdAt)
 }

@@ -1,26 +1,30 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePlus2, FileText, Inbox, Search, Stamp, Upload } from 'lucide-react'
+import { FilePlus2, FileText, Inbox, MailOpen, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
-import MyRequestDetail from './components/MyRequestDetail.jsx'
-import RequestDocumentModal from './components/RequestDocumentModal.jsx'
+import MyRequestDetail from '../../components/MyRequestDetail.jsx'
+import RequestDetail from '../../components/RequestDetail.jsx'
+import RequestDocumentModal from '../../components/RequestDocumentModal.jsx'
+import RequestsTable from '../../components/RequestsTable.jsx'
 import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
 import { displayName } from '../../utils/account.js'
-import { fmtAgo, fmtDue, isOverdue } from '../../utils/date.js'
+import { fmtAgo } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
-import { isOpen, matchesSearch, REQUEST_STATUS, REQUEST_TABS } from '../../utils/requests.js'
+import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../utils/requests.js'
 import { routeProgress, waitingFor } from '../../utils/routes.js'
 import './DeptDocuments.css'
 
 // Documents page for every department role (Operations, PCR, …): upload your own files and
-// follow Admin's review, and request documents from the Admin Dept, all in one place.
+// follow Admin's review, request documents from any department, and handle the requests
+// other departments send you.
 // `stationWide` is the Chief's view: every department's documents and requests, no upload or
 // request buttons; the Chief signs off documents sent to them. Every version has "For our approval": documents waiting at this stop on a path.
 export default function DeptDocumentsPage({ stationWide = false }) {
-  const { documents, requests, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted } = useRecords()
+  const records = useRecords()
+  const { documents, requests, departments, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted } = records
   const { account } = useSession()
   const mine = account.department
   const [params, setParams] = useSearchParams()
@@ -28,12 +32,15 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const [reqTab, setReqTab] = useState('all')
   const [query, setQuery] = useState('')
 
-  const view = ['requests', 'approvals'].includes(params.get('view')) ? params.get('view') : 'uploads'
+  const view = ['requests', 'asked', 'approvals'].includes(params.get('view')) ? params.get('view') : 'uploads'
+  const listsRequests = view === 'requests' || view === 'asked'
   const go = (next) => setParams({ ...(view !== 'uploads' && { view }), ...next })
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
   const ourDocs = stationWide ? documents : documents.filter((d) => d.department === mine)
-  const ourRequests = stationWide ? requests : requests.filter((r) => r.department === mine)
+  const ourRequests = stationWide ? requests : sentBy(requests, mine)
+  const askedOfUs = stationWide ? [] : askedOf(requests, mine)
+  const reqList = view === 'asked' ? askedOfUs : ourRequests
 
   const waiting = waitingFor(documents, mine)
   // In "For our approval", keep a document open after approving it (it's no longer waiting).
@@ -41,7 +48,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const selectedDoc =
     (view === 'uploads' && ourDocs.find((d) => d.id === params.get('id'))) ||
     (view === 'approvals' && documents.find((d) => d.id === params.get('id') && onOurPath(d)))
-  const selectedReq = view === 'requests' && ourRequests.find((r) => r.id === params.get('id'))
+  const selectedReq = listsRequests && reqList.find((r) => r.id === params.get('id'))
 
   const docsFound = ourDocs.filter((d) => matchesDocSearch(d, query))
   const docCount = (id) => (id === 'all' ? docsFound.length : docsFound.filter((d) => d.status === id).length)
@@ -49,15 +56,9 @@ export default function DeptDocumentsPage({ stationWide = false }) {
     .filter((d) => docTab === 'all' || d.status === docTab)
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
 
-  const reqsFound = ourRequests.filter((r) => matchesSearch(r, query))
+  const reqsFound = reqList.filter((r) => matchesSearch(r, query))
   const reqCount = (id) => (id === 'all' ? reqsFound.length : reqsFound.filter((r) => r.status === id).length)
-  // Open requests first (soonest needed), then closed ones (most recent first).
-  const reqsShown = reqsFound
-    .filter((r) => reqTab === 'all' || r.status === reqTab)
-    .sort((a, b) => {
-      if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1
-      return isOpen(a) ? new Date(a.due) - new Date(b.due) : new Date(b.createdAt) - new Date(a.createdAt)
-    })
+  const reqsShown = reqsFound.filter((r) => reqTab === 'all' || r.status === reqTab).sort(byUrgency)
 
   async function upload(fields, file) {
     const doc = await addDocument(fields, file)
@@ -81,7 +82,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
           <p>
             {stationWide
               ? "Every department's documents and requests, and where each one stands. Sign off what's sent to you."
-              : `Upload ${mine}'s files for Admin to review, and request documents you need from the Admin Dept.`}
+              : `Upload ${mine}'s files for Admin to review, ask other departments for documents, and handle what they ask of you.`}
           </p>
         </div>
         {!stationWide && (
@@ -103,6 +104,12 @@ export default function DeptDocumentsPage({ stationWide = false }) {
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => setParams({ view: 'requests' })}>
           <Inbox size={16} /> {stationWide ? 'All requests' : 'Our requests'} <span>{ourRequests.filter(isOpen).length} open</span>
         </button>
+        {!stationWide && (
+          <button className={view === 'asked' ? 'is-active' : ''} onClick={() => setParams({ view: 'asked' })}>
+            <MailOpen size={16} /> Asked of us{' '}
+            <span className={askedOfUs.some(isOpen) ? 'is-alert' : ''}>{askedOfUs.filter(isOpen).length} open</span>
+          </button>
+        )}
         <button className={view === 'approvals' ? 'is-active' : ''} onClick={() => setParams({ view: 'approvals' })}>
           <Stamp size={16} /> {stationWide ? 'For your signature' : 'For our approval'}{' '}
           <span className={waiting.length ? 'is-alert' : ''}>{waiting.length}</span>
@@ -182,44 +189,19 @@ export default function DeptDocumentsPage({ stationWide = false }) {
           </div>
         ))}
 
-        {view === 'requests' && (reqsShown.length === 0 ? (
+        {listsRequests && (reqsShown.length === 0 ? (
           <div className="empty">
             <Inbox size={28} />
-            <p>{ourRequests.length ? 'No requests match.' : 'No requests sent yet.'}</p>
+            <p>{reqList.length ? 'No requests match.' : view === 'asked' ? 'No department has asked you for anything yet.' : 'No requests sent yet.'}</p>
           </div>
         ) : (
-          <div className="reqtable" role="table" aria-label="Our requests">
-            <div className="reqtable__head" role="row">
-              <span role="columnheader">Request</span>
-              <span role="columnheader">Requested by</span>
-              <span role="columnheader">Needed by</span>
-              <span role="columnheader">Status</span>
-            </div>
-            {reqsShown.map((r) => (
-              <button
-                key={r.id}
-                role="row"
-                className={`reqtable__row ${r.id === selectedReq?.id ? 'is-selected' : ''}`}
-                onClick={() => setParams({ view: 'requests', id: r.id })}
-              >
-                <span className="reqtable__main" role="cell">
-                  <strong>{r.title}</strong>
-                  <small>
-                    {r.id}
-                    {r.urgent && isOpen(r) && <span className="tag tag--warn">Urgent</span>}
-                  </small>
-                </span>
-                <span className="reqtable__dept" role="cell">{stationWide ? `${r.department} · ${r.requester}` : r.requester}</span>
-                <span className={`reqtable__due ${isOverdue(r) ? 'is-overdue' : ''}`} role="cell">
-                  {fmtDue(r.due)}
-                  {isOverdue(r) && <small>Overdue</small>}
-                </span>
-                <span role="cell">
-                  <span className={`status status--${r.status}`}>{REQUEST_STATUS[r.status]}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <RequestsTable
+            requests={reqsShown}
+            selectedId={selectedReq?.id}
+            party={stationWide ? 'both' : view === 'asked' ? 'from' : 'to'}
+            label={view === 'asked' ? 'Asked of us' : 'Our requests'}
+            onSelect={(r) => setParams({ view, id: r.id })}
+          />
         ))}
       </section>}
 
@@ -239,7 +221,10 @@ export default function DeptDocumentsPage({ stationWide = false }) {
           onClose={() => go({})}
         />
       )}
-      {selectedReq && (
+      {selectedReq && view === 'asked' && (
+        <RequestDetail key={selectedReq.id} request={selectedReq} documents={documents} store={records} mine={mine} onClose={() => go({})} />
+      )}
+      {selectedReq && view === 'requests' && (
         <MyRequestDetail key={selectedReq.id} request={selectedReq} documents={documents} onClose={() => go({})} />
       )}
 
@@ -250,6 +235,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
         <RequestDocumentModal
           department={mine}
           requester={displayName(account)}
+          choices={departments.filter((d) => d !== mine)}
           onCreate={request}
           onClose={() => go({})}
         />

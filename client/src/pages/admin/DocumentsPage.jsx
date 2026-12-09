@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePen, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-react'
+import { FilePen, FilePlus2, FileText, Inbox, Plus, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
 import FormFillModal from './components/FormFillModal.jsx'
@@ -10,7 +10,7 @@ import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { fmtAgo } from '../../utils/date.js'
 import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
-import { isOpen } from '../../utils/requests.js'
+import { askedOf, isOpen } from '../../utils/requests.js'
 import { routeProgress, waitingFor } from '../../utils/routes.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
 import './Documents.css'
@@ -31,7 +31,8 @@ export default function DocumentsPage() {
   const view = ['forms', 'requests', 'approvals'].includes(params.get('view')) ? params.get('view') : 'documents'
   const selectedId = params.get('id')
   const selected = ['documents', 'approvals'].includes(view) && documents.find((d) => d.id === selectedId)
-  const selectedRequest = view === 'requests' && requests.some((r) => r.id === selectedId)
+  const selectedRequest =
+    view === 'requests' && requests.some((r) => r.id === selectedId && (r.to === 'Admin Dept' || r.department === 'Admin Dept'))
   const uploading = params.get('upload') === '1'
   const template = formTemplates.find((t) => t.id === params.get('form'))
 
@@ -60,11 +61,14 @@ export default function DocumentsPage() {
       <header className="page-head requests__head">
         <div>
           <h1>Documents</h1>
-          <p>Review what departments upload, handle their document requests, and fill out station forms.</p>
+          <p>Review what departments upload, handle their requests, ask other departments for documents, and fill out station forms.</p>
         </div>
         <div className="page-head__actions">
           <button className="btn btn--ghost" onClick={() => go({ view: 'requests', new: '1' })}>
-            <Plus size={16} /> Log request
+            <Plus size={16} /> Log walk-in request
+          </button>
+          <button className="btn btn--ghost" onClick={() => go({ view: 'requests', box: 'sent', new: 'ask' })}>
+            <FilePlus2 size={16} /> Request a document
           </button>
           <button className="btn btn--ghost" onClick={() => go({ view: 'forms' })}>
             <FilePen size={16} /> Fill a form
@@ -83,7 +87,7 @@ export default function DocumentsPage() {
           <Stamp size={16} /> For our approval <span className={waiting.length ? 'is-alert' : ''}>{waiting.length}</span>
         </button>
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => go({ view: 'requests' })}>
-          <Inbox size={16} /> Requests <span>{requests.filter(isOpen).length} open</span>
+          <Inbox size={16} /> Requests <span>{askedOf(requests, 'Admin Dept').filter(isOpen).length} open</span>
         </button>
         <button className={view === 'forms' ? 'is-active' : ''} onClick={() => go({ view: 'forms' })}>
           <FilePen size={16} /> Forms <span>{formTemplates.length}</span>

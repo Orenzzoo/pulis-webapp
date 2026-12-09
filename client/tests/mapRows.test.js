@@ -78,3 +78,15 @@ test('errors and file names', () => {
   assert.equal(friendlyError('Only the Admin Dept reviews documents.'), 'Only the Admin Dept reviews documents.')
   assert.equal(safeFileName('Spot report (final) #2.pdf'), 'Spot_report_final_2.pdf')
 })
+
+test('a request says which department was asked', () => {
+  const row = {
+    id: 'u1', req_no: 7, requester_name: 'PSSg A', item_requested: 'Service record', purpose: '',
+    due_date: null, is_urgent: false, status: 'pending', decline_reason: '', released_document_id: null,
+    released_physically: false, created_at: '2026-12-09T00:00:00Z',
+    department: { name: 'Admin Dept' }, to_department: [{ name: 'HRAU Dept' }],
+  }
+  const req = mapRequest(row, new Map(), new Map())
+  assert.equal(req.department, 'Admin Dept')
+  assert.equal(req.to, 'HRAU Dept')
+})

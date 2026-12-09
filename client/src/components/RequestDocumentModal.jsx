@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
-import { dateInputToIso, todayInput } from '../../../utils/date.js'
+import { dateInputToIso, todayInput } from '../utils/date.js'
 
-// A department asks the Admin Dept for a document. Admin prepares it and releases it back.
-export default function RequestDocumentModal({ department, requester, onCreate, onClose }) {
-  const [form, setForm] = useState({ title: '', purpose: '', due: todayInput(), urgent: false })
+// A department asks another department for a document. That department prepares it and
+// releases it back. `choices`: the departments that can be asked (not this one, not the Chief).
+export default function RequestDocumentModal({ department, requester, choices, onCreate, onClose }) {
+  const [form, setForm] = useState({
+    to: choices.includes('Admin Dept') ? 'Admin Dept' : '',
+    title: '',
+    purpose: '',
+    due: todayInput(),
+    urgent: false,
+  })
   const [tried, setTried] = useState(false)
   // Saving can fail on the server (connection, file type); keep the form open and say why.
   const [sending, setSending] = useState(false)
@@ -14,6 +21,7 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
   const errors = {
+    to: !form.to && 'Pick the department to ask',
     title: !form.title.trim() && 'Say which document you need',
     due: (!form.due && 'Required') || (form.due < todayInput() && "Can't be in the past"),
   }
@@ -31,6 +39,7 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
         title: form.title.trim(),
         purpose: form.purpose.trim(),
         department,
+        to: form.to,
         requester,
         due: dateInputToIso(form.due),
         urgent: form.urgent,
@@ -55,7 +64,7 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
         <header className="modal__head">
           <div>
             <h2 id="request-doc-title">Request a document</h2>
-            <p>The Admin Dept prepares it and releases it back to {department}.</p>
+            <p>The department you ask prepares it and releases it back to {department}.</p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -63,6 +72,16 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
         </header>
 
         <div className="form">
+          <label className={err('to') ? 'is-invalid' : ''}>
+            Ask
+            <select value={form.to} onChange={set('to')}>
+              <option value="">Select a department…</option>
+              {choices.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            {err('to') && <em>{errors.to}</em>}
+          </label>
           <label className={err('title') ? 'is-invalid' : ''}>
             Document needed
             <input value={form.title} onChange={set('title')} placeholder="e.g. Certificate of Employment – Pat Juan Reyes" autoFocus />
@@ -70,7 +89,7 @@ export default function RequestDocumentModal({ department, requester, onCreate, 
           </label>
           <label>
             <span>Purpose <span className="form__opt">(optional)</span></span>
-            <textarea rows={3} value={form.purpose} onChange={set('purpose')} placeholder="What it's for, or any details Admin should know" />
+            <textarea rows={3} value={form.purpose} onChange={set('purpose')} placeholder="What it's for, or any details they should know" />
           </label>
           <div className="form__row">
             <label className={err('due') ? 'is-invalid' : ''}>

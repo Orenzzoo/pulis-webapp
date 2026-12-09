@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase.js'
 import { friendlyError, groupHistory, mapDocument, mapRequest, safeFileName } from './mapRows.js'
 
 // Reads and writes for documents and requests on Supabase. Every change goes through a database
-// function (supabase/migrations/005_documents_live.sql) that checks who may do it.
+// function (supabase/migrations/005 and 006) that checks who may do it.
 
 const BUCKET = 'documents'
 const URL_TTL = 60 * 60 // signed file links last an hour; the provider reloads before that
@@ -19,7 +19,8 @@ const DOC_SELECT = `
 const REQ_SELECT = `
   id, req_no, requester_name, item_requested, purpose, due_date, is_urgent, status,
   decline_reason, released_document_id, released_physically, created_at,
-  department:departments(name)`
+  department:departments!document_requests_department_id_fkey(name),
+  to_department:departments!document_requests_to_department_id_fkey(name)`
 
 function check({ data, error }) {
   if (error) throw new Error(friendlyError(error.message))

@@ -89,6 +89,7 @@ export function mapRequest(row, history, docCodes) {
     dbId: row.id,
     title: row.item_requested,
     department: one(row.department)?.name ?? '',
+    to: one(row.to_department)?.name ?? 'Admin Dept',
     requester: row.requester_name,
     purpose: row.purpose ?? '',
     due: dueFromDate(row.due_date),

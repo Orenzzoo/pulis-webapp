@@ -1,8 +1,8 @@
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
-import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
-import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
+import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 
-// Sent -> Being prepared -> Released / Declined, from the requesting department's side.
+// Sent -> Being prepared -> Released / Declined, from the side of the department that asked.
 function steps(request) {
   const { status } = request
   const closed = status === 'released' || status === 'declined'
@@ -48,8 +48,8 @@ export default function MyRequestDetail({ request, documents, onClose }) {
       </ol>
 
       <dl className="detail__facts">
-        <dt>Requested from</dt>
-        <dd>Admin Dept</dd>
+        <dt>Asked of</dt>
+        <dd>{request.to}</dd>
         <dt>Requested by</dt>
         <dd>{request.requester}</dd>
         {request.purpose && (
@@ -87,7 +87,7 @@ export default function MyRequestDetail({ request, documents, onClose }) {
               )}
             </>
           ) : (
-            <span>Released as a paper copy. Pick it up from the Admin Dept.</span>
+            <span>Released as a paper copy. Pick it up from the {request.to}.</span>
           )}
         </div>
       )}
@@ -100,7 +100,7 @@ export default function MyRequestDetail({ request, documents, onClose }) {
 
       {isOpen(request) && (
         <p className="detail__hint">
-          The Admin Dept {request.status === 'pending' ? "hasn't started on this yet" : 'is preparing this'}. You'll see the
+          The {request.to} {request.status === 'pending' ? "hasn't started on this yet" : 'is preparing this'}. You'll see the
           document here once it's released.
         </p>
       )}

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
-import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
-import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
+import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 
 // Release form: attach an existing document, upload a new one, or mark released physically.
 function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCancel }) {
+  const [sending, setSending] = useState(false)
   const [mode, setMode] = useState('existing')
   const [docId, setDocId] = useState('')
   const [file, setFile] = useState(null)
@@ -21,8 +22,11 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
     if (mode === 'upload') {
       if (!file) return setError('Choose a file to upload.')
       setError('')
-      return onUpload({ type, title: request.title, refNo: refNo.trim(), department: request.department }, file)
-        .catch((err) => setError(err.message))
+      setSending(true)
+      return onUpload({ type, title: request.title, refNo: refNo.trim() }, file).catch((err) => {
+        setError(err.message)
+        setSending(false)
+      })
     }
     if (!physical) return setError('Tick the box to confirm the paper copy was handed over.')
     return onRelease(null)
@@ -43,7 +47,7 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
 
       {mode === 'existing' && (
         <label>
-          Document (approved or released only)
+          Document (approved or released{documents.length ? '' : ', none yet'})
           <select value={docId} onChange={(e) => setDocId(e.target.value)}>
             <option value="">Select a document…</option>
             {documents.filter((d) => d.status === 'approved' || d.status === 'released').map((d) => (
@@ -86,7 +90,7 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
       {error && <p className="form__error">{error}</p>}
       <div className="detail__actions">
         <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit}>Release</button>
+        <button className="btn btn--primary" onClick={submit} disabled={sending}>{sending ? 'Uploading…' : 'Release'}</button>
       </div>
     </div>
   )
@@ -116,14 +120,19 @@ function DeclineForm({ onDecline, onCancel }) {
   )
 }
 
-export default function RequestDetail({ request, documents, store, onClose }) {
+// A request the signed-in department was asked for: start, release or decline it.
+// `store` is useRecords() (or the Admin store, which includes it). `mine` is the asked
+// department; it can release one of its own documents (Admin: any document).
+export default function RequestDetail({ request, documents, store, mine, onClose }) {
   const [mode, setMode] = useState(null) // null | 'release' | 'decline'
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
+  const releasable = documents.filter(
+    (d) => (d.status === 'approved' || d.status === 'released') && (mine === 'Admin Dept' || d.department === mine),
+  )
 
   async function upload(fields, file) {
-    const doc = await store.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${request.id}` })
-    await store.releaseRequest(request.id, doc.id)
+    await store.releaseWithFile(request.id, fields, file)
     setMode(null)
   }
 
@@ -143,10 +152,12 @@ export default function RequestDetail({ request, documents, store, onClose }) {
       </header>
 
       <dl className="detail__facts">
-        <dt>Department</dt>
+        <dt>From</dt>
         <dd>{request.department}</dd>
         <dt>Requested by</dt>
         <dd>{request.requester}</dd>
+        <dt>Asked of</dt>
+        <dd>{request.to}</dd>
         {request.purpose && (
           <>
             <dt>Purpose</dt>
@@ -199,7 +210,7 @@ export default function RequestDetail({ request, documents, store, onClose }) {
       {mode === 'release' && (
         <ReleaseForm
           request={request}
-          documents={documents}
+          documents={releasable}
           docTypes={store.docTypes}
           onRelease={(docId) => {
             store.releaseRequest(request.id, docId)

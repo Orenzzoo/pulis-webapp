@@ -21,7 +21,7 @@ function greeting(now) {
 }
 
 // The Chief's home: the whole station on one page, read-only. Same calm layout as Admin's
-// home, with a department-by-department table instead of the Log request button.
+// home, with a department-by-department table instead of the Log walk-in request button.
 export default function ChiefOverview() {
   const navigate = useNavigate()
   const { shifts, personnel, requests, documents, departments, issues, docTypes } = useAdminStore()

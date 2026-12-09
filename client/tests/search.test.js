@@ -34,14 +34,20 @@ test('a department finds only its own uploads and documents on its path', () => 
   assert.deepEqual(own.map((i) => [i.key, i.where[1], i.to]), [['doc:DOC-3', 'Our uploads', '/logistics?id=DOC-3']])
 })
 
-test('requests link to the requests tab, and departments only see their own', () => {
+test('requests link to the tab they are in, and departments only see their own', () => {
   const reqs = [
-    { id: 'REQ-1', title: 'Certificate of Employment', department: 'Inves Dept', requester: 'PSSg Reyes' },
-    { id: 'REQ-2', title: 'Duty Roster', department: 'Operations Dept', requester: 'PLt Navarro' },
+    { id: 'REQ-1', title: 'Certificate of Employment', department: 'Inves Dept', to: 'Admin Dept', requester: 'PSSg Reyes' },
+    { id: 'REQ-2', title: 'Duty Roster', department: 'Operations Dept', to: 'Admin Dept', requester: 'PLt Navarro' },
+    { id: 'REQ-3', title: 'Blotter extract', department: 'WCPD Dept', to: 'Inves Dept', requester: 'PCpl Santos' },
   ]
   const inves = requestItems(reqs, { mine: 'Inves Dept', seesAll: false, docsPath: '/inves' })
-  assert.deepEqual(inves.map((i) => [i.key, i.to]), [['req:REQ-1', '/inves?view=requests&id=REQ-1']])
+  assert.deepEqual(inves.map((i) => [i.key, i.where[1], i.to]), [
+    ['req:REQ-1', 'Our requests', '/inves?view=requests&id=REQ-1'],
+    ['req:REQ-3', 'Asked of us', '/inves?view=asked&id=REQ-3'],
+  ])
+  // Admin finds what it was asked for or sent; the Chief finds everything.
   assert.equal(requestItems(reqs, { mine: 'Admin Dept', seesAll: true, docsPath: '/admin/documents' }).length, 2)
+  assert.equal(requestItems(reqs, { mine: 'Office of the Chief', seesAll: true, docsPath: '/chief/documents' }).length, 3)
 })
 
 test('a person opens on their batch in Attendance', () => {

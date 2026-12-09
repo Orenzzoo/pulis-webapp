@@ -35,12 +35,15 @@ export default function MockRecordsProvider({ children }) {
   const actions = useMemo(() => {
     // Every change is stamped with who made it (history entries, uploads).
     const dispatch = (action) => rawDispatch({ ...action, by: currentUser })
-    return {
-      // Admin logs requests that came in on paper; departments file their own from Documents.
-      createRequest(fields, { note = 'Logged request' } = {}) {
+    const api = {
+      // Any department asks another (`fields.to`, default the Admin Dept). Admin also logs
+      // walk-in requests to Admin on another department's behalf (`fields.department`).
+      createRequest(fields, { note = 'Sent request' } = {}) {
         const now = new Date().toISOString()
         const request = {
           purpose: '',
+          department,
+          to: 'Admin Dept',
           ...fields,
           id: nextId('REQ', state.requests),
           status: 'pending',
@@ -56,6 +59,11 @@ export default function MockRecordsProvider({ children }) {
       startRequest: (id) => dispatch({ type: 'request/start', id }),
       releaseRequest: (id, documentId = null) => dispatch({ type: 'request/release', id, documentId }),
       declineRequest: (id, reason) => dispatch({ type: 'request/decline', id, reason }),
+      // The asked department uploads the file and releases the request with it.
+      releaseWithFile(id, fields, file) {
+        const doc = api.addDocument(fields, file, { status: 'released', note: `Uploaded and released for ${id}` })
+        dispatch({ type: 'request/release', id, documentId: doc.id })
+      },
 
       // Mock upload: the file lives in memory as an object URL until reload.
       // New uploads start in review; `status` lets the request release flow file one as released.
@@ -120,6 +128,7 @@ export default function MockRecordsProvider({ children }) {
         if (doc && canDecline(doc)) dispatch({ type: 'document/status', id, status: 'declined', reason, note: `Declined: ${reason}` })
       },
     }
+    return api
   }, [state.requests, state.documents, currentUser, department])
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])

@@ -6,6 +6,7 @@ import ShiftModal from './components/ShiftModal.jsx'
 import AttentionTable from './components/AttentionTable.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { needsAttention, onShiftAt } from './utils/attention.js'
+import { askedOf } from '../../utils/requests.js'
 import { useNow } from './utils/useNow.js'
 import { NOT_MARKED } from './utils/attendance.js'
 
@@ -34,7 +35,8 @@ export default function AdminDashboard() {
   const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
-  const rows = needsAttention(requests, issues, now)
+  // Only what departments asked of Admin; what Admin asked others is theirs to prepare.
+  const rows = needsAttention(askedOf(requests, 'Admin Dept'), issues, now)
   const openRequests = rows.filter((r) => r.kind === 'request').length
   const openShift = shifts.find((s) => s.id === openShiftId)
 
@@ -52,7 +54,7 @@ export default function AdminDashboard() {
             <h1>{greeting()}, Admin</h1>
           </div>
           <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
-            <Plus size={16} strokeWidth={2.4} /> Log request
+            <Plus size={16} strokeWidth={2.4} /> Log walk-in request
           </button>
         </div>
       </section>
