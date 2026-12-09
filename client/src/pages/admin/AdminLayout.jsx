@@ -9,7 +9,7 @@ import './Admin.css'
 const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
   { label: 'Attendance', Icon: ClipboardCheck, to: '/admin/attendance' },
-  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'approvals' },
+  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'documents' },
   { label: 'Messages', Icon: Mail, to: '/admin/messages', badge: 'messages' },
   { label: 'Announcements', Icon: Megaphone, to: '/admin/announcements', badge: 'announcements' },
 ]

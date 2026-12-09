@@ -67,9 +67,10 @@ export function pageItems(nav) {
     .map((n) => ({ key: `page:${n.to}`, group: 'pages', title: n.label, where: ['Menu'], to: n.to, text: haystack(n.label) }))
 }
 
-// Admin and the Chief see every department's documents; a department sees its own uploads and
-// the ones waiting on (or passed through) its stop on a path — the same lists its pages show.
-export function documentItems(documents, { mine, seesAll, docsPath, typeLabel }) {
+// Admin and the Chief see every department's documents; a department sees its own uploads,
+// the ones waiting on (or passed through) its stop on a path, and what other departments sent
+// it (`received`: ids from receivedBy()) — the same lists its pages show.
+export function documentItems(documents, { mine, seesAll, docsPath, typeLabel, received = new Set() }) {
   return documents.flatMap((d) => {
     const own = d.department === mine
     const onPath = d.route?.stops.some((s) => s.dept === mine)
@@ -81,6 +82,9 @@ export function documentItems(documents, { mine, seesAll, docsPath, typeLabel })
     } else if (onPath) {
       tab = 'For our approval'
       to = withQuery(docsPath, { view: 'approvals', id: d.id })
+    } else if (received.has(d.id)) {
+      tab = 'Received'
+      to = withQuery(docsPath, { view: 'received', id: d.id })
     } else return []
     return [{
       key: `doc:${d.id}`,

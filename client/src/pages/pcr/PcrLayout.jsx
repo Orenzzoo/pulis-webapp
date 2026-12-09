@@ -13,7 +13,7 @@ import '../../styles/report-page.css'
 const NAV = [
   { label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
   { label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
-  { label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'approvals' },
+  { label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'documents' },
   { label: 'Messages', Icon: Mail, to: '/pcr/messages', badge: 'messages' },
   { label: 'Announcements', Icon: Megaphone, to: '/pcr/announcements', badge: 'announcements' },
 ]

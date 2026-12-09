@@ -14,7 +14,7 @@ import '../../styles/report-page.css'
 
 const NAV = [
   { label: 'Overview', Icon: LayoutDashboard, to: '/chief', end: true },
-  { label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'approvals' },
+  { label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
   { label: 'Operations', Icon: Siren, to: '/chief/operations' },
   { label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
   { label: 'Messages', Icon: Mail, to: '/chief/messages', badge: 'messages' },

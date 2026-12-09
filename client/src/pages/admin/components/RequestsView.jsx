@@ -7,6 +7,7 @@ import RequestDetail from '../../../components/RequestDetail.jsx'
 import RequestDocumentModal from '../../../components/RequestDocumentModal.jsx'
 import RequestsTable from '../../../components/RequestsTable.jsx'
 import { useAdminStore } from '../store/useAdminStore.js'
+import { useActivity, useSeenWhileOpen } from '../../../records/useActivity.js'
 import { useSession } from '../../../session/useSession.js'
 import { displayName } from '../../../utils/account.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../../utils/requests.js'
@@ -23,6 +24,7 @@ export default function RequestsView() {
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
+  const { newFor } = useActivity()
 
   const asked = askedOf(requests, ADMIN)
   const sent = sentBy(requests, ADMIN)
@@ -32,6 +34,11 @@ export default function RequestsView() {
   const list = box === 'sent' ? sent : asked
   const selected = list.find((r) => r.id === selectedId)
   const creating = params.get('new')
+  useSeenWhileOpen(selected || null)
+  const tabNew = (list) => {
+    const n = list.filter(newFor).length
+    return n > 0 && <em>{n} new</em>
+  }
 
   const count = (id) => (id === 'all' ? list.length : list.filter((r) => r.status === id).length)
   const shown = list.filter((r) => (tab === 'all' || r.status === tab) && matchesSearch(r, query)).sort(byUrgency)
@@ -56,10 +63,10 @@ export default function RequestsView() {
       <section className="card requests__main">
         <nav className="segmented requests__box" aria-label="Which requests">
           <button className={box === 'asked' ? 'is-active' : ''} onClick={() => openBox('asked')}>
-            Asked of Admin <span>{asked.filter(isOpen).length} open</span>
+            Asked of Admin <span>{asked.filter(isOpen).length} open</span> {tabNew(asked)}
           </button>
           <button className={box === 'sent' ? 'is-active' : ''} onClick={() => openBox('sent')}>
-            Sent by Admin <span>{sent.filter(isOpen).length} open</span>
+            Sent by Admin <span>{sent.filter(isOpen).length} open</span> {tabNew(sent)}
           </button>
         </nav>
 
@@ -94,6 +101,7 @@ export default function RequestsView() {
             selectedId={selectedId}
             party={box === 'sent' ? 'to' : 'from'}
             label={box === 'sent' ? 'Sent by Admin' : 'Asked of Admin'}
+            newFor={newFor}
             onSelect={(r) => go({ id: r.id })}
           />
         )}

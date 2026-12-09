@@ -1,25 +1,29 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FilePlus2, FileText, Inbox, MailOpen, Search, Stamp, Upload } from 'lucide-react'
+import { FileInput, FilePlus2, FileText, Inbox, MailOpen, Search, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import DocumentDetail from '../../components/DocumentDetail.jsx'
+import DocumentsTable from '../../components/DocumentsTable.jsx'
 import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import MyRequestDetail from '../../components/MyRequestDetail.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 import RequestDocumentModal from '../../components/RequestDocumentModal.jsx'
 import RequestsTable from '../../components/RequestsTable.jsx'
+import WhatsNew from '../../components/WhatsNew.jsx'
+import { useActivity, useSeenWhileOpen } from '../../records/useActivity.js'
 import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
 import { displayName } from '../../utils/account.js'
-import { fmtAgo } from '../../utils/date.js'
-import { DOC_STATUS, DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
+import { docOrigin, partyOf, receivedBy } from '../../utils/activity.js'
+import { DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../utils/requests.js'
-import { routeProgress, waitingFor } from '../../utils/routes.js'
+import { waitingFor } from '../../utils/routes.js'
 import './DeptDocuments.css'
 
 // Documents page for every department role (Operations, PCR, …): upload your own files and
 // follow Admin's review, request documents from any department, and handle the requests
-// other departments send you.
+// other departments send you. "Received" holds what other departments sent you, and anything
+// someone else changed since you last looked is marked New.
 // `stationWide` is the Chief's view: every department's documents and requests, no upload or
 // request buttons; the Chief signs off documents sent to them. Every version has "For our approval": documents waiting at this stop on a path.
 export default function DeptDocumentsPage({ stationWide = false }) {
@@ -31,9 +35,12 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const [docTab, setDocTab] = useState('all')
   const [reqTab, setReqTab] = useState('all')
   const [query, setQuery] = useState('')
+  const { fresh, newFor, markSeen } = useActivity()
 
-  const view = ['requests', 'asked', 'approvals'].includes(params.get('view')) ? params.get('view') : 'uploads'
+  const views = stationWide ? ['requests', 'approvals'] : ['received', 'requests', 'asked', 'approvals']
+  const view = views.includes(params.get('view')) ? params.get('view') : 'uploads'
   const listsRequests = view === 'requests' || view === 'asked'
+  const listsDocs = view === 'uploads' || view === 'received'
   const go = (next) => setParams({ ...(view !== 'uploads' && { view }), ...next })
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
@@ -41,16 +48,20 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   const ourRequests = stationWide ? requests : sentBy(requests, mine)
   const askedOfUs = stationWide ? [] : askedOf(requests, mine)
   const reqList = view === 'asked' ? askedOfUs : ourRequests
+  const received = stationWide ? [] : receivedBy(documents, requests, mine)
+  const docList = view === 'received' ? received : ourDocs
+  const newIn = (list) => list.filter(newFor).length
 
   const waiting = waitingFor(documents, mine)
   // In "For our approval", keep a document open after approving it (it's no longer waiting).
   const onOurPath = (d) => d.route?.stops.some((s) => s.dept === mine)
   const selectedDoc =
-    (view === 'uploads' && ourDocs.find((d) => d.id === params.get('id'))) ||
+    (listsDocs && docList.find((d) => d.id === params.get('id'))) ||
     (view === 'approvals' && documents.find((d) => d.id === params.get('id') && onOurPath(d)))
   const selectedReq = listsRequests && reqList.find((r) => r.id === params.get('id'))
+  useSeenWhileOpen(selectedDoc || selectedReq || null)
 
-  const docsFound = ourDocs.filter((d) => matchesDocSearch(d, query))
+  const docsFound = docList.filter((d) => matchesDocSearch(d, query))
   const docCount = (id) => (id === 'all' ? docsFound.length : docsFound.filter((d) => d.status === id).length)
   const docsShown = docsFound
     .filter((d) => docTab === 'all' || d.status === docTab)
@@ -73,9 +84,10 @@ export default function DeptDocumentsPage({ stationWide = false }) {
   }
 
   const hasDetail = selectedDoc || selectedReq
+  const tabNew = (n) => n > 0 && <em>{n} new</em>
 
   return (
-    <main className={`requests documents ${hasDetail ? 'has-detail' : ''}`}>
+    <main className={`requests documents ${hasDetail ? 'has-detail' : ''} ${fresh.length ? 'has-news' : ''}`}>
       <header className="page-head requests__head">
         <div>
           <h1>Documents</h1>
@@ -97,17 +109,32 @@ export default function DeptDocumentsPage({ stationWide = false }) {
         )}
       </header>
 
+      <WhatsNew
+        fresh={fresh}
+        party={(f) => partyOf(f, mine)}
+        onOpen={(f) => setParams({ ...(f.view && { view: f.view }), id: f.id })}
+        onMarkAll={() => markSeen(fresh.map((f) => f.id))}
+      />
+
       <nav className="viewtabs documents__tabs" aria-label="Documents sections">
         <button className={view === 'uploads' ? 'is-active' : ''} onClick={() => setParams({})}>
           <FileText size={16} /> {stationWide ? 'All documents' : 'Our uploads'} <span>{ourDocs.length}</span>
+          {!stationWide && tabNew(newIn(ourDocs))}
         </button>
+        {!stationWide && (
+          <button className={view === 'received' ? 'is-active' : ''} onClick={() => setParams({ view: 'received' })}>
+            <FileInput size={16} /> Received <span>{received.length}</span> {tabNew(newIn(received))}
+          </button>
+        )}
         <button className={view === 'requests' ? 'is-active' : ''} onClick={() => setParams({ view: 'requests' })}>
           <Inbox size={16} /> {stationWide ? 'All requests' : 'Our requests'} <span>{ourRequests.filter(isOpen).length} open</span>
+          {!stationWide && tabNew(newIn(ourRequests))}
         </button>
         {!stationWide && (
           <button className={view === 'asked' ? 'is-active' : ''} onClick={() => setParams({ view: 'asked' })}>
             <MailOpen size={16} /> Asked of us{' '}
             <span className={askedOfUs.some(isOpen) ? 'is-alert' : ''}>{askedOfUs.filter(isOpen).length} open</span>
+            {tabNew(newIn(askedOfUs))}
           </button>
         )}
         <button className={view === 'approvals' ? 'is-active' : ''} onClick={() => setParams({ view: 'approvals' })}>
@@ -122,6 +149,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
             documents={waiting}
             selectedId={selectedDoc?.id}
             typeLabel={typeLabel}
+            newFor={newFor}
             onSelect={(d) => setParams({ view: 'approvals', id: d.id })}
           />
         </section>
@@ -130,16 +158,16 @@ export default function DeptDocumentsPage({ stationWide = false }) {
       {view !== 'approvals' && <section className="card requests__main">
         <div className="toolbar">
           <nav className="segmented" aria-label="Filter by status">
-            {(view === 'uploads' ? DOC_TABS : REQUEST_TABS).map((t) => {
-              const active = (view === 'uploads' ? docTab : reqTab) === t.id
+            {(listsDocs ? DOC_TABS : REQUEST_TABS).map((t) => {
+              const active = (listsDocs ? docTab : reqTab) === t.id
               return (
                 <button
                   key={t.id}
                   className={active ? 'is-active' : ''}
-                  onClick={() => (view === 'uploads' ? setDocTab(t.id) : setReqTab(t.id))}
+                  onClick={() => (listsDocs ? setDocTab(t.id) : setReqTab(t.id))}
                 >
                   {t.label}
-                  <span>{view === 'uploads' ? docCount(t.id) : reqCount(t.id)}</span>
+                  <span>{listsDocs ? docCount(t.id) : reqCount(t.id)}</span>
                 </button>
               )
             })}
@@ -149,44 +177,29 @@ export default function DeptDocumentsPage({ stationWide = false }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={view === 'uploads' ? 'Search title or ref no.' : 'Search request or name'}
+              placeholder={listsDocs ? 'Search title, ref no. or department' : 'Search request or name'}
               aria-label="Search"
             />
           </label>
         </div>
 
-        {view === 'uploads' && (docsShown.length === 0 ? (
+        {listsDocs && (docsShown.length === 0 ? (
           <div className="empty">
             <FileText size={28} />
-            <p>{ourDocs.length ? 'No uploads match.' : 'Nothing uploaded yet.'}</p>
+            <p>
+              {docList.length ? 'No documents match.' : view === 'received' ? 'Nothing received from other departments yet.' : 'Nothing uploaded yet.'}
+            </p>
           </div>
         ) : (
-          <div className="reqtable" role="table" aria-label="Our uploads">
-            <div className="reqtable__head" role="row">
-              <span role="columnheader">Document</span>
-              <span role="columnheader">Uploaded by</span>
-              <span role="columnheader">Updated</span>
-              <span role="columnheader">Status</span>
-            </div>
-            {docsShown.map((d) => (
-              <button
-                key={d.id}
-                role="row"
-                className={`reqtable__row ${d.id === selectedDoc?.id ? 'is-selected' : ''}`}
-                onClick={() => setParams({ id: d.id })}
-              >
-                <span className="reqtable__main" role="cell">
-                  <strong>{d.title}</strong>
-                  <small>{d.refNo || d.id} · {typeLabel(d.type)}{d.route ? ` · ${routeProgress(d)}` : ''}</small>
-                </span>
-                <span className="reqtable__dept" role="cell">{stationWide ? `${d.department} · ${d.uploadedBy}` : d.uploadedBy}</span>
-                <span className="reqtable__due" role="cell">{fmtAgo(d.updatedAt)}</span>
-                <span role="cell">
-                  <span className={`status status--${d.status}`}>{DOC_STATUS[d.status]}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <DocumentsTable
+            documents={docsShown}
+            selectedId={selectedDoc?.id}
+            typeLabel={typeLabel}
+            origin={(d) => docOrigin(d, mine, requests)}
+            newFor={newFor}
+            label={view === 'received' ? 'Received' : stationWide ? 'All documents' : 'Our uploads'}
+            onSelect={(d) => setParams({ ...(view !== 'uploads' && { view }), id: d.id })}
+          />
         ))}
 
         {listsRequests && (reqsShown.length === 0 ? (
@@ -200,6 +213,7 @@ export default function DeptDocumentsPage({ stationWide = false }) {
             selectedId={selectedReq?.id}
             party={stationWide ? 'both' : view === 'asked' ? 'from' : 'to'}
             label={view === 'asked' ? 'Asked of us' : 'Our requests'}
+            newFor={newFor}
             onSelect={(r) => setParams({ view, id: r.id })}
           />
         ))}
