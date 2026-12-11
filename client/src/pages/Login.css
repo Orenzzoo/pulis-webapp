@@ -72,10 +72,27 @@
   letter-spacing: -0.02em;
 }
 
+.login__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
 .login__intro p {
   margin: 4px 0 0;
   font-size: 0.86rem;
   color: var(--muted);
+}
+
+.login__intro strong {
+  color: var(--ink);
 }
 
 .login__error {
@@ -190,6 +207,31 @@
   font-size: 0.8rem;
   text-align: center;
   color: var(--muted);
+}
+
+.login__signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 10px);
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login__signout:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.login__signout:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .login__demo {

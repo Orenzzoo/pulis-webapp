@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { ChevronRight, Search, UserPlus, X } from 'lucide-react'
+import { ChevronRight, RefreshCw, Search, UserPlus, X } from 'lucide-react'
+import { isSupabaseEnabled } from '../../lib/supabase.js'
 import AccountDetailModal from './components/AccountDetailModal.jsx'
 import AccountFormModal from './components/AccountFormModal.jsx'
 import LoginSlipModal from './components/LoginSlipModal.jsx'
@@ -20,7 +21,16 @@ import './Requests.css'
 import './Accounts.css'
 
 export default function AccountsPage() {
-  const { accounts, createAccount, updateAccount, resetAccountPassword, toggleAccountStatus } = useAdminStore()
+  const {
+    accounts,
+    accountsLoading,
+    accountsError,
+    refreshAccounts,
+    createAccount,
+    updateAccount,
+    resetAccountPassword,
+    toggleAccountStatus,
+  } = useAdminStore()
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [rankFilter, setRankFilter] = useState('')
@@ -65,8 +75,8 @@ export default function AccountsPage() {
     setPage(1)
   }
 
-  function handleCreate(form) {
-    const created = createAccount(form)
+  async function handleCreate(form) {
+    const created = await createAccount(form)
     setDeptFilter('')
     setRankFilter('')
     setTab('all')
@@ -78,18 +88,18 @@ export default function AccountsPage() {
         name: accountName(created),
         department: created.department,
         username: created.username,
-        password: form.password.trim(),
+        password: created.tempPassword || form.password.trim(),
       },
     })
   }
 
-  function handleEdit(form) {
-    updateAccount(editing.id, form)
+  async function handleEdit(form) {
+    await updateAccount(editing.id, form)
     setModal({ mode: 'view', id: editing.id })
   }
 
-  function handleResetPassword(acc, newPass) {
-    resetAccountPassword(acc.id)
+  async function handleResetPassword(acc, newPass) {
+    const res = await resetAccountPassword(acc.id, newPass)
     setModal({
       mode: 'slip',
       slip: {
@@ -97,18 +107,34 @@ export default function AccountsPage() {
         name: accountName(acc),
         department: acc.department,
         username: acc.username,
-        password: newPass,
+        password: res?.tempPassword || newPass,
       },
     })
+  }
+
+  async function handleToggleStatus(id) {
+    await toggleAccountStatus(id)
   }
 
   return (
     <main className="accounts">
       <header className="page-head">
         <h1>Accounts</h1>
-        <button className="btn btn--primary" onClick={() => setModal({ mode: 'create' })}>
-          <UserPlus size={17} /> Create new account
-        </button>
+        <div className="page-head__actions">
+          {isSupabaseEnabled && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={accountsLoading}
+              onClick={refreshAccounts}
+            >
+              <RefreshCw size={15} className={accountsLoading ? 'accounts__spin' : ''} /> Refresh
+            </button>
+          )}
+          <button className="btn btn--primary" onClick={() => setModal({ mode: 'create' })}>
+            <UserPlus size={17} /> Create new account
+          </button>
+        </div>
       </header>
 
       <section className="card accounts__card">
@@ -224,7 +250,29 @@ export default function AccountsPage() {
           </div>
         </div>
 
-        {shown.length === 0 ? (
+        {accountsError && accounts.length > 0 && (
+          <div className="accounts__banner" role="alert">
+            <span>{accountsError}</span>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={refreshAccounts}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {accountsLoading && accounts.length === 0 ? (
+          <div className="empty" role="status" aria-live="polite">
+            <RefreshCw size={24} className="accounts__spin" />
+            <p>Loading accounts…</p>
+          </div>
+        ) : accountsError && accounts.length === 0 ? (
+          <div className="empty" role="alert">
+            <Search size={28} />
+            <p>{accountsError}</p>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={refreshAccounts}>
+              Try again
+            </button>
+          </div>
+        ) : shown.length === 0 ? (
           <div className="empty">
             <Search size={28} />
             <p>No accounts found. Try clearing your search, rank, or department filter.</p>
@@ -335,7 +383,7 @@ export default function AccountsPage() {
           account={viewing}
           onEdit={(acc) => setModal({ mode: 'edit', id: acc.id })}
           onResetPassword={handleResetPassword}
-          onToggleStatus={toggleAccountStatus}
+          onToggleStatus={handleToggleStatus}
           onClose={() => setModal(null)}
         />
       )}

@@ -1145,10 +1145,28 @@ button.attention__row:hover {
 }
 
 /* ---------- Responsive ---------- */
-/* Below a wide screen, a smaller search box leaves room for the links to stay centred. */
+/* Below a wide screen, drop the equal left/right 1fr padding and shrink search so all 8 Admin/Chief links stay visible even with a vertical scrollbar. */
 @media (max-width: 1366px) {
+  .topbar__inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 0 14px;
+  }
+
+  .topbar__nav {
+    justify-self: center;
+    max-width: 100%;
+    gap: 0;
+  }
+
+  .topbar__link {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 0.82rem;
+  }
+
   .topbar__search {
-    width: 150px;
+    width: 132px;
   }
 
   .topbar__search kbd {
@@ -1156,19 +1174,26 @@ button.attention__row:hover {
   }
 }
 
-/* Tighter links so five or six of them still fit beside the logo and tools on a laptop. */
-@media (max-width: 1180px) {
+/* On narrower laptops/tablets, move the links onto their own full-width row so none are clipped. */
+@media (max-width: 1160px) {
   .topbar__inner {
-    gap: 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0 16px;
+  }
+
+  .topbar__tools {
+    margin-left: auto;
   }
 
   .topbar__nav {
-    gap: 0;
-  }
-
-  .topbar__link {
-    gap: 6px;
-    padding: 0 9px;
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    height: 44px;
+    margin: 0 -16px;
+    padding: 0 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
 

@@ -29,8 +29,10 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   }))
   const [touchedUsername, setTouchedUsername] = useState(isEdit)
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState('')
 
-  useEscapeKey(onClose)
+  useEscapeKey(saving ? null : onClose)
 
   // Build O(1) username lookup Set once instead of scanning accounts on every keystroke.
   const usernameSet = useMemo(
@@ -45,6 +47,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   const dept = departmentInfo(form.department)
 
   function updateField(key, value) {
+    setFailed('')
     setForm((cur) => {
       const next = { ...cur, [key]: value }
       if (!touchedUsername && (key === 'firstName' || key === 'lastName')) {
@@ -54,16 +57,24 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
     })
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
     const checked = validateAccountForm(form, { usernameSet, editingId: account?.id ?? null })
     if (Object.values(checked).some(Boolean)) return
-    onSave(form)
+    setSaving(true)
+    setFailed('')
+    try {
+      await onSave(form)
+    } catch (err) {
+      setFailed(err instanceof Error && err.message ? err.message : "Couldn't save account.")
+      setSaving(false)
+    }
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={() => !saving && onClose()}>
       <form
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
@@ -82,7 +93,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
                 : 'Register a new officer and issue their login credentials.'}
             </p>
           </div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} disabled={saving} aria-label="Close">
             <X size={15} /> Close
           </button>
         </header>
@@ -181,6 +192,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm"
+                    disabled={saving}
                     onClick={() => updateField('password', generateTempPassword())}
                   >
                     New password
@@ -221,12 +233,13 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
           </section>
         </div>
 
+        {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="btn btn--primary">
-            {isEdit ? 'Save changes' : 'Create account'}
+          <button type="submit" className="btn btn--primary" disabled={saving}>
+            {saving ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save changes' : 'Create account'}
           </button>
         </footer>
       </form>

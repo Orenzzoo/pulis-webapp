@@ -24,6 +24,7 @@ const AnnouncementsPage = lazy(() => import('./pages/department/AnnouncementsPag
 const DepartmentLayout = lazy(() => import('./pages/department/DepartmentLayout.jsx'))
 const FormsPage = lazy(() => import('./pages/department/FormsPage.jsx'))
 const SchedulePage = lazy(() => import('./pages/schedule/SchedulePage.jsx'))
+const AuditLogPage = lazy(() => import('./pages/audit/AuditLogPage.jsx'))
 const ChiefLayout = lazy(() => import('./pages/chief/ChiefLayout.jsx'))
 const ChiefOverview = lazy(() => import('./pages/chief/ChiefOverview.jsx'))
 const ChiefAnnouncementsPage = lazy(() => import('./pages/chief/ChiefAnnouncementsPage.jsx'))
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="accounts" element={<AccountsPage />} />
+            <Route path="audit-log" element={<AuditLogPage />} />
           </Route>
           <Route path="/operations" element={<OperationsLayout />}>
             <Route index element={<InterventionsPage />} />
@@ -78,6 +80,7 @@ export default function App() {
             <Route path="pcr" element={<PcrReportsPage readOnly />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<ChiefAnnouncementsPage />} />
+            <Route path="audit-log" element={<AuditLogPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

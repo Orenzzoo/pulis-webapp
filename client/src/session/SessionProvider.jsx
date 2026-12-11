@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isSupabaseEnabled, supabase } from '../lib/supabase.js'
 import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
 import { mapProfileRow, toAuthEmail } from './profileMap.js'
 
 const KEY = 'pulis.userId'
+const MIN_PASSWORD = 10
 const PROFILE_SELECT =
   'id, username, rank, first_name, last_name, email, mobile, role, is_active, must_reset, department_id, departments(name)'
 
@@ -42,6 +43,8 @@ export default function SessionProvider({ children }) {
   const [userId, setUserId] = useState(readSaved)
   const [liveAccount, setLiveAccount] = useState(null)
   const [loading, setLoading] = useState(isSupabaseEnabled)
+  // Prevents onAuthStateChange('USER_UPDATED') from overwriting state before must_reset clears.
+  const resettingRef = useRef(false)
 
   useEffect(() => {
     if (!isSupabaseEnabled) return undefined
@@ -67,7 +70,8 @@ export default function SessionProvider({ children }) {
     }
 
     supabase.auth.getSession().then(({ data }) => hydrate(data.session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'USER_UPDATED' && resettingRef.current) return
       hydrate(session)
     })
 
@@ -124,6 +128,34 @@ export default function SessionProvider({ children }) {
           if (error) throw new Error(error.message)
           setLiveAccount((prev) => (prev ? { ...prev, ...fields } : prev))
         },
+        async completePasswordReset(newPassword) {
+          if (!liveAccount) throw new Error('Your session expired. Sign in again.')
+          const trimmed = (newPassword ?? '').trim()
+          if (trimmed.length < MIN_PASSWORD) {
+            throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
+          }
+          resettingRef.current = true
+          try {
+            const { error: authErr } = await supabase.auth.updateUser({ password: trimmed })
+            if (authErr) throw new Error(authErr.message)
+
+            const { error: profileErr } = await supabase
+              .from('profiles')
+              .update({ must_reset: false })
+              .eq('id', liveAccount.id)
+            if (profileErr) {
+              throw new Error(
+                `Your password was updated, but we couldn't finish clearing your reset flag (${profileErr.message}). Please try again.`,
+              )
+            }
+
+            const updated = { ...liveAccount, mustReset: false }
+            setLiveAccount(updated)
+            return updated
+          } finally {
+            resettingRef.current = false
+          }
+        },
       }
     }
 
@@ -145,6 +177,16 @@ export default function SessionProvider({ children }) {
       },
       updateAccount(fields) {
         setUsers((list) => list.map((u) => (u.id === userId ? { ...u, ...fields } : u)))
+      },
+      async completePasswordReset(newPassword) {
+        const trimmed = (newPassword ?? '').trim()
+        if (trimmed.length < MIN_PASSWORD) {
+          throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
+        }
+        const current = users.find((u) => u.id === userId)
+        if (!current) throw new Error('Your session expired. Sign in again.')
+        setUsers((list) => list.map((u) => (u.id === userId ? { ...u, mustReset: false } : u)))
+        return { ...current, mustReset: false }
       },
     }
   }, [users, userId, liveAccount, loading])

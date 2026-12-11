@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ACCOUNTS } from '../src/pages/admin/data/mockAccounts.js'
 import { PERSONNEL, SHIFTS } from '../src/pages/admin/data/mockAdmin.js'
+import { dbRoleForDepartment, mapAccountRow } from '../src/pages/admin/store/mapAccountRow.js'
 import { adminReducer } from '../src/pages/admin/store/reducer.js'
+import { mapProfileRow } from '../src/session/profileMap.js'
 import {
+  ACCOUNT_DEPARTMENTS,
   buildAccountCounts,
   buildUsernameSet,
   matchesAccountSearch,
@@ -129,4 +132,54 @@ test('buildAccountCounts computes department, rank, and status counts in one pas
   const set = buildUsernameSet([{ id: 'U-1', username: 'Admin.Staff' }, { id: 'U-2', username: 'ops.staff' }], 'U-1')
   assert.equal(set.has('admin.staff'), false)
   assert.equal(set.has('ops.staff'), true)
+})
+
+test('mapAccountRow normalizes live public.profiles rows and marks isSelf / mustReset', () => {
+  const row = {
+    id: 'uuid-1',
+    username: 'p.santos',
+    rank: 'PSSg',
+    first_name: 'Pedro',
+    last_name: 'Santos',
+    email: 'p.santos@pulis.local',
+    mobile: '09171234567',
+    role: 'police_clearance',
+    is_active: true,
+    must_reset: true,
+    last_login_at: null,
+    created_at: '2026-12-10T04:00:00.000Z',
+    department_id: 'dept-1',
+    personnel_id: 'pers-1',
+    departments: { name: 'Police Clearance Dept' },
+    personnel: { badge_no: 'P-1042' },
+  }
+
+  const mapped = mapAccountRow(row, 'uuid-1')
+  assert.equal(mapped.id, 'uuid-1')
+  assert.equal(mapped.personnelId, 'P-1042')
+  assert.equal(mapped.role, 'Police Clearance')
+  assert.equal(mapped.department, 'Police Clearance Dept')
+  assert.equal(mapped.status, 'active')
+  assert.equal(mapped.mustReset, true)
+  assert.equal(mapped.isSelf, true)
+  assert.equal(mapped.lastLogin, "Hasn't signed in yet")
+  assert.equal(mapped.history.length, 1)
+
+  const disabled = mapAccountRow({ ...row, id: 'uuid-2', is_active: false, must_reset: false }, 'uuid-1')
+  assert.equal(disabled.status, 'inactive')
+  assert.equal(disabled.isSelf, false)
+  assert.equal(disabled.mustReset, false)
+})
+
+test('dbRoleForDepartment maps every UI department to a valid profiles.role code', () => {
+  const validCodes = new Set([
+    'admin', 'pcr', 'logistics', 'police_clearance', 'toc',
+    'inves', 'hrau', 'wcpd', 'operations', 'chief', 'sysadmin',
+  ])
+  for (const dept of ACCOUNT_DEPARTMENTS) {
+    assert.ok(validCodes.has(dbRoleForDepartment(dept.name)), `unexpected role for ${dept.name}`)
+  }
+  const profile = mapProfileRow({ id: 'u-9', username: 'new.user', role: 'inves', must_reset: true, departments: { name: 'Inves Dept' } })
+  assert.equal(profile.mustReset, true)
+  assert.equal(profile.home, '/inves')
 })

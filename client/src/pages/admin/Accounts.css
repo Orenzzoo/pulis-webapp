@@ -18,6 +18,28 @@
   overflow: hidden;
 }
 
+.accounts__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.accounts__spin {
+  animation: accounts-spin 0.9s linear infinite;
+}
+
+@keyframes accounts-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* ---------- Finder bar ---------- */
 .accounts__finder {
   display: flex;
