@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
+import { logAuditEvent } from '../lib/audit.js'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 
@@ -180,7 +181,12 @@ export default function RequestDetail({ request, documents, store, mine, onClose
                 <small>{released.refNo || released.id}</small>
               </span>
               {released.file && (
-                <a className="btn btn--ghost" href={released.file.url} download={released.file.name}>
+                <a
+                  className="btn btn--ghost"
+                  href={released.file.url}
+                  download={released.file.name}
+                  onClick={() => released.dbId && logAuditEvent('document.download', released.dbId)}
+                >
                   <Download size={14} /> Open
                 </a>
               )}

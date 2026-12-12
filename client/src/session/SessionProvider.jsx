@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { logAuditEvent } from '../lib/audit.js'
 import { isSupabaseEnabled, supabase } from '../lib/supabase.js'
 import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
@@ -106,11 +107,13 @@ export default function SessionProvider({ children }) {
             .update({ last_login_at: new Date().toISOString() })
             .eq('id', data.user.id)
             .then(() => {})
+          logAuditEvent('auth.login')
 
           setLiveAccount(profile)
           return profile
         },
         async signOut() {
+          await logAuditEvent('auth.logout')
           await supabase.auth.signOut()
           setLiveAccount(null)
         },
@@ -151,6 +154,7 @@ export default function SessionProvider({ children }) {
 
             const updated = { ...liveAccount, mustReset: false }
             setLiveAccount(updated)
+            logAuditEvent('auth.password_changed')
             return updated
           } finally {
             resettingRef.current = false

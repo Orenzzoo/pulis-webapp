@@ -1,4 +1,5 @@
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import { logAuditEvent } from '../lib/audit.js'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 
@@ -75,10 +76,23 @@ export default function MyRequestDetail({ request, documents, onClose }) {
               </span>
               {released.file ? (
                 <>
-                  <a className="btn btn--ghost btn--sm" href={released.file.url} target="_blank" rel="noreferrer">
+                  <a
+                    className="btn btn--ghost btn--sm"
+                    href={released.file.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => released.dbId && logAuditEvent('document.view', released.dbId)}
+                  >
                     <ExternalLink size={14} /> View
                   </a>
-                  <a className="btn btn--ghost btn--sm" href={released.file.url} download={released.file.name} aria-label="Download" title="Download">
+                  <a
+                    className="btn btn--ghost btn--sm"
+                    href={released.file.url}
+                    download={released.file.name}
+                    aria-label="Download"
+                    title="Download"
+                    onClick={() => released.dbId && logAuditEvent('document.download', released.dbId)}
+                  >
                     <Download size={14} />
                   </a>
                 </>

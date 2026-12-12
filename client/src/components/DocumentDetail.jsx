@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import { logAuditEvent } from '../lib/audit.js'
 import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
 import IssuedPanel from './IssuedPanel.jsx'
@@ -98,15 +99,35 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
                 {doc.originalFile && (
                   <>
                     {' · Signed by the Chief · '}
-                    <a href={doc.originalFile.url} target="_blank" rel="noreferrer">unsigned original</a>
+                    <a
+                      href={doc.originalFile.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })}
+                    >
+                      unsigned original
+                    </a>
                   </>
                 )}
               </small>
             </span>
-            <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
+            <a
+              className="btn btn--ghost btn--sm"
+              href={doc.file.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId)}
+            >
               <ExternalLink size={14} /> View
             </a>
-            <a className="btn btn--ghost btn--sm" href={doc.file.url} download={doc.file.name} aria-label="Download" title="Download">
+            <a
+              className="btn btn--ghost btn--sm"
+              href={doc.file.url}
+              download={doc.file.name}
+              aria-label="Download"
+              title="Download"
+              onClick={() => doc.dbId && logAuditEvent('document.download', doc.dbId)}
+            >
               <Download size={14} />
             </a>
           </>
