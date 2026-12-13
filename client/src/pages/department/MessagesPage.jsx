@@ -14,7 +14,7 @@ import './Messages.css'
 // Messages page for every department (Admin, Operations, PCR, and the rest once they get
 // logins). One conversation per pair of departments, shared by everyone in each department.
 export default function MessagesPage() {
-  const { threads, mine, send, markRead } = useMessages()
+  const { threads, mine, send, markRead, alertsEnabled, notificationPermission, toggleAlerts } = useMessages()
   const { chatParties, documents, requests, docTypes } = useRecords()
   const [params, setParams] = useSearchParams()
 
@@ -37,7 +37,15 @@ export default function MessagesPage() {
     <main className={`messages ${selected ? 'has-thread' : ''}`}>
       <h1 className="sr-only">Messages</h1>
       <div className="messages__panes">
-        <ConversationList items={conversations} selected={selected} mine={mine} onPick={(dept) => setParams({ with: dept })} />
+        <ConversationList
+          items={conversations}
+          selected={selected}
+          mine={mine}
+          onPick={(dept) => setParams({ with: dept })}
+          alertsEnabled={alertsEnabled}
+          notificationPermission={notificationPermission}
+          onToggleAlerts={toggleAlerts}
+        />
 
         {selected ? (
           <Conversation

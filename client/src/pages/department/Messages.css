@@ -87,11 +87,44 @@
   padding: 16px 16px 10px;
 }
 
+.convlist__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .convlist__top h2 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.convlist__bell {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.convlist__bell:hover {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+
+.convlist__bell.is-on {
+  color: var(--blue);
+}
+
+.convlist__bell.is-prompt {
+  background: var(--blue-soft);
 }
 
 .convlist__search {

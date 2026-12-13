@@ -5,6 +5,7 @@ import {
   attachableDocuments, conversationsFor, deptColor, deptInitials, groupByDay, isImage, isSeen, preview,
   searchMessages, splitHighlight, threadKey, totalUnread, unreadIn,
 } from '../src/utils/messages.js'
+import { findNewIncoming } from '../src/utils/notifications.js'
 
 const msg = (from, at, extra = {}) => ({ id: at, from, sender: `${from} person`, at, body: 'hi', attachments: [], ...extra })
 
@@ -122,4 +123,33 @@ test('splitHighlight preserves original casing and handles repeated matches', ()
     { text: 'ALPHA', match: true },
   ])
   assert.deepEqual(splitHighlight('No hit', 'xyz'), [{ text: 'No hit', match: false }])
+})
+
+test('findNewIncoming returns only unseen messages from other departments, oldest first', () => {
+  const kAB = threadKey('A', 'B')
+  const kAC = threadKey('A', 'C')
+  const prev = {
+    [kAB]: { departments: ['A', 'B'], messages: [msg('B', '2026-12-01T01:00:00Z')], lastRead: {} },
+  }
+  const next = {
+    [kAB]: {
+      departments: ['A', 'B'],
+      messages: [
+        msg('B', '2026-12-01T01:00:00Z'),
+        msg('A', '2026-12-01T02:00:00Z'), // own message -> ignored
+        msg('B', '2026-12-01T04:00:00Z'),
+      ],
+      lastRead: {},
+    },
+    [kAC]: {
+      departments: ['A', 'C'],
+      messages: [msg('C', '2026-12-01T03:00:00Z')],
+      lastRead: {},
+    },
+  }
+  assert.deepEqual(findNewIncoming(prev, next, 'A').map((m) => [m.from, m.id]), [
+    ['C', '2026-12-01T03:00:00Z'],
+    ['B', '2026-12-01T04:00:00Z'],
+  ])
+  assert.deepEqual(findNewIncoming(null, next, 'A'), [])
 })

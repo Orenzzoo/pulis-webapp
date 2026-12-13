@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { MessagesContext } from './context.js'
+import MessageToast from './MessageToast.jsx'
+import { useMessageAlerts } from './useMessageAlerts.js'
 import { messagesReducer } from './reducer.js'
 import { MESSAGE_THREADS } from './mockMessages.js'
 import { displayName } from '../utils/account.js'
 import { threadKey, unreadIn } from '../utils/messages.js'
 import { useSession } from '../session/useSession.js'
+import '../styles/records.css'
 
 // Highest MSG number so far, so new IDs keep counting up (MSG-0021 -> MSG-0022).
 function nextId(threads) {
@@ -19,6 +22,7 @@ export default function MockMessagesProvider({ children }) {
   const { account } = useSession()
   const mine = account?.department ?? ''
   const sender = account ? displayName(account) : ''
+  const { alertsEnabled, notificationPermission, toggleAlerts, toast, openChat, dismissToast } = useMessageAlerts(account)
 
   const threadsRef = useRef(state.threads)
   useEffect(() => {
@@ -62,6 +66,14 @@ export default function MockMessagesProvider({ children }) {
     },
   }), [mine, sender])
 
-  const value = useMemo(() => ({ ...state, mine, ...actions }), [state, mine, actions])
-  return <MessagesContext.Provider value={value}>{children}</MessagesContext.Provider>
+  const value = useMemo(
+    () => ({ ...state, mine, ...actions, alertsEnabled, notificationPermission, toggleAlerts }),
+    [state, mine, actions, alertsEnabled, notificationPermission, toggleAlerts],
+  )
+  return (
+    <MessagesContext.Provider value={value}>
+      {children}
+      <MessageToast toast={toast} onOpen={openChat} onDismiss={dismissToast} />
+    </MessagesContext.Provider>
+  )
 }

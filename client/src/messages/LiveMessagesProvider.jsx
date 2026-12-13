@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { MessagesContext } from './context.js'
+import MessageToast from './MessageToast.jsx'
+import { useMessageAlerts } from './useMessageAlerts.js'
 import { loadThreads, markThreadRead, sendMessage, watchMessages } from './liveMessagesApi.js'
 import { useRecords } from '../records/useRecords.js'
 import { useSession } from '../session/useSession.js'
 import { threadKey, unreadIn } from '../utils/messages.js'
+import { findNewIncoming } from '../utils/notifications.js'
 import '../styles/records.css'
 
 const EMPTY = { userId: null, threads: {} }
@@ -23,16 +26,45 @@ export default function LiveMessagesProvider({ children }) {
   const latest = useRef(EMPTY)
   const docs = useRef(documents)
   const reading = useRef(new Set()) // conversations with a mark-read call in flight
+  const seededFor = useRef(null) // suppresses alerts on initial load for a signed-in user
+  const {
+    alertsEnabled,
+    notificationPermission,
+    toggleAlerts,
+    toast,
+    openChat,
+    dismissToast,
+    notifyIncoming,
+  } = useMessageAlerts(account)
+  const notifyRef = useRef(notifyIncoming)
 
   useEffect(() => {
     docs.current = documents
   }, [documents])
 
+  useEffect(() => {
+    notifyRef.current = notifyIncoming
+  }, [notifyIncoming])
+
+  useEffect(() => {
+    if (!userId) {
+      seededFor.current = null
+      latest.current = EMPTY
+    }
+  }, [userId])
+
   const refresh = useCallback(async () => {
+    const prev = latest.current
     const next = { userId, threads: await loadThreads() }
     latest.current = next
     setData(next)
-  }, [userId])
+    if (seededFor.current === userId && prev.userId === userId) {
+      const incoming = findNewIncoming(prev.threads, next.threads, mine)
+      if (incoming.length) notifyRef.current(incoming)
+    } else if (userId) {
+      seededFor.current = userId
+    }
+  }, [userId, mine])
 
   useEffect(() => {
     if (!userId) return undefined
@@ -80,11 +112,15 @@ export default function LiveMessagesProvider({ children }) {
 
   // After sign-out (or before the first load) show nothing from the previous account.
   const threads = data.userId === userId ? data.threads : EMPTY.threads
-  const value = useMemo(() => ({ threads, mine, ...actions }), [threads, mine, actions])
+  const value = useMemo(
+    () => ({ threads, mine, ...actions, alertsEnabled, notificationPermission, toggleAlerts }),
+    [threads, mine, actions, alertsEnabled, notificationPermission, toggleAlerts],
+  )
 
   return (
     <MessagesContext.Provider value={value}>
       {children}
+      <MessageToast toast={toast} onOpen={openChat} onDismiss={dismissToast} />
       {notice && (
         <div className="records-notice" role="alert">
           <span>{notice}</span>
