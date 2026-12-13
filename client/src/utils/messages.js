@@ -132,6 +132,11 @@ export function searchMessages(messages, query, documents = []) {
   return hits
 }
 
+export function formatTypingLabel(sender) {
+  const name = (sender ?? '').trim()
+  return name ? `${name} is typing…` : ''
+}
+
 // Splits text into plain and matched runs so React can highlight without innerHTML.
 export function splitHighlight(text, query) {
   const needle = (query ?? '').trim()

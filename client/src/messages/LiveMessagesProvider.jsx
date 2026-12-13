@@ -6,12 +6,16 @@ import { useMessageAlerts } from './useMessageAlerts.js'
 import { loadThreads, markThreadRead, sendMessage, watchMessages } from './liveMessagesApi.js'
 import { useRecords } from '../records/useRecords.js'
 import { useSession } from '../session/useSession.js'
+import { displayName } from '../utils/account.js'
 import { threadKey, unreadIn } from '../utils/messages.js'
 import { findNewIncoming } from '../utils/notifications.js'
 import '../styles/records.css'
 
 const EMPTY = { userId: null, threads: {} }
+const EMPTY_TYPING = {}
 const RELOAD_MS = 45 * 60 * 1000 // before the hour-long file links run out
+const TYPING_THROTTLE_MS = 2000
+const TYPING_EXPIRE_MS = 4500
 
 // Conversations from Supabase, with the same actions as the mock store. New messages and
 // "Seen" arrive live. send() throws so the composer can keep the text and say why.
@@ -21,12 +25,17 @@ export default function LiveMessagesProvider({ children }) {
   const userId = account?.id ?? null
   const departmentId = account?.departmentId ?? null
   const mine = account?.department ?? ''
+  const sender = account ? displayName(account) : ''
   const [data, setData] = useState(EMPTY)
+  const [typing, setTyping] = useState({ userId: null, byDept: EMPTY_TYPING })
   const [notice, setNotice] = useState('')
   const latest = useRef(EMPTY)
   const docs = useRef(documents)
   const reading = useRef(new Set()) // conversations with a mark-read call in flight
   const seededFor = useRef(null) // suppresses alerts on initial load for a signed-in user
+  const watcherRef = useRef(null)
+  const typingSentAt = useRef(new Map()) // toDept -> last broadcast timestamp
+  const typingTimers = useRef(new Map()) // fromDept -> auto-clear timeout ID
   const {
     alertsEnabled,
     notificationPermission,
@@ -46,10 +55,24 @@ export default function LiveMessagesProvider({ children }) {
     notifyRef.current = notifyIncoming
   }, [notifyIncoming])
 
+  const clearTypingDept = useCallback((dept) => {
+    clearTimeout(typingTimers.current.get(dept))
+    typingTimers.current.delete(dept)
+    setTyping((prev) => {
+      if (!(dept in prev.byDept)) return prev
+      const rest = { ...prev.byDept }
+      delete rest[dept]
+      return { ...prev, byDept: rest }
+    })
+  }, [])
+
   useEffect(() => {
     if (!userId) {
       seededFor.current = null
       latest.current = EMPTY
+      typingSentAt.current.clear()
+      for (const id of typingTimers.current.values()) clearTimeout(id)
+      typingTimers.current.clear()
     }
   }, [userId])
 
@@ -60,34 +83,75 @@ export default function LiveMessagesProvider({ children }) {
     setData(next)
     if (seededFor.current === userId && prev.userId === userId) {
       const incoming = findNewIncoming(prev.threads, next.threads, mine)
-      if (incoming.length) notifyRef.current(incoming)
+      if (incoming.length) {
+        for (const m of incoming) clearTypingDept(m.from)
+        notifyRef.current(incoming)
+      }
     } else if (userId) {
       seededFor.current = userId
     }
-  }, [userId, mine])
+  }, [userId, mine, clearTypingDept])
 
   useEffect(() => {
     if (!userId) return undefined
     let timer = null
+    const timers = typingTimers.current
+    const sentAt = typingSentAt.current
     const load = () => refresh().catch((err) => setNotice(err.message))
     // A message with attachments and the sender's read mark arrive together; reload once.
     const soon = () => {
       clearTimeout(timer)
       timer = setTimeout(load, 300)
     }
+    const onTyping = (payload) => {
+      if (!payload || payload.to !== mine || !payload.from || payload.from === mine) return
+      if (!payload.typing) {
+        clearTypingDept(payload.from)
+        return
+      }
+      const label = (payload.sender || payload.from).trim()
+      setTyping((prev) => ({
+        userId,
+        byDept: { ...(prev.userId === userId ? prev.byDept : {}), [payload.from]: label },
+      }))
+      clearTimeout(timers.get(payload.from))
+      timers.set(payload.from, setTimeout(() => clearTypingDept(payload.from), TYPING_EXPIRE_MS))
+    }
     load()
-    const stop = watchMessages(soon)
+    const watcher = watchMessages(soon, onTyping)
+    watcherRef.current = watcher
     const reload = setInterval(load, RELOAD_MS)
     return () => {
-      stop()
+      watcher.stop()
+      watcherRef.current = null
+      sentAt.clear()
+      for (const id of timers.values()) clearTimeout(id)
+      timers.clear()
       clearTimeout(timer)
       clearInterval(reload)
     }
-  }, [userId, refresh])
+  }, [userId, mine, refresh, clearTypingDept])
+
+  const setTypingStatus = useCallback((toDept, isTyping) => {
+    const watcher = watcherRef.current
+    if (!watcher || !mine || !toDept || toDept === mine) return
+    const now = Date.now()
+    if (!isTyping) {
+      if (!typingSentAt.current.has(toDept)) return
+      typingSentAt.current.delete(toDept)
+      watcher.sendTyping({ to: toDept, from: mine, sender, typing: false })
+      return
+    }
+    const last = typingSentAt.current.get(toDept) ?? 0
+    if (now - last < TYPING_THROTTLE_MS) return
+    typingSentAt.current.set(toDept, now)
+    watcher.sendTyping({ to: toDept, from: mine, sender, typing: true })
+  }, [mine, sender])
 
   const actions = useMemo(() => ({
     // attachments: [{ kind: 'document', documentId: 'DOC-0001' }] or [{ kind: 'file', file: File }]
     async send(toDept, body, attachments = []) {
+      setTypingStatus(toDept, false)
       const dbId = (code) => docs.current.find((d) => d.id === code)?.dbId
       await sendMessage({
         departmentId,
@@ -108,13 +172,15 @@ export default function LiveMessagesProvider({ children }) {
         .catch((err) => setNotice(err.message))
         .finally(() => reading.current.delete(key))
     },
-  }), [departmentId, mine, refresh])
+    setTyping: setTypingStatus,
+  }), [departmentId, mine, refresh, setTypingStatus])
 
   // After sign-out (or before the first load) show nothing from the previous account.
   const threads = data.userId === userId ? data.threads : EMPTY.threads
+  const typingByDept = typing.userId === userId ? typing.byDept : EMPTY_TYPING
   const value = useMemo(
-    () => ({ threads, mine, ...actions, alertsEnabled, notificationPermission, toggleAlerts }),
-    [threads, mine, actions, alertsEnabled, notificationPermission, toggleAlerts],
+    () => ({ threads, mine, ...actions, typingByDept, alertsEnabled, notificationPermission, toggleAlerts }),
+    [threads, mine, actions, typingByDept, alertsEnabled, notificationPermission, toggleAlerts],
   )
 
   return (

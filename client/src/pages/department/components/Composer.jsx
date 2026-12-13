@@ -7,7 +7,7 @@ import { isImage } from '../../../utils/messages.js'
 const ALLOWED = UPLOAD_ACCEPT.split(',')
 
 // Chat-app message box: "+" opens the attach menu, a rounded text field, a round send button.
-export default function Composer({ dept, attachable, typeLabel, onSend }) {
+export default function Composer({ dept, attachable, typeLabel, onTyping, onSend }) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState([])
   const [error, setError] = useState('')
@@ -17,6 +17,13 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
   const fileRef = useRef(null)
   const menuRef = useRef(null)
   const attachmentsRef = useRef(attachments)
+  const typingRef = useRef(onTyping)
+
+  useEffect(() => {
+    typingRef.current = onTyping
+  }, [onTyping])
+
+  useEffect(() => () => typingRef.current?.(false), [])
 
   useEffect(() => {
     attachmentsRef.current = attachments
@@ -79,6 +86,7 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
     if (!canSend) return
     setSending(true)
     setError('')
+    onTyping?.(false)
     try {
       // `doc` is only here to label the chip; the message stores the ID.
       await onSend(text, attachments.map((a) => (a.kind === 'file' ? { kind: 'file', file: a.file } : { kind: 'document', documentId: a.documentId })))
@@ -147,7 +155,12 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
           <textarea
             rows={1}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value
+              setText(next)
+              onTyping?.(next.trim().length > 0)
+            }}
+            onBlur={() => onTyping?.(false)}
             onKeyDown={onKeyDown}
             placeholder="Type a message…"
             aria-label={`Message ${dept}`}

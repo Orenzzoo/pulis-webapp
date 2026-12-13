@@ -64,10 +64,11 @@ export default function MockMessagesProvider({ children }) {
         dispatch({ type: 'thread/read', key, dept: mine, at: new Date().toISOString() })
       }
     },
+    setTyping() {},
   }), [mine, sender])
 
   const value = useMemo(
-    () => ({ ...state, mine, ...actions, alertsEnabled, notificationPermission, toggleAlerts }),
+    () => ({ ...state, mine, ...actions, typingByDept: {}, alertsEnabled, notificationPermission, toggleAlerts }),
     [state, mine, actions, alertsEnabled, notificationPermission, toggleAlerts],
   )
   return (

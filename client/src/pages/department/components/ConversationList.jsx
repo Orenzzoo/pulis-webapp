@@ -6,7 +6,7 @@ import { matchesDept, preview } from '../../../utils/messages.js'
 
 // Chat list in the style staff know from Viber: round avatar, name, last message, time, unread badge.
 export default function ConversationList({
-  items, selected, mine, onPick, alertsEnabled = true, notificationPermission = 'unsupported', onToggleAlerts,
+  items, selected, mine, typingByDept = {}, onPick, alertsEnabled = true, notificationPermission = 'unsupported', onToggleAlerts,
 }) {
   const [query, setQuery] = useState('')
   const shown = items.filter((c) => matchesDept(c.dept, query))
@@ -59,7 +59,11 @@ export default function ConversationList({
                   {last && <small>{fmtAgo(last.at)}</small>}
                 </span>
                 <span className="convlist__line">
-                  <span className="convlist__preview">{last ? preview(last, mine) : 'Tap to start a chat'}</span>
+                  {typingByDept[dept] ? (
+                    <span className="convlist__preview is-typing">Typing…</span>
+                  ) : (
+                    <span className="convlist__preview">{last ? preview(last, mine) : 'Tap to start a chat'}</span>
+                  )}
                   {unread > 0 && <span className="convlist__badge" aria-label={`${unread} unread`}>{unread}</span>}
                 </span>
               </span>

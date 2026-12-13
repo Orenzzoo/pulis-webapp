@@ -53,12 +53,21 @@ export async function markThreadRead(other) {
   check(await supabase.rpc('mark_thread_read', { p_with: other }))
 }
 
-// Calls `onChange` when a message arrives or the other side reads ("Seen").
-export function watchMessages(onChange) {
+// Calls `onChange` when a message arrives or the other side reads ("Seen"), and `onTyping`
+// when another department broadcasts typing status over the same Realtime channel.
+export function watchMessages(onChange, onTyping) {
   const channel = supabase
-    .channel('messages')
+    .channel('messages', { config: { broadcast: { self: false } } })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'thread_reads' }, onChange)
+    .on('broadcast', { event: 'typing' }, ({ payload }) => onTyping?.(payload))
     .subscribe()
-  return () => supabase.removeChannel(channel)
+  return {
+    sendTyping(payload) {
+      channel.send({ type: 'broadcast', event: 'typing', payload }).catch(() => {})
+    },
+    stop() {
+      supabase.removeChannel(channel)
+    },
+  }
 }

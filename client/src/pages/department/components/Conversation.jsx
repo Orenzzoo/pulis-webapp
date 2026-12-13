@@ -5,7 +5,7 @@ import DeptAvatar from '../../../components/DeptAvatar.jsx'
 import ImageViewer from './ImageViewer.jsx'
 import { fmtDay, fmtTime } from '../../../utils/date.js'
 import { DOC_STATUS, fmtSize } from '../../../utils/documents.js'
-import { groupByDay, isImage, isSeen, searchMessages, splitHighlight } from '../../../utils/messages.js'
+import { formatTypingLabel, groupByDay, isImage, isSeen, searchMessages, splitHighlight } from '../../../utils/messages.js'
 
 function HighlightedText({ text, query }) {
   if (!query) return text
@@ -65,7 +65,9 @@ function Attachment({ item, documents, typeLabel, onView }) {
 
 // One chat thread: incoming bubbles on the left with the department's avatar and the sender's
 // name, ours on the right with ✓ (sent) or ✓✓ in blue (seen by the other department).
-export default function Conversation({ dept, mine, thread, documents, attachable, typeLabel, onSend, onBack }) {
+export default function Conversation({
+  dept, mine, thread, documents, attachable, typeLabel, typingSender = '', onTyping, onSend, onBack,
+}) {
   const endRef = useRef(null)
   const searchInputRef = useRef(null)
   const msgRefs = useRef(new Map())
@@ -234,7 +236,14 @@ export default function Conversation({ dept, mine, thread, documents, attachable
         <div ref={endRef} />
       </div>
 
-      <Composer dept={dept} attachable={attachable} typeLabel={typeLabel} onSend={onSend} />
+      {typingSender && (
+        <div className="thread__typing" role="status" aria-live="polite">
+          <span className="thread__dots" aria-hidden="true"><i /><i /><i /></span>
+          <span>{formatTypingLabel(typingSender)}</span>
+        </div>
+      )}
+
+      <Composer dept={dept} attachable={attachable} typeLabel={typeLabel} onTyping={onTyping} onSend={onSend} />
       {viewing && <ImageViewer image={viewing} onClose={() => setViewing(null)} />}
     </section>
   )

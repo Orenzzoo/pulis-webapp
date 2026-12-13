@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { messagesReducer } from '../src/messages/reducer.js'
 import {
-  attachableDocuments, conversationsFor, deptColor, deptInitials, groupByDay, isImage, isSeen, preview,
-  searchMessages, splitHighlight, threadKey, totalUnread, unreadIn,
+  attachableDocuments, conversationsFor, deptColor, deptInitials, formatTypingLabel, groupByDay, isImage, isSeen,
+  preview, searchMessages, splitHighlight, threadKey, totalUnread, unreadIn,
 } from '../src/utils/messages.js'
 import { findNewIncoming } from '../src/utils/notifications.js'
 
@@ -152,4 +152,10 @@ test('findNewIncoming returns only unseen messages from other departments, oldes
     ['B', '2026-12-01T04:00:00Z'],
   ])
   assert.deepEqual(findNewIncoming(null, next, 'A'), [])
+})
+
+test('formatTypingLabel formats sender name and handles blanks', () => {
+  assert.equal(formatTypingLabel('PSSg Cruz'), 'PSSg Cruz is typing…')
+  assert.equal(formatTypingLabel('  '), '')
+  assert.equal(formatTypingLabel(null), '')
 })
