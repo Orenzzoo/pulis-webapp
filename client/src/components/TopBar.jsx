@@ -17,7 +17,7 @@ import { waitingFor } from '../utils/routes.js'
 // rest show dimmed as "coming soon". `badge: 'messages'`, `'announcements'` or `'documents'`
 // (new since you last looked, plus anything waiting for your approval) shows that count on the item. Department roles also get the Chief's newest unread announcement as a strip below.
 // `useSearchExtras` is a hook from the role's layout returning items only that role can search.
-export default function TopBar({ nav, useSearchExtras = useNoExtraSearch }) {
+export default function TopBar({ nav, useSearchExtras = useNoExtraSearch, pendingTo = null, onNavigateTab }) {
   const { account } = useSession()
   const { documents } = useRecords()
   const { fresh } = useActivity()
@@ -30,11 +30,24 @@ export default function TopBar({ nav, useSearchExtras = useNoExtraSearch }) {
     announcements: useUnreadAnnouncements(),
     documents: documentsBadge,
   }
+
+  function handleNavClick(e, to, label) {
+    if (!onNavigateTab) return
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onNavigateTab(to, label)
+  }
+
   return (
     <>
       <header className="topbar">
         <div className="topbar__inner">
-          <Link to={account.home} className="topbar__brand" aria-label="PULIS home">
+          <Link
+            to={account.home}
+            className="topbar__brand"
+            aria-label="PULIS home"
+            onClick={(e) => handleNavClick(e, account.home, nav[0]?.label ?? '')}
+          >
             <img src={logo} alt="PULIS" />
           </Link>
 
@@ -45,7 +58,11 @@ export default function TopBar({ nav, useSearchExtras = useNoExtraSearch }) {
                   key={label}
                   to={to}
                   end={end}
-                  className={({ isActive }) => `topbar__link ${isActive ? 'is-active' : ''}`}
+                  onClick={(e) => handleNavClick(e, to, label)}
+                  className={({ isActive }) => {
+                    const active = pendingTo ? pendingTo === to : isActive
+                    return `topbar__link ${active ? 'is-active' : ''}`
+                  }}
                 >
                   <Icon size={16} aria-hidden="true" />
                   {label}

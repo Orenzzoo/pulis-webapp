@@ -1,7 +1,6 @@
-import { Outlet } from 'react-router-dom'
 import { CalendarRange, FileText, History, Mail, Megaphone, Siren } from 'lucide-react'
 import OpsStoreProvider from './store/OpsStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
 import { useOpsSearch } from './utils/useOpsSearch.js'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, buttons, forms, modal, status pills) still live with the admin
@@ -24,10 +23,7 @@ export default function OperationsLayout() {
   return (
     <RequireRole role="Operations">
       <OpsStoreProvider>
-        <div className="admin">
-          <TopBar nav={NAV} useSearchExtras={useOpsSearch} />
-          <Outlet />
-        </div>
+        <RoleShell nav={NAV} useSearchExtras={useOpsSearch} />
       </OpsStoreProvider>
     </RequireRole>
   )

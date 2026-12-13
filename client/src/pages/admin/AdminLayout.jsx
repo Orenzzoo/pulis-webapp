@@ -1,7 +1,6 @@
-import { Outlet } from 'react-router-dom'
 import { CalendarRange, ClipboardCheck, FileText, House, Mail, Megaphone, ScrollText, Users } from 'lucide-react'
 import AdminStoreProvider from './store/AdminStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
 import { useAdminSearch } from './utils/useAdminSearch.js'
 import RequireRole from '../../session/RequireRole.jsx'
 import './Admin.css'
@@ -21,10 +20,7 @@ export default function AdminLayout() {
   return (
     <RequireRole role="Admin">
       <AdminStoreProvider>
-        <div className="admin">
-          <TopBar nav={NAV} useSearchExtras={useAdminSearch} />
-          <Outlet />
-        </div>
+        <RoleShell nav={NAV} useSearchExtras={useAdminSearch} />
       </AdminStoreProvider>
     </RequireRole>
   )

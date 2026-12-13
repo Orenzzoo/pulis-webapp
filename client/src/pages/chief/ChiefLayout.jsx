@@ -1,9 +1,8 @@
-import { Outlet } from 'react-router-dom'
 import { CalendarRange, ClipboardList, FileText, LayoutDashboard, Mail, Megaphone, ScrollText, Siren } from 'lucide-react'
 import AdminStoreProvider from '../admin/store/AdminStoreProvider.jsx'
 import OpsStoreProvider from '../operations/store/OpsStoreProvider.jsx'
 import PcrStoreProvider from '../pcr/store/PcrStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
 import { useChiefSearch } from './utils/useChiefSearch.js'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, tables, report pages) live with the admin pages for now.
@@ -31,10 +30,7 @@ export default function ChiefLayout() {
       <AdminStoreProvider>
         <OpsStoreProvider>
           <PcrStoreProvider>
-            <div className="admin">
-              <TopBar nav={NAV} useSearchExtras={useChiefSearch} />
-              <Outlet />
-            </div>
+            <RoleShell nav={NAV} useSearchExtras={useChiefSearch} />
           </PcrStoreProvider>
         </OpsStoreProvider>
       </AdminStoreProvider>

@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { Outlet } from 'react-router-dom'
 import { FilePen, FileText, Mail, Megaphone } from 'lucide-react'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, tables, detail panel, modal) still live with the admin pages.
 import '../admin/Admin.css'
@@ -23,10 +22,7 @@ export default function DepartmentLayout({ role, base, hasForms = false }) {
   )
   return (
     <RequireRole role={role}>
-      <div className="admin">
-        <TopBar nav={nav} />
-        <Outlet />
-      </div>
+      <RoleShell nav={nav} />
     </RequireRole>
   )
 }

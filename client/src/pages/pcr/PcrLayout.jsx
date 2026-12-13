@@ -1,7 +1,6 @@
-import { Outlet } from 'react-router-dom'
 import { ClipboardList, FileText, History, Mail, Megaphone } from 'lucide-react'
 import PcrStoreProvider from './store/PcrStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
 import { usePcrSearch } from './utils/usePcrSearch.js'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, buttons, forms, modal) still live with the admin pages.
@@ -22,10 +21,7 @@ export default function PcrLayout() {
   return (
     <RequireRole role="PCR">
       <PcrStoreProvider>
-        <div className="admin">
-          <TopBar nav={NAV} useSearchExtras={usePcrSearch} />
-          <Outlet />
-        </div>
+        <RoleShell nav={NAV} useSearchExtras={usePcrSearch} />
       </PcrStoreProvider>
     </RequireRole>
   )
