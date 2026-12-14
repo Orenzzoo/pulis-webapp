@@ -71,8 +71,11 @@ export default function DocumentsPage() {
 
   const go = (next) => setParams(next)
 
+  // Admin's own uploads (and filled forms) are filed as released: there's nobody above Admin to
+  // review them. One sent along a path still goes through each stop.
   async function upload(fields, file) {
-    const doc = await store.addDocument(fields, file)
+    const routed = fields.path?.length > 0
+    const doc = await store.addDocument(fields, file, routed ? undefined : { status: 'released', note: 'Uploaded and filed' })
     setTab('all')
     go(doc?.id ? { id: doc.id } : {})
   }
