@@ -6,20 +6,32 @@ export default function AddSector({ sectors, onAdd, className = '', label = 'Add
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   function close() {
+    if (saving) return
     setOpen(false)
     setName('')
     setError('')
   }
 
-  function submit() {
+  async function submit() {
+    if (saving) return
     const value = name.trim().replace(/^sector\s*/i, '').toUpperCase()
     if (!value) return setError('Enter a sector number')
     if (!/^[A-Z0-9-]{1,6}$/.test(value)) return setError('Use up to 6 letters or numbers')
     if (sectors.includes(value)) return setError(`Sector ${value} already exists`)
-    onAdd(value)
-    close()
+    setSaving(true)
+    try {
+      await onAdd(value)
+      setOpen(false)
+      setName('')
+      setError('')
+    } catch (err) {
+      setError(err?.message || 'Could not add sector.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   if (!open) {

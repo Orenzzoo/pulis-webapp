@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Megaphone } from 'lucide-react'
 import AnnouncementForm from './components/AnnouncementForm.jsx'
 import { useAnnouncements } from '../../announcements/useAnnouncements.js'
 import { useRecords } from '../../records/useRecords.js'
@@ -15,9 +15,9 @@ export default function ChiefAnnouncementsPage() {
 
   const sent = [...announcements].sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt))
 
-  function send(fields) {
-    const a = post(fields)
-    setJustSent(a.id)
+  async function send(fields) {
+    const a = await post(fields)
+    if (a?.id) setJustSent(a.id)
   }
 
   return (
@@ -34,7 +34,12 @@ export default function ChiefAnnouncementsPage() {
 
         <section className="announce__list" aria-label="Sent announcements">
           <h2 className="announce__heading">Sent <span>{sent.length}</span></h2>
-          {sent.map((a) => {
+          {sent.length === 0 ? (
+            <div className="card announce__empty">
+              <Megaphone size={28} />
+              <p>No announcements sent yet.</p>
+            </div>
+          ) : sent.map((a) => {
             const { read, unread } = readStatus(a, departments)
             const total = read.length + unread.length
             return (

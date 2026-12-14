@@ -63,8 +63,8 @@ export default function InterventionsPage() {
   const out = interventions.filter(isOngoing).sort((a, b) => new Date(a.startAt) - new Date(b.startAt))
   const backToday = interventions.filter((i) => !isOngoing(i) && isToday(i.endAt))
 
-  function save(report) {
-    const item = store.logIntervention(report)
+  async function save(report) {
+    const item = await store.logIntervention(report)
     setLogged(item)
     setForm(blankForm(report.commander))
     window.scrollTo({ top: 0, behavior: 'smooth' })

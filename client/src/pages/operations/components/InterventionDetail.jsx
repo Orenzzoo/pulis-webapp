@@ -17,12 +17,22 @@ function LogOutForm({ item, onLogOut, onCancel }) {
   const [time, setTime] = useState(nowTimeInput())
   const [remarks, setRemarks] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  function submit() {
+  async function submit() {
+    if (saving) return
     if (!date || !time) return setError('Enter the time the team got back.')
     const endAt = toIso(date, time)
     if (new Date(endAt) <= new Date(item.startAt)) return setError('Time back must be after the time out.')
-    onLogOut(endAt, remarks.trim())
+    setError('')
+    setSaving(true)
+    try {
+      await onLogOut(endAt, remarks.trim())
+    } catch (err) {
+      setError(err?.message || 'Could not log out team.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -41,10 +51,12 @@ function LogOutForm({ item, onLogOut, onCancel }) {
         Remarks
         <textarea rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. No untoward incident." />
       </label>
-      {error && <p className="form__error">{error}</p>}
+      {error && <p className="form__error" role="alert">{error}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit}>Log out team</button>
+        <button className="btn btn--ghost" disabled={saving} onClick={onCancel}>Cancel</button>
+        <button className="btn btn--primary" disabled={saving} onClick={submit}>
+          {saving ? 'Logging out…' : 'Log out team'}
+        </button>
       </div>
     </div>
   )
@@ -111,8 +123,8 @@ export default function InterventionDetail({ item, station, onLogOut, onClose })
       {loggingOut && (
         <LogOutForm
           item={item}
-          onLogOut={(endAt, remarks) => {
-            onLogOut(endAt, remarks)
+          onLogOut={async (endAt, remarks) => {
+            await onLogOut(endAt, remarks)
             setLoggingOut(false)
             setMsg('out')
           }}

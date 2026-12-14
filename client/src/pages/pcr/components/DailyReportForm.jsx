@@ -6,26 +6,45 @@ import { blankActivity, blankReport, formToReport, validateReport } from '../uti
 // Controlled by the page (`onChange` is its setState), which also shows the live preview.
 export default function DailyReportForm({ value: f, onChange, types, roster, onSubmit }) {
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const errors = validateReport(f)
   const err = (key) => tried && errors[key]
 
   // Functional updates so quick successive edits never overwrite each other.
-  const update = (patch) => onChange((cur) => ({ ...cur, ...patch }))
-  const updateActivity = (i, patch) =>
+  const update = (patch) => {
+    setSubmitError('')
+    onChange((cur) => ({ ...cur, ...patch }))
+  }
+  const updateActivity = (i, patch) => {
+    setSubmitError('')
     onChange((cur) => ({ ...cur, activities: cur.activities.map((a, j) => (j === i ? { ...a, ...patch } : a)) }))
-  const removeActivity = (i) => onChange((cur) => ({ ...cur, activities: cur.activities.filter((_, j) => j !== i) }))
+  }
+  const removeActivity = (i) => {
+    setSubmitError('')
+    onChange((cur) => ({ ...cur, activities: cur.activities.filter((_, j) => j !== i) }))
+  }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
+    setSubmitError('')
     if (Object.values(errors).some(Boolean)) {
       // Jump to the first problem once the error styles have rendered.
       const formEl = e.currentTarget
       requestAnimationFrame(() => formEl.querySelector('.is-invalid input, .is-invalid select')?.focus())
       return
     }
-    onSubmit(formToReport(f))
-    setTried(false)
+    setSaving(true)
+    try {
+      await onSubmit(formToReport(f))
+      setTried(false)
+    } catch (err) {
+      setSubmitError(err?.message || 'Could not submit report.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -88,19 +107,27 @@ export default function DailyReportForm({ value: f, onChange, types, roster, onS
       </section>
 
       <footer className="opsform__foot">
-        {tried && Object.values(errors).some(Boolean) && <p className="form__error">Fill in the highlighted fields.</p>}
+        {submitError ? (
+          <p className="form__error" role="alert">{submitError}</p>
+        ) : (
+          tried && Object.values(errors).some(Boolean) && <p className="form__error">Fill in the highlighted fields.</p>
+        )}
         <span className="modal__spacer" />
         <button
           type="button"
           className="btn btn--ghost"
+          disabled={saving}
           onClick={() => {
             setTried(false)
+            setSubmitError('')
             onChange(blankReport(f.preparedBy, f.notedBy))
           }}
         >
           Clear
         </button>
-        <button type="submit" className="btn btn--primary">Submit report</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>
+          {saving ? 'Submitting…' : 'Submit report'}
+        </button>
       </footer>
     </form>
   )
