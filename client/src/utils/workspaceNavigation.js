@@ -47,3 +47,16 @@ export function classicDestination(pathname) {
 export function cameFromWorkspace(params) {
   return params.get('from') === 'workspace'
 }
+
+// Where a search result opens from the workspace. A page with a workspace version keeps the
+// workspace layout; a Classic-only page (Attendance, Messages, Announcements) opens Classic with
+// `from=workspace`, so its back notice works. `to` is a path with an optional query string.
+export function searchTarget(to, destinations) {
+  const [pathname, query = ''] = to.split('?')
+  const params = new URLSearchParams(query)
+  const destination = destinations.find((d) => d.to === pathname)
+  if (destination && !destination.classic) return workspaceDestination(pathname, true, params)
+  params.delete('layout')
+  params.set('from', 'workspace')
+  return { pathname, search: params.toString() }
+}

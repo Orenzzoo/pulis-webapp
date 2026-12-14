@@ -2,7 +2,9 @@ import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, PanelLeft } from 'lucide-react'
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import WorkspaceLogo from './WorkspaceLogo.jsx'
+import WorkspaceSearch from './WorkspaceSearch.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
+import { isSlashShortcut } from '../search/useSearchBox.js'
 import { useRecords } from '../records/useRecords.js'
 import { useSession } from '../session/useSession.js'
 import { useUnreadMessages } from '../messages/useMessages.js'
@@ -90,6 +92,18 @@ export default function WorkspaceNavigation() {
     return () => document.removeEventListener('pointerdown', handleOutside)
   }, [open])
 
+  // On a narrow screen the sidebar (and its search) is hidden: "/" opens this menu instead.
+  useEffect(() => {
+    function onKey(event) {
+      if (!isSlashShortcut(event) || !trigger.current?.getClientRects().length) return
+      event.preventDefault()
+      setOpen(true)
+      requestAnimationFrame(() => panel.current?.querySelector('input')?.focus())
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
   function close() {
     setOpen(false)
     trigger.current?.focus()
@@ -101,7 +115,8 @@ export default function WorkspaceNavigation() {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
       onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
+        // Escape in the search box closes its results first (it marks the event handled).
+        if (open && event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault()
           close()
         }
@@ -112,6 +127,7 @@ export default function WorkspaceNavigation() {
       </button>
       <div className="workspace-nav workspace-nav-panel" id={panelId} ref={panel} hidden={!open}>
         <div className="workspace-nav-panel-brand"><WorkspaceLogo width={130} alt="PULIS" /></div>
+        <WorkspaceSearch onNavigate={close} />
         <h2>{title}</h2>
         <WorkspaceDestinations onNavigate={close} />
       </div>

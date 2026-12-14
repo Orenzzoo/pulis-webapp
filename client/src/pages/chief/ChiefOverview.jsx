@@ -11,6 +11,7 @@ import { dayKey } from '../admin/utils/attendance.js'
 import { useOpsStore } from '../operations/store/useOpsStore.js'
 import { isOngoing } from '../operations/utils/interventions.js'
 import { fmtAgo } from '../../utils/date.js'
+import { countByStatus, NOT_MARKED } from '../admin/utils/attendance.js'
 import { departmentRows } from './utils/overview.js'
 import { CHIEF_STOP, waitingFor } from '../../utils/routes.js'
 import './Chief.css'
@@ -33,14 +34,10 @@ export default function ChiefOverview() {
   const typeMap = useMemo(() => new Map(docTypes.map((t) => [t.id, t.label])), [docTypes])
   const typeLabel = useCallback((id) => typeMap.get(id) ?? id, [typeMap])
 
-  const { total, onDuty, awol } = useMemo(() => {
-    let duty = 0
-    let awolCount = 0
-    for (const p of personnel) {
-      if (p.status === 'on-duty') duty += 1
-      else if (p.status === 'awol') awolCount += 1
-    }
-    return { total: personnel.length, onDuty: duty, awol: awolCount }
+  // Every status is counted, "not marked" included, so the summary adds up to the roster.
+  const { total, onDuty, awol, notMarked } = useMemo(() => {
+    const counts = countByStatus(personnel)
+    return { total: personnel.length, onDuty: counts['on-duty'], awol: counts.awol, notMarked: counts[NOT_MARKED] }
   }, [personnel])
   const teamsOut = useMemo(() => interventions.filter(isOngoing).length, [interventions])
   const { rows, openRequests, overdue } = useMemo(() => {
@@ -72,6 +69,7 @@ export default function ChiefOverview() {
             <p className="summary__value">
               {onDuty} <span className="summary__of">of {total}</span>
             </p>
+            <p className="summary__sub">Not marked: {notMarked}</p>
           </div>
           <div className={`summary__cell ${awol ? 'is-alert' : ''}`}>
             <p className="summary__label">AWOL</p>

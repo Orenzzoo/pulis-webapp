@@ -51,7 +51,8 @@ export default function PcrLayout() {
       <PcrStoreProvider>
         <LayoutSwitchGuardContext.Provider value={switchGuard}>
           {workspace ? (
-            <WorkspaceShell title="PCR" label="PCR workspace" homeLabel="PULIS PCR" destinations={WORKSPACE_NAV}>
+            <WorkspaceShell title="PCR" label="PCR workspace" homeLabel="PULIS PCR" destinations={WORKSPACE_NAV}
+              useSearchExtras={usePcrSearch}>
               <Suspense fallback={<div className="route-loading" role="status">Loading…</div>}><Outlet /></Suspense>
             </WorkspaceShell>
           ) : (

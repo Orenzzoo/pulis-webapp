@@ -14,6 +14,7 @@ import {
   STATUS_LABEL,
   statusOn,
 } from './utils/attendance.js'
+import { cameFromWorkspace } from '../../utils/workspaceNavigation.js'
 import './Requests.css' // .toolbar
 import './Documents.css' // .viewtabs
 import './Attendance.css'
@@ -41,6 +42,8 @@ export default function AttendancePage() {
     if ('date' in change || 'batch' in change) delete next.status
     else if (!('status' in change) && filter) next.status = filter
     if (!next.status) delete next.status
+    // Opened from the workspace menu: keep the way back through date, batch and filter changes.
+    if (cameFromWorkspace(params)) next.from = 'workspace'
     setParams(next, { replace: true })
   }
 

@@ -72,7 +72,7 @@
 
 .overview-summary dl {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -153,7 +153,9 @@
 @media (max-width: 31rem) {
   .overview-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-summary dl > div { padding-inline: 12px; }
-  .overview-summary dl > div:nth-child(3) { border-inline-start: 0; }
+  .overview-summary dl > div:nth-child(odd) { border-inline-start: 0; }
+  /* An odd last stat (Not marked) takes the full row instead of sitting alone with a divider. */
+  .overview-summary dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .overview-summary dl > div:nth-child(n+3) { border-top: 1px solid var(--border); }
   .overview-link { max-width: 46%; text-align: end; }
 }

@@ -3,14 +3,7 @@ import { useSession } from '../session/useSession.js'
 import { useRecords } from '../records/useRecords.js'
 import { useMessages } from '../messages/useMessages.js'
 import { useAnnouncements } from '../announcements/useAnnouncements.js'
-import { receivedBy } from '../utils/activity.js'
-import {
-  announcementItems,
-  documentItems,
-  messageItems,
-  pageItems,
-  requestItems,
-} from '../utils/search.js'
+import { buildSearchItems } from '../utils/search.js'
 
 const NONE = []
 
@@ -28,27 +21,10 @@ export function useSearchItems(nav, enabled = true) {
   const { threads, mine } = useMessages()
   const { announcements } = useAnnouncements()
 
-  return useMemo(() => {
-    if (!enabled) return NONE
-    const path = (label) => nav.find((n) => n.label === label && n.to)?.to
-    const docsPath = path('Documents')
-    const messagesPath = path('Messages')
-    const announcementsPath = path('Announcements')
-    const isChief = account.role === 'Chief'
-    const typeMap = new Map(docTypes.map((t) => [t.id, t.label]))
-    const scope = {
-      mine: account.department,
-      seesAll: account.role === 'Admin' || isChief,
-      docsPath,
-      typeLabel: (id) => typeMap.get(id) ?? id,
-      received: new Set(receivedBy(documents, requests, account.department).map((d) => d.id)),
-    }
-
-    return [
-      ...pageItems(nav),
-      ...(docsPath ? [...documentItems(documents, scope), ...requestItems(requests, scope)] : []),
-      ...(messagesPath ? messageItems(threads, chatParties, mine, messagesPath) : []),
-      ...(announcementsPath ? announcementItems(announcements, { mine: account.department, isChief, announcementsPath }) : []),
-    ]
-  }, [enabled, nav, account, documents, requests, docTypes, chatParties, threads, mine, announcements])
+  return useMemo(
+    () => (enabled
+      ? buildSearchItems({ nav, account, documents, requests, docTypes, chatParties, threads, mine, announcements })
+      : NONE),
+    [enabled, nav, account, documents, requests, docTypes, chatParties, threads, mine, announcements],
+  )
 }

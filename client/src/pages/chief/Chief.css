@@ -81,3 +81,9 @@ a.summary__cell--link:hover {
     grid-column: 1 / -1;
   }
 }
+
+.summary__sub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}

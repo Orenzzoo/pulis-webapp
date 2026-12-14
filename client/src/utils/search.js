@@ -5,6 +5,7 @@
 
 import { forDept } from './announcements.js'
 import { conversationsFor, threadKey } from './messages.js'
+import { receivedBy } from './activity.js'
 
 // Result groups, in the order they're shown.
 export const SEARCH_GROUPS = [
@@ -208,4 +209,37 @@ export function pcrReportItems(reports, reportsPath, label) {
       (r.activities ?? []).map((a) => [a.type, a.topic, a.venue, a.details, a.personnel]),
     ),
   }))
+}
+
+// Everything one role can search, from the same data its own pages list: pages (`nav` is
+// [{ label, to }]), documents and requests (only when the role has a Documents page), its own
+// conversations and the announcements sent to it. Pure so the visibility rules can be tested.
+export function buildSearchItems({ nav, account, documents, requests, docTypes, chatParties, threads, mine, announcements }) {
+  const path = (label) => nav.find((n) => n.label === label && n.to)?.to
+  const docsPath = path('Documents')
+  const messagesPath = path('Messages')
+  const announcementsPath = path('Announcements')
+  const isChief = account.role === 'Chief'
+  const typeMap = new Map(docTypes.map((t) => [t.id, t.label]))
+  const scope = {
+    mine: account.department,
+    seesAll: account.role === 'Admin' || isChief,
+    docsPath,
+    typeLabel: (id) => typeMap.get(id) ?? id,
+    received: new Set(receivedBy(documents, requests, account.department).map((d) => d.id)),
+  }
+
+  return [
+    ...pageItems(nav),
+    ...(docsPath ? [...documentItems(documents, scope), ...requestItems(requests, scope)] : []),
+    ...(messagesPath ? messageItems(threads, chatParties, mine, messagesPath) : []),
+    ...(announcementsPath ? announcementItems(announcements, { mine: account.department, isChief, announcementsPath }) : []),
+  ]
+}
+
+// What a screen reader hears when the results list changes.
+export function resultsSummary({ showing, results, query }) {
+  if (!showing) return ''
+  if (results.length === 0) return `No results for ${query.trim()}.`
+  return `${results.length} ${results.length === 1 ? 'result' : 'results'}. Use the up and down arrow keys, then Enter.`
 }

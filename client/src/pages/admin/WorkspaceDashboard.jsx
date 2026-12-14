@@ -1,4 +1,4 @@
-import { dayKey } from './utils/attendance.js'
+import { countByStatus, dayKey, NOT_MARKED } from './utils/attendance.js'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Plus, ShieldAlert, UserMinus, Users } from 'lucide-react'
@@ -6,7 +6,7 @@ import WorkspacePage from '../../components/WorkspacePage.jsx'
 import WorkspaceOverview from './components/WorkspaceOverview.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { useNow } from './utils/useNow.js'
-import { workspaceDestination, usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { classicDestination, workspaceDestination, usesWorkspace } from '../../utils/workspaceNavigation.js'
 
 function greeting() {
   const h = new Date().getHours()
@@ -25,9 +25,12 @@ export default function WorkspaceDashboard() {
   const [expanded, setExpanded] = useState(false)
 
   const total = personnel.length
-  const count = (status) => personnel.filter((p) => p.status === status).length
+  // Every status is counted, "not marked" included, so the summary adds up to the roster.
+  const counts = countByStatus(personnel)
+  const count = (status) => counts[status]
   const onDuty = count('on-duty')
   const awol = count('awol')
+  const notMarked = count(NOT_MARKED)
 
   const now = useNow()
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
@@ -48,6 +51,7 @@ export default function WorkspaceDashboard() {
       { label: 'On duty', value: onDuty, note: share(onDuty), tone: 'ok', Icon: CheckCircle2 },
       { label: 'Absent', value: count('absent'), note: share(count('absent')), tone: 'info', Icon: UserMinus },
       { label: 'AWOL', value: awol, note: awol ? 'Needs follow-up' : 'None today', tone: 'danger', Icon: ShieldAlert },
+      { label: 'Not marked', value: notMarked, note: notMarked ? 'Roll call open' : 'All marked', tone: 'warn' },
     ]
     // Open requests, soonest due first; urgent wins a tie.
     const upcoming = requests
@@ -71,6 +75,7 @@ export default function WorkspaceDashboard() {
             documents={recentUploads}
             requestsRoute={requestsRoute}
             documentsRoute={documentsRoute}
+            attendanceTo={classicDestination('/admin/attendance')}
             shifts={shifts}
             personnel={personnel}
             scheduleExpanded={expanded}

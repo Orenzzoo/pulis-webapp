@@ -41,7 +41,7 @@ function OverviewList({ title, summary, rows, moreTo, moreLabel, empty, standalo
 }
 
 export default function WorkspaceOverview({
-  greeting, date, stats, requests, issues, documents, requestsRoute, documentsRoute,
+  greeting, date, stats, requests, issues, documents, requestsRoute, documentsRoute, attendanceTo,
   shifts, personnel, scheduleExpanded, onToggleSchedule, onSelectShift,
 }) {
   const overdueCount = requests.filter(isOverdue).length
@@ -83,7 +83,10 @@ export default function WorkspaceOverview({
 
       <div className="overview-content">
         <section className="overview-section overview-summary" aria-labelledby="overview-summary-title">
-          <header className="overview-section__head"><h2 id="overview-summary-title">Personnel summary</h2></header>
+          <header className="overview-section__head">
+            <h2 id="overview-summary-title">Personnel summary</h2>
+            {attendanceTo && <Link className="overview-link" to={attendanceTo} title="Opens in the original view">Take attendance</Link>}
+          </header>
           <dl>
             {stats.map(({ label, value, note, tone }) => (
               <div key={label} className={tone === 'danger' && value > 0 ? 'is-attention' : undefined}>

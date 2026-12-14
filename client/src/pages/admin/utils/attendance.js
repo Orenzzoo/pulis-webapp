@@ -57,3 +57,11 @@ export function countStatuses(attendance, date, people) {
   for (const p of people) counts[statusOn(attendance, date, p.id)]++
   return counts
 }
+
+// Counts of today's status for people whose `status` is already derived from attendance (the store's
+// personnel list). Every status is listed, "not marked" included, so the counts add up to the roster.
+export function countByStatus(people) {
+  const counts = Object.fromEntries([...ATTENDANCE_STATUSES.map((s) => s.id), NOT_MARKED].map((id) => [id, 0]))
+  for (const p of people) counts[p.status in counts ? p.status : NOT_MARKED]++
+  return counts
+}
