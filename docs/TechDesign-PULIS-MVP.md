@@ -1,63 +1,59 @@
 # PULIS – Technical Design (MVP)
 
-Based on `docs/PRD-PULIS-MVP.md` and the client prototype (`20981a0`). Written: 2026-11-23. Updated: 2026-12-07.
+Based on `docs/PRD-PULIS-MVP.md` and the client prototype (`20981a0`). Written: 2026-11-23. Updated: 2026-12-14 (rewritten for Supabase: React calls it directly, no server of our own).
 
 ## Architecture
 
 ```
-Browser (Admin staff)
+Browser (station staff)
    │  HTTPS
    ▼
-Caddy (reverse proxy, TLS)            ← on the station server
-   ├── /         → client/dist (static React build)
-   └── /api/*    → Express server (Node 22)
-                     ├── PostgreSQL 17   (all records, sessions, audit log)
-                     └── storage/        (uploaded files on disk, outside web root)
+Vercel                (static React build from client/)
+   │  supabase-js, signed in as the user
+   ▼
+Supabase              (Free plan, ap-northeast-1)
+   ├── Auth           logins, one public.profiles row per login
+   ├── Postgres       all records; RLS on every table; RPCs for writes; audit_log
+   ├── Storage        private buckets: documents, message-attachments
+   ├── Realtime       message typing indicator (Broadcast)
+   └── Edge Function  manage-accounts (the only place the secret key lives)
 ```
 
-One repo, two apps:
-- `client/`: React 19 + Vite + react-router (already started).
-- `server/`: Node + Express REST API (to build).
+One repo, two folders:
+- `client/`: React 19 + Vite + react-router. Talks to Supabase directly.
+- `supabase/`: migrations `001`–`010`, `seed.sql` (mock data), `functions/manage-accounts`.
 
-During development, Vite proxies `/api` to the Express server, so the frontend calls
-relative URLs (`/api/documents`) in dev and production alike.
+Without `client/.env` the app runs on in-memory mock stores, so frontend work needs no Supabase project.
 
 ## Why this stack
 
-- The team already chose React + Node + PostgreSQL (see `.gitignore`), and it's free.
-- PostgreSQL handles relational data (personnel ↔ batches ↔ issues ↔ documents) and
-  full-text search on document metadata without another service.
-- Files on disk + metadata in Postgres is simpler and cheaper than object storage, and
-  works offline inside the station.
+- No server of our own to write, host or patch. Supabase Free covers the database, logins and files.
+- Still Postgres underneath: relational data and full-text search, same as the first plan.
+- Access is enforced inside the database (RLS + RPCs), so a page can't skip it.
+- Every write RPC logs to `audit_log` through `private.write_audit`, so the audit trail can't be
+  skipped from the client either.
 
-## Hosting (recommendation, open question 4 in PRD)
+## Hosting
 
-**Run it on a server inside the station** (a dedicated PC or mini server on the station
-LAN), not on a public cloud host.
-- Keeps working when the internet is down.
-- Personnel data never leaves the station, which makes RA 10173 compliance easier.
-- Staff open `https://pulis.local` (or the server's IP) from any station PC.
+Staff use the Vercel deployment (confirmed by Renz, 2026-12-14). The data lives on Supabase's
+hosted Postgres in Tokyo (ap-northeast-1).
 
-Tradeoff: someone must maintain the machine and backups, and the server box must be a clean,
-dedicated machine (not a shared workstation). Because the Express backend connects via a
-standard `DATABASE_URL`, development can use a hosted Postgres (such as Supabase Free with
-mock data only) and move to plain PostgreSQL on the station PC by changing one `.env` value.
+Tradeoff against the first plan (a station server): it needs internet, and personnel data leaves
+the station, so RA 10173 needs a look before real data goes in. Until then the dev project holds
+mock data only.
 
 ## Backend
 
 | Concern | Choice |
 |---|---|
-| Framework | Express 5 |
-| DB access | `pg` (node-postgres) with plain SQL, one file per resource in `server/src/db/` |
-| Migrations | `node-pg-migrate`, files in `server/migrations/` (committed) |
-| Auth | Session cookies: `express-session` + `connect-pg-simple` (sessions stored in Postgres). `httpOnly`, `secure`, `sameSite=strict`. |
-| Passwords | `bcryptjs` (pure JS, no native build on Windows), cost 12 |
-| Login protection | `express-rate-limit` on `/api/auth/login`; lock account for 15 min after 5 failures |
-| Validation | `zod` schemas on every request body |
-| Uploads | `multer` to `storage/YYYY/MM/<uuid>.<ext>`; allow pdf, jpg, png, docx; max 25 MB |
-| Downloads | `GET /api/documents/:id/file` streams the file after an auth check and writes an audit entry. `storage/` is never served statically. |
-| Security headers | `helmet` |
-| Config | `.env` (gitignored), `.env.example` committed |
+| Database | Supabase Postgres. Schema in `supabase/migrations/`, numbered, committed, applied in order |
+| Access | RLS on every table. Helpers `current_user_role()`, `current_user_department_id()` |
+| Writes | RPCs (`create_document`, `release_request`, `send_message`, …), so a multi-step write is one transaction |
+| Auth | Supabase Auth. A `profiles` row per login holds role and department. First login forces a password reset (#15) |
+| Accounts | Edge Function `manage-accounts`, sysadmin only. The only code holding the secret key |
+| Files | Private Storage buckets `documents` and `message-attachments`, policies in `003_storage.sql` |
+| Audit | `audit_log` takes no direct writes. RPCs call `private.write_audit`; logins, views and downloads go through `log_event` (#16) |
+| Config | `client/.env` (gitignored): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. The secret key never goes in `client/` |
 
 ### Roles
 - **9 official department roles:** `admin`, `pcr`, `logistics`, `police_clearance`, `toc`, `inves`,
@@ -67,14 +63,17 @@ mock data only) and move to plain PostgreSQL on the station PC by changing one `
   messaging, and final PDF sign-off on routed documents.
 - `sysadmin`: manage user accounts and view the audit log (does not handle operational files).
 
-Every route checks the session role (and department scope where applicable) via `requireRole(...)`.
+Every table's RLS policy checks the caller's role and department. `RequireRole` in the client only
+keeps people on their own pages; it is not what protects the data.
 
 ## Data model
 
+Source of truth is `supabase/migrations/`; this is a summary.
+
 ```
 departments(id, name, code, is_office bool)                 -- 9 official departments + Office of the Chief
-users(id, username, password_hash, rank, first_name, last_name, email, mobile,
-      department_id, role, is_active, failed_logins, locked_until, created_at)
+profiles(id = auth.users.id, username, rank, first_name, last_name, email, mobile,
+         department_id, personnel_id NULL, role, is_active, …)  -- passwords live in Supabase Auth
 batches(id, name, start_hour, end_hour, color)              -- overnight when end_hour <= start_hour
 personnel(id, badge_no, rank, first_name, last_name, unit, department_id, batch_id, contact, is_active)
 daily_status(personnel_id, date, status, note, updated_by)  -- PK (personnel_id, date)
@@ -111,6 +110,8 @@ pcr_report_activities(id, report_id, position, activity_time, type, topic, venue
 personnel_issues(id, personnel_id, type, title, document_id NULL, status, filed_by, filed_at, resolved_at)
                                                             -- type: awol | leave | incident | violation | other
 audit_log(id, user_id, action, entity, entity_id, detail jsonb, ip, created_at)
+document_recipients(document_id, department_id, acknowledged_at NULL, acknowledged_by NULL)
+                                                            -- who a Chief memo or order went to
 ```
 
 Document `type` values: `memorandum | directive | special_order | personnel_record | report | issue_document`.
@@ -118,89 +119,48 @@ Document `status` values:
 - Standard review: `in_review | validating | approved | declined | released`.
 - Routed path: `on_route | returned | ready | printed` (`original_file_path` keeps the unsigned PDF when the Chief attaches a signed copy on approval).
 
-## API (MVP)
+## Database API (RPCs)
 
 ```
-POST   /api/auth/login            POST /api/auth/logout        GET   /api/auth/me
-PATCH  /api/auth/me               POST /api/auth/password
-GET    /api/dashboard             (Admin counts, upcoming requests, open issues, recent uploads, batches)
-GET    /api/chief/overview        (Chief read-only station summary)
+Reads: plain selects through supabase-js; RLS decides which rows come back.
 
-GET    /api/documents?q=&type=&from=&to=     POST  /api/documents (multipart, optional route stops)
-GET    /api/documents/:id                    GET   /api/documents/:id/file
-PATCH  /api/documents/:id/status             (standard review transitions + decline reason)
-POST   /api/documents/:id/route/approve      (optional multipart signed PDF from Chief)
-POST   /api/documents/:id/route/return       (reason)
-POST   /api/documents/:id/route/resend
-POST   /api/documents/:id/route/printed
+Documents   create_document  advance_document  decline_document  approve_stop
+            return_document  resend_document   mark_printed
+            issue_document   acknowledge_document          (Chief memos and orders)
+Requests    create_request  start_request  release_request  release_request_with_file  decline_request
+Messages    send_message  mark_thread_read
+Audit       log_event                                       (logins, views, downloads)
+Accounts    Edge Function manage-accounts                   (create, reset, deactivate)
 
-GET    /api/requests?status=      POST /api/requests     PATCH /api/requests/:id
-POST   /api/requests/:id/start    POST /api/requests/:id/release    POST /api/requests/:id/decline
-
-GET    /api/messages/threads                         GET  /api/messages/threads/:otherDeptId
-POST   /api/messages/threads/:otherDeptId            (multipart for file attachments / document refs)
-POST   /api/messages/threads/:otherDeptId/read
-GET    /api/messages/attachments/:id/file            (auth-checked stream, audited)
-
-GET    /api/announcements         POST /api/announcements (chief)   POST /api/announcements/:id/read
-
-GET    /api/operations/sectors    POST /api/operations/sectors
-GET    /api/operations/interventions                 POST /api/operations/interventions
-POST   /api/operations/interventions/:id/logout
-
-GET    /api/pcr/reports           POST /api/pcr/reports
-
-GET    /api/personnel             POST /api/personnel    PATCH /api/personnel/:id
-PUT    /api/daily-status/:date    (bulk set statuses for a day)
-GET    /api/batches               PATCH /api/batches/:id  (hours + member ids)
-GET    /api/issues                POST /api/issues       PATCH /api/issues/:id
-GET    /api/search?q=             (documents + requests + personnel)
-GET    /api/users  POST /api/users  PATCH /api/users/:id      (sysadmin)
-GET    /api/audit?from=&to=&user=                              (sysadmin)
+Not built yet (#19): announcements, operations interventions, PCR reports.
+Not designed yet: duty schedules, attendance, personnel issues.
 ```
 
 ## Frontend structure
 
-```
-client/src/
-  api/client.js                 fetch wrapper: JSON, credentials: 'include', error handling
-  pages/Login.jsx
-  pages/admin/
-    AdminLayout.jsx             TopBar + <Outlet/>
-    AdminDashboard.jsx
-    RequestsPage.jsx            /admin/requests
-    DocumentsPage.jsx           /admin/documents
-    PersonnelPage.jsx           /admin/personnel
-    store/                      shared admin state (mock now, API later)
-    components/  data/  utils/
-```
-
-Until the API exists, pages read from an in-memory store seeded by `data/mockAdmin.js`.
-The store exposes the same operations the API will (`createRequest`, `updateRequest`,
-`uploadDocument`…), so switching to the API only changes the store, not the pages.
+`lib/` holds the Supabase client (null when `client/.env` is absent). Each store that is live has
+two providers, Live and Mock (`records/LiveRecordsProvider.jsx`, `records/MockRecordsProvider.jsx`);
+the app picks Live when `client/.env` is set. Pages only call the store, so a slice goes live
+without touching its pages. Full folder layout: `CLAUDE.md`, Structure.
 
 ## Build order
 
-1. **Frontend, mock data** (current): dashboard ✅ → request handling → documents → personnel.
-2. **Server scaffold**: Express app, `.env`, Postgres connection, migrations, seed script
-   with fake data.
-3. **Auth**: users table, login/logout/me, sessions, rate limit, protect `/admin` routes.
-4. **Documents**: upload, list, search, secure download, audit.
-5. **Requests**, then **personnel + daily status + batches**, then **issues**.
-6. **Swap the frontend store to the API**, one resource at a time.
-7. **Deploy**: station server setup, Caddy, systemd/NSSM service, nightly backup
-   (`pg_dump` + copy of `storage/` to an external drive), restore test.
+1. Frontend on mock data ✅
+2. Schema, RLS, storage, hardened functions (`001`–`004`) ✅
+3. Documents, requests between departments, messages, Chief memos and orders (`005`–`008`) ✅
+4. Accounts with forced reset (#15) and the audit log (#16) (`009`–`010`) ✅
+5. Announcements, operations, PCR: RPCs, then mock to live (#19)
+6. Duty schedules, attendance, personnel issues: deferred, needs design (no schedule tables yet;
+   operations can't read `personnel`)
+7. Deploy: Vercel production on `develop` with `client/` as root (open). Real data only once the
+   team decides.
 
 ## Verification
 
 - Frontend: `npm --prefix client run lint`, `npm --prefix client run test`, `npm --prefix client run build`, browser check.
-- Server (from step 2): `npm --prefix server test` with Vitest + Supertest against a test
-  database; each route gets a happy-path, a validation-failure, and an unauthorized test.
-- Before go-live: restore a backup onto a fresh machine and log in.
-
-Local runs only touch the dev database. No step in development sends data outside the
-machine. Deployment and real data import are done with the station, not from a dev laptop.
-
+- Database: apply the migrations to a fresh Supabase project, run `seed.sql`, sign in as each role
+  and check what RLS lets it read and write.
+- Before go-live: decide how data gets backed up. The Free plan has no restore you can run yourself.
 ## Risks
 
 | Risk | Mitigation |

@@ -13,7 +13,7 @@ build PULIS, and how to use them so our code stays consistent.
    npm --prefix client install
    npm --prefix client run dev
    ```
-   Open http://localhost:5173. Any username/password logs in for now (no backend yet).
+   Open http://localhost:5173. Without `client/.env`, any username logs in on mock data. For live Supabase login, see README.
 
 ## 2. What's in the repo and why
 
@@ -21,7 +21,7 @@ build PULIS, and how to use them so our code stays consistent.
 |---|---|---|
 | `CLAUDE.md` | Project rules: stack, folder layout, colors, git flow, security rules, how to check work. Claude reads it automatically every session. | Read it once. If a rule changes, edit it in a normal commit so everyone gets it. |
 | `docs/PRD-PULIS-MVP.md` | What PULIS must do in version 1: users, features, what's out of scope, acceptance criteria. | Read it. Help answer the **Open questions** at the bottom (most need the station). |
-| `docs/TechDesign-PULIS-MVP.md` | How we build it: architecture, database tables, API routes, build order. | Read it before working on the backend. |
+| `docs/TechDesign-PULIS-MVP.md` | How it's built: Supabase architecture, database tables, RPCs, build order. | Read it before touching `supabase/` or a store. |
 | `INITIAL.md` | Template for describing a new feature. | Copy it per feature (see below). |
 | `PRPs/` | Step-by-step implementation plans, one per feature. `PRPs/templates/` holds the template. | Review plans before building. Keep finished ones; they document why code looks the way it does. |
 | `.claude/commands/` | `/generate-prp` and `/execute-prp` slash commands. | Use them for any feature bigger than a small fix. |
@@ -60,8 +60,8 @@ Example already done: `PRPs/admin-request-handling.md` built the `/admin/request
 - Never commit `.env` or passwords. Use `.env.example` with empty values.
 - Before calling something done: `npm --prefix client run lint`, `npm --prefix client run build`,
   and click through it in the browser.
-- Admin pages read data through `client/src/pages/admin/store/`, not from mock files
-  directly. When the backend is ready, we swap the store to API calls and the pages don't change.
+- Pages read data through their store (`pages/*/store/`, `records/`, `messages/`), never from mock
+  files directly. A slice goes live by giving its store a Supabase provider; the pages don't change.
 
 ## 5. If you use a different AI (ChatGPT, Copilot, Cursor, Gemini)
 
