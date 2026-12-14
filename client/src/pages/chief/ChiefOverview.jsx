@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import ScheduleTimeline from '../admin/components/ScheduleTimeline.jsx'
@@ -6,6 +7,7 @@ import ApprovalsTable from '../../components/ApprovalsTable.jsx'
 import { useAdminStore } from '../admin/store/useAdminStore.js'
 import { needsAttention, onShiftAt } from '../admin/utils/attention.js'
 import { useNow } from '../admin/utils/useNow.js'
+import { dayKey } from '../admin/utils/attendance.js'
 import { useOpsStore } from '../operations/store/useOpsStore.js'
 import { isOngoing } from '../operations/utils/interventions.js'
 import { fmtAgo } from '../../utils/date.js'
@@ -21,23 +23,33 @@ function greeting(now) {
 }
 
 // The Chief's home: the whole station on one page, read-only. Same calm layout as Admin's
-// home, with a department-by-department table instead of the Log request button.
+// home, with a department-by-department table instead of the Log walk-in request button.
 export default function ChiefOverview() {
   const navigate = useNavigate()
   const { shifts, personnel, requests, documents, departments, issues, docTypes } = useAdminStore()
   const { interventions } = useOpsStore()
   const now = useNow()
-  const forMe = waitingFor(documents, CHIEF_STOP)
-  const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id
+  const forMe = useMemo(() => waitingFor(documents, CHIEF_STOP), [documents])
+  const typeMap = useMemo(() => new Map(docTypes.map((t) => [t.id, t.label])), [docTypes])
+  const typeLabel = useCallback((id) => typeMap.get(id) ?? id, [typeMap])
 
-  const total = personnel.length
-  const onDuty = personnel.filter((p) => p.status === 'on-duty').length
-  const awol = personnel.filter((p) => p.status === 'awol').length
-  const teamsOut = interventions.filter(isOngoing).length
-  const rows = needsAttention(requests, issues, now)
-  const openRequests = rows.filter((r) => r.kind === 'request')
-  const overdue = openRequests.filter((r) => r.rank === 0).length
-  const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
+  const { total, onDuty, awol } = useMemo(() => {
+    let duty = 0
+    let awolCount = 0
+    for (const p of personnel) {
+      if (p.status === 'on-duty') duty += 1
+      else if (p.status === 'awol') awolCount += 1
+    }
+    return { total: personnel.length, onDuty: duty, awol: awolCount }
+  }, [personnel])
+  const teamsOut = useMemo(() => interventions.filter(isOngoing).length, [interventions])
+  const { rows, openRequests, overdue } = useMemo(() => {
+    const list = needsAttention(requests, issues, now)
+    const open = list.filter((r) => r.kind === 'request')
+    return { rows: list, openRequests: open, overdue: open.filter((r) => r.rank === 0).length }
+  }, [requests, issues, now])
+  const deptSummary = useMemo(() => departmentRows(departments, requests, documents), [departments, requests, documents])
+  const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
@@ -106,8 +118,16 @@ export default function ChiefOverview() {
                 {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
             </div>
+            <Link className="card__link" to="/chief/schedule">
+              Full schedule <ArrowRight size={14} />
+            </Link>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} />
+          <ScheduleTimeline
+            shifts={shifts}
+            personnel={personnel}
+            now={now}
+            onSelect={(id) => navigate(`/chief/schedule?date=${dayKey()}&shift=${id}`)}
+          />
         </section>
 
         <section className="card depts">
@@ -124,7 +144,7 @@ export default function ChiefOverview() {
               <span role="columnheader">Documents in review</span>
               <span role="columnheader">Latest upload</span>
             </div>
-            {departmentRows(departments, requests, documents).map((d) => (
+            {deptSummary.map((d) => (
               <div key={d.dept} className="depts__row" role="row">
                 <strong role="cell">{d.dept}</strong>
                 <span role="cell">

@@ -1,0 +1,234 @@
+/* Duty schedule page (Operations edits, Admin and Chief read). Cards, tabs, modal, form and
+   buttons come from Admin.css / Documents.css; this file lays out the grid and the roster. */
+
+.schedule-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.schedule-page .viewtabs .tag { font-size: 0.7rem; }
+
+.schedule-page__empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.schedule-page__main { padding: 0; overflow: hidden; }
+
+.schedule-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+}
+
+.schedule-page__head p,
+.schedule-page__hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.schedule-page__hint { margin: 0; padding: 10px 20px 14px; }
+.schedule-page__actions { display: flex; gap: 8px; }
+
+/* ---------- Grid ---------- */
+.schedgrid-scroll { overflow-x: auto; border-top: 1px solid var(--border); }
+
+.schedgrid {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-size: 0.85rem;
+}
+
+.schedgrid th,
+.schedgrid td {
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  text-align: center;
+}
+
+.schedgrid thead th { background: var(--surface-2); }
+
+.schedgrid thead button {
+  display: grid;
+  width: 100%;
+  min-width: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.schedgrid thead small { color: var(--muted); font-size: 0.68rem; font-weight: 500; }
+
+/* The shift column stays put while the days scroll. */
+.schedgrid__corner,
+.schedgrid__shift {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 170px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  text-align: left !important;
+}
+
+.schedgrid__corner {
+  padding: 0 14px !important;
+  background: var(--surface-2) !important;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.schedgrid__shift button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.schedgrid__shift button:hover strong { color: var(--blue); }
+
+.schedgrid__shift i,
+.roster__title i,
+.schedform__shift i {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--shift);
+}
+
+.schedgrid__shift span { display: grid; }
+.schedgrid__shift small { color: var(--muted); font-size: 0.72rem; font-weight: 500; }
+
+.schedgrid td button {
+  width: 100%;
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  background: color-mix(in srgb, var(--shift) 12%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedgrid td button:hover { background: color-mix(in srgb, var(--shift) 24%, transparent); }
+.schedgrid td button.is-empty { background: var(--danger-soft); color: var(--danger); }
+
+.schedgrid .is-today { box-shadow: inset 0 3px 0 var(--gold); }
+.schedgrid .is-picked { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+/* ---------- Roster for one day ---------- */
+.roster { padding: 18px 20px; }
+
+.roster__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.roster__head span { color: var(--muted); font-size: 0.85rem; }
+
+.roster__shifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.roster__shift {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--shift);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.roster__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.roster__title small { color: var(--muted); }
+
+.roster__shift ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.roster__shift li small { color: var(--muted); }
+.roster__empty, .crew__empty { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.crew__empty { padding: 20px 24px; }
+
+/* ---------- Crew window ---------- */
+.crew__search { width: auto; margin: 14px 24px 4px; }
+.crew__pick { display: flex; align-items: center; gap: 12px; width: 100%; cursor: pointer; }
+.crew__pick input { width: 18px; height: 18px; accent-color: var(--blue); }
+
+/* ---------- Dates and shifts form ---------- */
+.schedform__days, .schedform__hint { margin: -6px 0 0; color: var(--muted); font-size: 0.82rem; }
+.schedform__hint { margin: 0; }
+
+.schedform__shifts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedform__shifts legend { margin-bottom: 6px; font-size: 0.85rem; font-weight: 600; }
+.schedform__shifts > .btn { justify-self: start; }
+
+.schedform__shift {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedform__shift span { color: var(--muted); font-size: 0.8rem; }
+
+@media (max-width: 760px) {
+  .schedule-page { padding: 20px 14px 32px; }
+  .schedgrid__corner, .schedgrid__shift { min-width: 120px; }
+  .schedform__shift { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .schedform__shift span { display: none; }
+}

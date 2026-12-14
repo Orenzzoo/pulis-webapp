@@ -5,7 +5,7 @@ import DocumentPreviewSurface from './DocumentPreviewSurface.jsx'
 import WorkspaceDialog from './WorkspaceDialog.jsx'
 import './WorkspaceDocumentDialogs.css'
 
-export default function DocumentAttachment({ file }) {
+export default function DocumentAttachment({ file, onView, onDownload }) {
   const [previewing, setPreviewing] = useState(false)
   const previewButton = useRef(null)
   const previewTitle = useId()
@@ -26,11 +26,11 @@ export default function DocumentAttachment({ file }) {
           </div>
           <div className="document-attachment__actions">
             {documentPreviewKind(file) && (
-              <button type="button" className="btn btn--ghost" ref={previewButton} onClick={() => setPreviewing(true)}>
+              <button type="button" className="btn btn--ghost" ref={previewButton} onClick={() => { onView?.(); setPreviewing(true) }}>
                 <Eye size={15} aria-hidden="true" /> Preview
               </button>
             )}
-            <a className="btn btn--ghost" href={file.url} download={file.name}>
+            <a className="btn btn--ghost" href={file.url} onClick={onDownload} download={file.name}>
               <Download size={15} aria-hidden="true" /> Download
             </a>
           </div>
@@ -45,10 +45,10 @@ export default function DocumentAttachment({ file }) {
             </header>
             <DocumentPreviewSurface file={file} title={`Preview of ${file.name}`} />
             <footer className="modal__foot">
-              <a className="btn btn--ghost" href={file.url} target="_blank" rel="noreferrer">
+              <a className="btn btn--ghost" href={file.url} onClick={onView} target="_blank" rel="noreferrer">
                 <ExternalLink size={15} aria-hidden="true" /> Open in new tab
               </a>
-              <a className="btn btn--primary" href={file.url} download={file.name}>
+              <a className="btn btn--primary" href={file.url} onClick={onDownload} download={file.name}>
                 <Download size={15} aria-hidden="true" /> Download
               </a>
             </footer>

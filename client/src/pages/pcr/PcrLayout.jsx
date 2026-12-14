@@ -1,18 +1,29 @@
+import { Suspense } from 'react'
+import { ClipboardList, FileText, History, Mail, Megaphone } from 'lucide-react'
 import { useRef } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import PcrStoreProvider from './store/PcrStoreProvider.jsx'
-import TopBar from '../../components/TopBar.jsx'
+import RoleShell from '../../components/RoleShell.jsx'
+import { usePcrSearch } from './utils/usePcrSearch.js'
 import { ClassicBackNotice } from '../../components/WorkspaceNavigation.jsx'
 import WorkspaceShell from '../../components/WorkspaceShell.jsx'
 import { LayoutSwitchGuardContext } from '../../components/layoutSwitchGuard.js'
 import RequireRole from '../../session/RequireRole.jsx'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
-import { CLASSIC_PAGES, NAV, WORKSPACE_NAV } from './utils/navigation.js'
+import { CLASSIC_PAGES, WORKSPACE_NAV } from './utils/navigation.js'
 // Base styles (top bar, cards, buttons, forms, modal) still live with the admin pages.
 import '../admin/Admin.css'
 import '../admin/Requests.css'
 import '../admin/Documents.css'
 import '../../styles/report-page.css'
+
+const NAV = [
+  { label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
+  { label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
+  { label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'documents' },
+  { label: 'Messages', Icon: Mail, to: '/pcr/messages', badge: 'messages' },
+  { label: 'Announcements', Icon: Megaphone, to: '/pcr/announcements', badge: 'announcements' },
+]
 
 function pagePath(pathname) {
   let path = pathname
@@ -41,14 +52,10 @@ export default function PcrLayout() {
         <LayoutSwitchGuardContext.Provider value={switchGuard}>
           {workspace ? (
             <WorkspaceShell title="PCR" label="PCR workspace" homeLabel="PULIS PCR" destinations={WORKSPACE_NAV}>
-              <Outlet />
+              <Suspense fallback={<div className="route-loading" role="status">Loading…</div>}><Outlet /></Suspense>
             </WorkspaceShell>
           ) : (
-            <div className="admin">
-              <TopBar nav={NAV} />
-              {page && <ClassicBackNotice page={page} home="/pcr" />}
-              <Outlet />
-            </div>
+            <RoleShell nav={NAV} useSearchExtras={usePcrSearch} notice={page && <ClassicBackNotice page={page} home="/pcr" />} />
           )}
         </LayoutSwitchGuardContext.Provider>
       </PcrStoreProvider>

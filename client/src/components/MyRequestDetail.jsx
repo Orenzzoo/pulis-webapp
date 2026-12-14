@@ -1,9 +1,10 @@
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
-import { fmtDue, fmtWhen, isOverdue } from '../../../utils/date.js'
-import { isOpen, REQUEST_STATUS } from '../../../utils/requests.js'
-import DocumentAttachment from '../../../components/DocumentAttachment.jsx'
+import { logAuditEvent } from '../lib/audit.js'
+import DocumentAttachment from './DocumentAttachment.jsx'
+import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 
-// Sent -> Being prepared -> Released / Declined, from the requesting department's side.
+// Sent -> Being prepared -> Released / Declined, from the side of the department that asked.
 function steps(request) {
   const { status } = request
   const closed = status === 'released' || status === 'declined'
@@ -22,6 +23,8 @@ function steps(request) {
 export default function MyRequestDetail({ request, documents, onClose, workspace = false }) {
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
+  const viewed = () => released?.dbId && logAuditEvent('document.view', released.dbId)
+  const downloaded = () => released?.dbId && logAuditEvent('document.download', released.dbId)
 
   const history = (
     <>
@@ -65,8 +68,8 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
       </ol>
 
       <dl className="detail__facts">
-        <dt>Requested from</dt>
-        <dd>Admin Dept</dd>
+        <dt>Asked of</dt>
+        <dd>{request.to}</dd>
         <dt>Requested by</dt>
         <dd>{request.requester}</dd>
         {request.purpose && (
@@ -82,7 +85,7 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
         {workspace && request.status === 'released' && (
           <>
             <dt>Released</dt>
-            <dd>{released ? `${released.title}, ${released.refNo || released.id}` : 'As a paper copy. Pick it up from the Admin Dept.'}</dd>
+            <dd>{released ? `${released.title}, ${released.refNo || released.id}` : `As a paper copy. Pick it up from the ${request.to}.`}</dd>
           </>
         )}
       </dl>
@@ -98,10 +101,23 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
               </span>
               {released.file ? (
                 <>
-                  <a className="btn btn--ghost btn--sm" href={released.file.url} target="_blank" rel="noreferrer">
+                  <a
+                    className="btn btn--ghost btn--sm"
+                    href={released.file.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={viewed}
+                  >
                     <ExternalLink size={14} /> View
                   </a>
-                  <a className="btn btn--ghost btn--sm" href={released.file.url} download={released.file.name} aria-label="Download" title="Download">
+                  <a
+                    className="btn btn--ghost btn--sm"
+                    href={released.file.url}
+                    download={released.file.name}
+                    aria-label="Download"
+                    title="Download"
+                    onClick={downloaded}
+                  >
                     <Download size={14} />
                   </a>
                 </>
@@ -110,12 +126,14 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
               )}
             </>
           ) : (
-            <span>Released as a paper copy. Pick it up from the Admin Dept.</span>
+            <span>Released as a paper copy. Pick it up from the {request.to}.</span>
           )}
         </div>
       )}
 
-      {workspace && request.status === 'released' && released && <DocumentAttachment file={released.file} />}
+      {workspace && request.status === 'released' && released && (
+        <DocumentAttachment file={released.file} onView={viewed} onDownload={downloaded} />
+      )}
 
       {request.status === 'declined' && (
         <div className="detail__result detail__result--declined">
@@ -125,7 +143,7 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
 
       {isOpen(request) && (
         <p className="detail__hint">
-          The Admin Dept {request.status === 'pending' ? "hasn't started on this yet" : 'is preparing this'}. You'll see the
+          The {request.to} {request.status === 'pending' ? "hasn't started on this yet" : 'is preparing this'}. You'll see the
           document here once it's released.
         </p>
       )}

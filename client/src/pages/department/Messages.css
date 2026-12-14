@@ -10,7 +10,19 @@
   white-space: nowrap;
 }
 
+/* Keep Messages locked to the viewport so only the thread scrolls, adapting automatically to
+   any top bar or multi-line AnnouncementBanner height. */
+.admin:has(.messages) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .messages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
@@ -18,11 +30,10 @@
 }
 
 .messages__panes {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  /* fill the screen under the top bar; the thread scrolls, not the page */
-  height: calc(100dvh - 60px - 40px);
-  min-height: 460px;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -64,16 +75,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.deptavatar {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: #ffffff;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
 /* ---------- Chat list ---------- */
 .convlist {
   display: flex;
@@ -86,11 +87,44 @@
   padding: 16px 16px 10px;
 }
 
+.convlist__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .convlist__top h2 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.convlist__bell {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.convlist__bell:hover {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+
+.convlist__bell.is-on {
+  color: var(--blue);
+}
+
+.convlist__bell.is-prompt {
+  background: var(--blue-soft);
 }
 
 .convlist__search {
@@ -708,7 +742,6 @@ a.attachment:hover {
 
   .messages__panes {
     grid-template-columns: minmax(0, 1fr);
-    height: calc(100dvh - 104px); /* top bar is two lines on a phone */
     border: none;
     border-radius: 0;
     box-shadow: none;
@@ -859,4 +892,160 @@ a.attachment:hover {
   border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   object-fit: contain;
+}
+
+/* ---------- In-chat search ---------- */
+.thread__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.thread__iconbtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.thread__iconbtn:hover,
+.thread__iconbtn.is-active {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.thread__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.thread__search-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.thread__search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.thread__search input:focus,
+.thread__search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.thread__search-count {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.thread__search-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.thread__search-btn:hover:not(:disabled) {
+  background: var(--neutral-soft);
+}
+
+.thread__search-btn:disabled {
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.msg__mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--warn-border);
+}
+
+.msg.is-search-active .msg__bubble {
+  box-shadow: 0 0 0 2px var(--blue), var(--shadow-sm);
+}
+
+/* ---------- Typing indicator ---------- */
+.convlist__preview.is-typing {
+  color: var(--blue);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.thread__typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px;
+  background: var(--chat-bg);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.thread__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.thread__dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0.4;
+  animation: typing-dot 1.2s infinite ease-in-out;
+}
+
+.thread__dots i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.thread__dots i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes typing-dot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+[data-reduce-motion] .thread__dots i {
+  animation: none;
+  opacity: 0.8;
 }

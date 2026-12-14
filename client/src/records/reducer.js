@@ -49,6 +49,14 @@ export function recordsReducer(state, action) {
     case 'document/add':
       return { ...state, documents: [action.document, ...state.documents] }
 
+    // A department acknowledges a memo or order the Chief issued to it.
+    case 'document/acknowledge':
+      return updateDocument(state, action.id, (d) => {
+        const at = new Date().toISOString()
+        const recipients = d.recipients.map((r) => (r.dept === action.dept && !r.acknowledgedAt ? { ...r, acknowledgedAt: at, acknowledgedBy: by } : r))
+        return { ...addHistory({ ...d, recipients }, `Acknowledged by ${action.dept}`, by), updatedAt: at }
+      })
+
     // Moves a document along the review flow. Validity of the move is checked by the caller
     // against NEXT_STEP / canDecline in utils/documents.js.
     case 'document/status':

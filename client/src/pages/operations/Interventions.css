@@ -37,12 +37,6 @@
   color: var(--muted);
 }
 
-.btn--ok {
-  border: 1px solid transparent;
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
 /* the original view lays Out now / Back today straight into the side column */
 .ops-legacy-activity { display: contents; }
 .ops-visually-hidden {

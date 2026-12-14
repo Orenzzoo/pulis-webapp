@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react'
 import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import IssuedPanel from './IssuedPanel.jsx'
+import { logAuditEvent } from '../lib/audit.js'
+import { isIssued } from '../utils/issuances.js'
 import { fmtWhen } from '../utils/date.js'
 import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
 import DocumentAttachment from './DocumentAttachment.jsx'
@@ -25,8 +28,10 @@ function StatusTracker({ doc }) {
 // Without onAdvance/onDecline it's read-only: departments track their uploads, Admin reviews them.
 // A document sent along a path shows the path instead of Admin's review steps; `mine` and
 // `routeActions` ({ onApprove, onReturn, onResend, onPrinted }) let the right department act on it.
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, workspace = false }) {
+// A memo or order from the Chief shows who it went to; `onAcknowledge` lets a recipient confirm it.
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, workspace = false, onAcknowledge }) {
   const routed = Boolean(doc.route)
+  const issued = isIssued(doc)
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -86,7 +91,7 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
   const signedNote = (lead) => doc.originalFile && (
     <>
       {lead ? ' · Signed by the Chief · ' : 'Signed by the Chief · '}
-      <a href={doc.originalFile.url} target="_blank" rel="noreferrer">unsigned original</a>
+      <a href={doc.originalFile.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })} target="_blank" rel="noreferrer">unsigned original</a>
     </>
   )
 
@@ -117,7 +122,9 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </button>
       </header>
 
-      {routed ? (
+      {issued ? (
+        <IssuedPanel doc={doc} mine={mine} onAcknowledge={onAcknowledge} />
+      ) : routed ? (
         <RoutePanel
           doc={doc}
           mine={mine}
@@ -132,9 +139,9 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
       )}
 
       {workspace && reviewActions}
-      <DocumentFacts doc={doc} typeLabel={typeLabel} workspace={workspace} />
+      <DocumentFacts doc={doc} typeLabel={typeLabel} issued={issued} workspace={workspace} />
 
-      {workspace ? <><DocumentAttachment file={doc.file} />{doc.originalFile && <p className="detail__signed">{signedNote(false)}</p>}</> : (
+      {workspace ? <><DocumentAttachment file={doc.file} onView={() => doc.dbId && logAuditEvent('document.view', doc.dbId)} onDownload={() => doc.dbId && logAuditEvent('document.download', doc.dbId)} />{doc.originalFile && <p className="detail__signed">{signedNote(false)}</p>}</> : (
         <div className="docfile">
           <FileText size={20} />
           {doc.file ? (
@@ -143,10 +150,10 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
                 <strong>{doc.file.name}</strong>
                 <small>{fmtSize(doc.file.size)}{signedNote(true)}</small>
               </span>
-              <a className="btn btn--ghost btn--sm" href={doc.file.url} target="_blank" rel="noreferrer">
+              <a className="btn btn--ghost btn--sm" href={doc.file.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId)} target="_blank" rel="noreferrer">
                 <ExternalLink size={14} /> View
               </a>
-              <a className="btn btn--ghost btn--sm" href={doc.file.url} download={doc.file.name} aria-label="Download" title="Download">
+              <a className="btn btn--ghost btn--sm" href={doc.file.url} onClick={() => doc.dbId && logAuditEvent('document.download', doc.dbId)} download={doc.file.name} aria-label="Download" title="Download">
                 <Download size={14} />
               </a>
             </>
@@ -166,16 +173,16 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
   )
 }
 
-function DocumentFacts({ doc, typeLabel, workspace }) {
+function DocumentFacts({ doc, typeLabel, issued, workspace }) {
   const facts = (
     <dl className="detail__facts">
         <dt>Type</dt>
         <dd>{typeLabel}</dd>
         <dt>Department</dt>
         <dd>{doc.department}</dd>
-        <dt>Uploaded by</dt>
+        <dt>{issued ? 'Issued by' : 'Uploaded by'}</dt>
         <dd>{doc.uploadedBy}</dd>
-        <dt>Uploaded</dt>
+        <dt>{issued ? 'Issued' : 'Uploaded'}</dt>
         <dd>{fmtWhen(doc.createdAt)}</dd>
         {doc.notes && (
           <>

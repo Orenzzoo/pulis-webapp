@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { FileText, Search, X } from 'lucide-react'
 import { DOC_STATUS, matchesDocSearch } from '../../../utils/documents.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 
 // Pick one of the documents this department may share (see attachableDocuments).
 export default function AttachDocumentModal({ documents, typeLabel, onPick, onClose }) {
+  useEscapeKey(onClose)
   const [query, setQuery] = useState('')
   const shown = documents
     .filter((d) => matchesDocSearch(d, query))

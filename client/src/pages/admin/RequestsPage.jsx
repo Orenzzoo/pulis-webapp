@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import NewRequestModal from './components/NewRequestModal.jsx'
-import RequestDetail from './components/RequestDetail.jsx'
+import RequestDetail from '../../components/RequestDetail.jsx'
 import WorkspaceRequests from './components/WorkspaceRequests.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { isOpen, matchesSearch } from '../../utils/requests.js'
@@ -58,8 +58,8 @@ function WorkspaceRequestsPage() {
     show(id ? { id } : {})
   }
 
-  function create(fields) {
-    const request = store.createRequest(fields)
+  async function create(fields) {
+    const request = await store.createRequest(fields, { note: 'Logged walk-in request' })
     setCreatedId(request.id)
     setTab('all')
     select(request.id)
@@ -76,12 +76,13 @@ function WorkspaceRequestsPage() {
       request={selected}
       documents={documents}
       store={store}
+      mine={store.department}
       onClose={() => select(null)}
       workspace
     />
   )
   const createModal = creating && (
-    <NewRequestModal departments={store.departments} onCreate={create} onClose={cancelCreate} workspace />
+    <NewRequestModal departments={store.departments.filter((name) => name !== store.department)} onCreate={create} onClose={cancelCreate} workspace />
   )
 
   return (
@@ -99,7 +100,7 @@ function WorkspaceRequestsPage() {
         onSelect={select}
         onNew={() => show(selectedId ? { id: selectedId, new: '1' } : { new: '1' })}
         newButton={newButton}
-        feedback={selectedId && selectedId === createdId && selected?.status === 'pending' ? 'Demo request created.' : ''}
+        feedback={selectedId && selectedId === createdId && selected?.status === 'pending' ? 'Request logged.' : ''}
       >
         {detail}
       </WorkspaceRequests>

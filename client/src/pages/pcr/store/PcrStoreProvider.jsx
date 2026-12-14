@@ -1,4 +1,4 @@
-import { useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { PcrStoreContext } from './context.js'
 import { pcrReducer } from './reducer.js'
 import { ACTIVITY_TYPES, REPORTS, ROSTER } from '../data/mockPcr.js'
@@ -19,15 +19,21 @@ function nextId(items) {
 export default function PcrStoreProvider({ children }) {
   const [state, dispatch] = useReducer(pcrReducer, initialState)
 
+  const listRef = useRef(state.reports)
+  useEffect(() => {
+    listRef.current = state.reports
+  }, [state.reports])
+
   const actions = useMemo(
     () => ({
       submitReport(fields) {
-        const report = { ...fields, id: nextId(state.reports), submittedAt: new Date().toISOString() }
+        const report = { ...fields, id: nextId(listRef.current), submittedAt: new Date().toISOString() }
+        listRef.current = [report, ...listRef.current]
         dispatch({ type: 'report/add', report })
         return report
       },
     }),
-    [state.reports],
+    [],
   )
 
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions])

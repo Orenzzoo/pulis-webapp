@@ -1,19 +1,20 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, Plus, ShieldAlert, UserMinus, Users } from 'lucide-react'
-import ScheduleTimeline from './components/ScheduleTimeline.jsx'
-import ShiftModal from './components/ShiftModal.jsx'
-import AttentionTable from './components/AttentionTable.jsx'
+import { useSearchParams } from 'react-router-dom'
 import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
-import WorkspacePage from '../../components/WorkspacePage.jsx'
-import WorkspaceOverview from './components/WorkspaceOverview.jsx'
+import WorkspaceDashboard from './WorkspaceDashboard.jsx'
+import { usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Plus } from 'lucide-react'
+import ScheduleTimeline from './components/ScheduleTimeline.jsx'
+import AttentionTable from './components/AttentionTable.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { needsAttention, onShiftAt } from './utils/attention.js'
+import { askedOf } from '../../utils/requests.js'
 import { useNow } from './utils/useNow.js'
-import { workspaceDestination, usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { dayKey, NOT_MARKED } from './utils/attendance.js'
 
-function greeting() {
-  const h = new Date().getHours()
+function greeting(now) {
+  const h = now.getHours()
   if (h < 12) return 'Good morning'
   if (h < 18) return 'Good afternoon'
   return 'Good evening'
@@ -22,87 +23,37 @@ function greeting() {
 // Admin home: a navy header band, one summary strip, today's shifts across the full width,
 // and one "Needs attention" list that merges open requests and personnel issues.
 export default function AdminDashboard() {
-  const navigate = useNavigate()
   const [params] = useSearchParams()
-  const workspace = usesWorkspace(params)
-  const { shifts, personnel, requests, documents, issues, saveShift: storeShift } = useAdminStore()
-  const [expanded, setExpanded] = useState(false)
-  const [openShiftId, setOpenShiftId] = useState(null)
-  const [shiftFeedback, setShiftFeedback] = useState('')
+  return usesWorkspace(params) ? <WorkspaceDashboard /> : <ClassicDashboard />
+}
 
-  const total = personnel.length
-  const count = (status) => personnel.filter((p) => p.status === status).length
-  const onDuty = count('on-duty')
-  const awol = count('awol')
+function ClassicDashboard() {
+  const navigate = useNavigate()
+  const { shifts, personnel, requests, issues } = useAdminStore()
+
+  const { total, onDuty, absent, awol, notMarked } = useMemo(() => {
+    const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
+    for (const p of personnel) {
+      if (p.status === 'on-duty') counts.onDuty += 1
+      else if (p.status === 'absent') counts.absent += 1
+      else if (p.status === 'awol') counts.awol += 1
+      else if (p.status === NOT_MARKED) counts.notMarked += 1
+    }
+    return counts
+  }, [personnel])
 
   const now = useNow()
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
-  const running = onShiftAt(shifts, now.getHours() + now.getMinutes() / 60)
+  const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
   const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
-  const rows = needsAttention(requests, issues, now)
-  const openRequests = rows.filter((r) => r.kind === 'request').length
-  const openShift = shifts.find((s) => s.id === openShiftId)
-
-  function saveShift(change) {
-    storeShift(change)
-    if (workspace) setShiftFeedback('Demo schedule saved.')
-    setOpenShiftId(null)
-  }
-
-  // Requests are a tab of Documents in the original view; the workspace view keeps its own page.
-  const requestsRoute = (query) => workspace
-    ? workspaceDestination('/admin/requests', true, query)
-    : workspaceDestination('/admin/documents', false, { view: 'requests', ...query })
-  const documentsRoute = (query) => workspaceDestination('/admin/documents', workspace, query)
-
-  if (workspace) {
-    // The workspace overview keeps its own summary: roster stats, open requests, recent uploads.
-    const share = (n) => `${Math.round((n / Math.max(total, 1)) * 100)}% of roster`
-    const stats = [
-      { label: 'Active personnel', value: total, note: `${shifts.length} batches`, tone: 'blue', Icon: Users },
-      { label: 'On duty', value: onDuty, note: share(onDuty), tone: 'ok', Icon: CheckCircle2 },
-      { label: 'Absent', value: count('absent'), note: share(count('absent')), tone: 'info', Icon: UserMinus },
-      { label: 'AWOL', value: awol, note: awol ? 'Needs follow-up' : 'None today', tone: 'danger', Icon: ShieldAlert },
-    ]
-    // Open requests, soonest due first; urgent wins a tie.
-    const upcoming = requests
-      .filter((r) => r.status === 'pending' || r.status === 'in_progress')
-      .sort((a, b) => new Date(a.due) - new Date(b.due) || b.urgent - a.urgent)
-    const recentUploads = [...documents].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    const newRequest = (
-      <button className="btn btn--primary workspace-toolbar-action" title="New request" onClick={() => navigate(requestsRoute({ new: '1' }))}>
-        <Plus size={16} aria-hidden="true" /> <span>New request</span>
-      </button>
-    )
-    return (
-      <>
-        <WorkspacePage title="Overview" actions={newRequest} feedback={shiftFeedback} scroll>
-          <WorkspaceOverview
-            greeting={greeting()}
-            date={today}
-            stats={stats}
-            requests={upcoming}
-            issues={issues}
-            documents={recentUploads}
-            requestsRoute={requestsRoute}
-            documentsRoute={documentsRoute}
-            shifts={shifts}
-            personnel={personnel}
-            scheduleExpanded={expanded}
-            onToggleSchedule={() => setExpanded((value) => !value)}
-            onSelectShift={(id) => {
-              setShiftFeedback('')
-              setOpenShiftId(id)
-            }}
-          />
-        </WorkspacePage>
-        {openShift && (
-          <ShiftModal workspace shift={openShift} shifts={shifts} personnel={personnel} onSave={saveShift} onClose={() => setOpenShiftId(null)} />
-        )}
-      </>
-    )
-  }
+  // Only what departments asked of Admin; what Admin asked others is theirs to prepare.
+  const { rows, openRequests } = useMemo(() => {
+    const list = needsAttention(askedOf(requests, 'Admin Dept'), issues, now)
+    return { rows: list, openRequests: list.filter((r) => r.kind === 'request').length }
+  }, [requests, issues, now])
+  // Operations owns the schedule; a batch opens its crew on the read-only schedule page.
+  const openShift = (id) => navigate(`/admin/schedule?date=${dayKey()}&shift=${id}`)
 
   return (
     <>
@@ -110,14 +61,12 @@ export default function AdminDashboard() {
         <div className="dash-band__inner">
           <div>
             <p className="dash-band__date">{today}</p>
-            <h1>{greeting()}, Admin</h1>
+            <h1>{greeting(now)}, Admin</h1>
           </div>
-          <div className="page-head__actions">
-            <WorkspaceViewLink toWorkspace />
-            <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
-              <Plus size={16} strokeWidth={2.4} /> Log request
-            </button>
-          </div>
+          <WorkspaceViewLink toWorkspace />
+          <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
+            <Plus size={16} strokeWidth={2.4} /> Log walk-in request
+          </button>
         </div>
       </section>
 
@@ -132,10 +81,13 @@ export default function AdminDashboard() {
             <p className="summary__value">
               {onDuty} <span className="summary__pct">{Math.round((onDuty / Math.max(total, 1)) * 100)}%</span>
             </p>
+            <Link className="summary__link" to="/admin/attendance">
+              {notMarked > 0 ? `${notMarked} not marked yet` : 'Attendance'} <ArrowRight size={13} />
+            </Link>
           </div>
           <div className="summary__cell">
             <p className="summary__label">Absent</p>
-            <p className="summary__value">{count('absent')}</p>
+            <p className="summary__value">{absent}</p>
           </div>
           <div className={`summary__cell ${awol ? 'is-alert' : ''}`}>
             <p className="summary__label">AWOL</p>
@@ -155,9 +107,11 @@ export default function AdminDashboard() {
                 {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
               </span>
             </div>
-            <span className="schedule__hint">Click a batch to see or edit who's assigned</span>
+            <Link className="card__link" to="/admin/schedule">
+              Full schedule <ArrowRight size={14} />
+            </Link>
           </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} expanded={false} onSelect={setOpenShiftId} />
+          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} onSelect={openShift} />
         </section>
 
         <section className="card attention">
@@ -178,16 +132,7 @@ export default function AdminDashboard() {
           />
         </section>
       </main>
-      {openShift && (
-        <ShiftModal
-          key={openShift.id}
-          shift={openShift}
-          shifts={shifts}
-          personnel={personnel}
-          onSave={saveShift}
-          onClose={() => setOpenShiftId(null)}
-        />
-      )}
+
     </>
   )
 }

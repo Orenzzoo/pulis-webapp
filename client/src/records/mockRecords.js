@@ -1,24 +1,6 @@
 // Documents and requests every role reads and writes (placeholder data until the API).
 // Names and numbers are made up.
-
-// The station's official departments (confirmed by the team, 2026-12-04).
-export const DEPARTMENTS = [
-  'Admin Dept', 'PCR Dept', 'Logistics Dept', 'Police Clearance Dept', 'TOC Dept', 'Inves Dept',
-  'HRAU Dept', 'WCPD Dept', 'Operations Dept',
-]
-
-// The Chief of Police's office: not a department, but it chats with every department and can be
-// the last stop on a document's path. One name everywhere, defined with the path rules.
-export { CHIEF_STOP as CHIEF_OFFICE } from '../utils/routes.js'
-
-export const DOC_TYPES = [
-  { id: 'memorandum', label: 'Memorandum' },
-  { id: 'directive', label: 'Directive' },
-  { id: 'special_order', label: 'Special Order' },
-  { id: 'personnel_record', label: 'Personnel Record' },
-  { id: 'report', label: 'Report' },
-  { id: 'issue_document', label: 'Issue Document' },
-]
+export { CHAT_PARTIES, CHIEF_OFFICE, DEPARTMENTS, DOC_TYPES } from './constants.js'
 
 // ISO timestamp `days` from today at `hour`:00, so sorting and "overdue" work on any date.
 function at(days, hour = 17) {
@@ -44,7 +26,10 @@ export const REQUESTS = [
   { id: 'REQ-0224', title: 'Special Order No. 87', department: 'Operations Dept', requester: 'PLt Valdez', due: at(-2), urgent: false, status: 'released', documentId: 'DOC-549', history: logged(-4, [{ at: at(-2, 14), by: 'Admin Staff', action: 'Released with DOC-549' }]) },
   { id: 'REQ-0223', title: 'Personal data sheet – PCpl Torres', department: 'Police Clearance Dept', requester: 'NUP Rivera', due: at(-3), urgent: false, status: 'declined', declineReason: 'Request must come from the personnel concerned or HRAU Dept.', history: logged(-5, [{ at: at(-4, 10), by: 'Admin Staff', action: 'Declined' }]) },
   { id: 'REQ-0221', title: 'Memo: Updated Duty Hours for Desk Officers', department: 'PCR Dept', requester: 'PCpl PCR Staff', due: at(-4), urgent: false, status: 'released', documentId: 'DOC-544', history: logged(-6, [{ at: at(-5, 13), by: 'Admin Staff', action: 'Released with DOC-544' }]) },
-].map((r) => ({ documentId: null, releasedPhysically: false, declineReason: '', purpose: '', createdAt: r.history[0].at, ...r }))
+  // Admin asking another department, and two departments asking each other
+  { id: 'REQ-0233', title: 'Service record – PCpl Domingo', department: 'Admin Dept', to: 'HRAU Dept', requester: 'PSSg Admin Staff', due: at(2), urgent: false, status: 'pending', history: logged(0) },
+  { id: 'REQ-0234', title: 'Blotter extract – Case 2026-118', department: 'WCPD Dept', to: 'Inves Dept', requester: 'PCpl Santos', due: at(1), urgent: false, status: 'in_progress', history: logged(-1, [{ at: at(0, 9), by: 'Inves Staff', action: 'Started preparing' }]) },
+].map((r) => ({ to: 'Admin Dept', documentId: null, releasedPhysically: false, declineReason: '', purpose: '', createdAt: r.history[0].at, ...r }))
 
 // Status trail for a mock document: each step happened `days` ago at `hour`.
 function trail(steps) {

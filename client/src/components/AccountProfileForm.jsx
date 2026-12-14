@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { useSession } from '../session/useSession.js'
 import { PNP_RANKS } from '../utils/account.js'
 import AccountField from './AccountField.jsx'
 
@@ -13,12 +14,17 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
     mobile: account.mobile,
   })
   const [tried, setTried] = useState(false)
+  const { isLiveAuth } = useSession()
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Saving can fail on the server (connection, taken username); keep the form open and say why.
+  const [failed, setFailed] = useState('')
   const [emailMismatch, setEmailMismatch] = useState(false)
 
   const set = (key) => (event) => {
     const { value, validity } = event.target
     setSaved(false)
+    setFailed('')
     if (key === 'email') setEmailMismatch(validity.typeMismatch)
     setForm((current) => ({ ...current, [key]: value }))
   }
@@ -32,21 +38,30 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
   }
   const invalid = Object.keys(errors).find((key) => errors[key])
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     setTried(true)
     if (invalid) {
       event.currentTarget.elements.namedItem(invalid)?.focus()
       return
     }
-    onSave({
-      ...form,
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      email: form.email.trim(),
-      mobile: form.mobile.trim(),
-    })
-    setSaved(true)
+    setSaving(true)
+    setSaved(false)
+    setFailed('')
+    try {
+      await onSave({
+        ...form,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        mobile: form.mobile.trim(),
+      })
+      setSaved(true)
+    } catch (error) {
+      setFailed(error instanceof Error && error.message ? error.message : "Couldn't save your changes.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   function field(key, label, props) {
@@ -97,10 +112,11 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
               </dl>
               <p className="form__note">{accessHint}</p>
             </section>
-            <p className="form__note">Demo profile edits last until you reload this tab.</p>
+            {!isLiveAuth && <p className="form__note">Demo profile edits last until you reload this tab.</p>}
           </>
         ) : <>{names}{username}{contact}<p className="form__note">{accessHint}</p></>}
         {tried && invalid && <p className="form__error" role="alert">Check the highlighted field{Object.values(errors).filter(Boolean).length > 1 ? 's' : ''}.</p>}
+        {failed && <p className="form__error" role="alert">{failed}</p>}
         {saved && !workspace && (
           <p className="form__success" role="status">
             <CheckCircle2 size={16} aria-hidden="true" /> Account updated.
@@ -108,9 +124,9 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
         )}
       </div>
       <footer className="modal__foot">
-        {workspace && <div className="account-save-status" role="status">{saved && 'Demo profile updated.'}</div>}
+        {workspace && <div className="account-save-status" role="status">{saved && (isLiveAuth ? 'Profile updated.' : 'Demo profile updated.')}</div>}
         <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
-        <button type="submit" className="btn btn--primary">Save changes</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
       </footer>
     </form>
   )

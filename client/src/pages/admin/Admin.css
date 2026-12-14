@@ -171,7 +171,6 @@
   color: var(--ink);
 }
 
-.page-head__eyebrow,
 .page-head p {
   margin: 0;
   font-size: 0.85rem;
@@ -264,6 +263,21 @@
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0;
+}
+
+.summary__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--blue);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.summary__link:hover {
+  text-decoration: underline;
 }
 
 .summary__cell.is-alert .summary__value {
@@ -434,12 +448,6 @@ button.attention__row:hover {
   letter-spacing: -0.01em;
 }
 
-.card__sub {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
 .card__count {
   min-width: 22px;
   padding: 1px 7px;
@@ -495,7 +503,10 @@ button.attention__row:hover {
 .badge--absent    { background: var(--info-soft);   color: var(--info); }
 .tag--ok,
 .badge--on-duty   { background: var(--ok-soft);     color: var(--ok); }
-.tag--neutral     { background: var(--neutral-soft); color: var(--ink-2); }
+.tag--neutral,
+.badge--off-duty,
+.badge--not-marked { background: var(--neutral-soft); color: var(--ink-2); }
+.badge--on-leave  { background: var(--warn-soft);   color: var(--warn); }
 
 /* ---------- Gantt schedule ---------- */
 .gantt-scroll {
@@ -514,12 +525,6 @@ button.attention__row:hover {
   --label-w: 150px;
   --hour-w: 44px;
   min-width: calc(var(--label-w) + 12px + 24 * var(--hour-w));
-}
-
-.gantt.is-expanded {
-  --row-h: 64px;
-  --hour-w: 72px;
-  gap: 12px;
 }
 
 .gantt__row {
@@ -568,9 +573,9 @@ button.attention__row:hover {
   left: 0;
   z-index: 3;
   align-self: stretch;
-  background: var(--surface);
+  background: var(--surface-solid);
   /* cover the column gap so bars slide under cleanly */
-  box-shadow: 12px 0 0 var(--surface);
+  box-shadow: 12px 0 0 var(--surface-solid);
 }
 
 .gantt__label {
@@ -581,7 +586,7 @@ button.attention__row:hover {
   padding: 4px 6px;
   border: none;
   border-radius: 8px;
-  background: var(--surface); /* opaque: bars scroll underneath */
+  background: var(--surface-solid); /* opaque: bars scroll underneath even in glass mode */
   text-align: left;
 }
 
@@ -786,6 +791,12 @@ button.attention__row:hover {
   border-color: var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.btn--ok {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .btn:disabled {
@@ -1134,14 +1145,55 @@ button.attention__row:hover {
 }
 
 /* ---------- Responsive ---------- */
-/* Below a wide screen, a smaller search box leaves room for the links to stay centred. */
+/* Below a wide screen, drop the equal left/right 1fr padding and shrink search so all 8 Admin/Chief links stay visible even with a vertical scrollbar. */
 @media (max-width: 1366px) {
+  .topbar__inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 0 14px;
+  }
+
+  .topbar__nav {
+    justify-self: center;
+    max-width: 100%;
+    gap: 0;
+  }
+
+  .topbar__link {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 0.82rem;
+  }
+
   .topbar__search {
-    width: 150px;
+    width: 132px;
   }
 
   .topbar__search kbd {
     display: none;
+  }
+}
+
+/* On narrower laptops/tablets, move the links onto their own full-width row so none are clipped. */
+@media (max-width: 1160px) {
+  .topbar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0 16px;
+  }
+
+  .topbar__tools {
+    margin-left: auto;
+  }
+
+  .topbar__nav {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    height: 44px;
+    margin: 0 -16px;
+    padding: 0 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
 
@@ -1175,14 +1227,6 @@ button.attention__row:hover {
   .attention__row > :nth-child(3) { grid-column: 1; grid-row: 2; }
   .attention__row > :nth-child(4) { display: none; }
   .attention__row > :nth-child(5) { grid-column: 2; grid-row: 1; }
-
-  .topbar__search {
-    width: 180px;
-  }
-
-  .topbar__search kbd {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1461,7 +1505,7 @@ button.attention__row:hover {
 @media (max-width: 680px) {
   .menu {
     position: fixed;
-    top: 72px;
+    top: 62px;
     right: 12px;
     left: 12px;
     width: auto;

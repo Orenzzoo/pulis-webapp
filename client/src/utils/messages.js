@@ -73,7 +73,7 @@ export function groupByDay(messages) {
 
 // Documents a department may attach: Admin and the Chief's office can share every document;
 // other departments can share their own uploads and anything Admin released to them.
-// The backend must enforce the same rule and log the share when it exists.
+// send_message() in supabase/migrations/007 enforces the same rule and logs each share.
 export function attachableDocuments(documents, requests, mine) {
   if (mine === 'Admin Dept' || mine === 'Office of the Chief') return documents
   const releasedToUs = new Set(
@@ -110,4 +110,50 @@ export function isSeen(message, thread, otherDept) {
 // Photos show inline in the chat; other files stay as download cards.
 export function isImage(file) {
   return Boolean(file) && (/^image\//.test(file.type ?? '') || /\.(jpe?g|png|gif|webp)$/i.test(file.name ?? ''))
+}
+
+// Returns IDs of messages matching `query` (body, sender, file names, or shared doc title/ref).
+export function searchMessages(messages, query, documents = []) {
+  const needle = (query ?? '').trim().toLowerCase()
+  if (!needle || !messages?.length) return []
+  const byId = documents.length ? new Map(documents.map((d) => [d.id, d])) : null
+  const hits = []
+  for (const m of messages) {
+    const inBody = (m.body ?? '').toLowerCase().includes(needle)
+    const inSender = (m.sender ?? '').toLowerCase().includes(needle)
+    const inAttach = (m.attachments ?? []).some((a) => {
+      if (a.kind === 'file') return (a.name ?? '').toLowerCase().includes(needle)
+      const doc = byId?.get(a.documentId)
+      const label = [a.documentId, doc?.title, doc?.refNo].filter(Boolean).join(' ').toLowerCase()
+      return label.includes(needle)
+    })
+    if (inBody || inSender || inAttach) hits.push(m.id)
+  }
+  return hits
+}
+
+export function formatTypingLabel(sender) {
+  const name = (sender ?? '').trim()
+  return name ? `${name} is typing…` : ''
+}
+
+// Splits text into plain and matched runs so React can highlight without innerHTML.
+export function splitHighlight(text, query) {
+  const needle = (query ?? '').trim()
+  if (!needle || !text) return [{ text: text ?? '', match: false }]
+  const lower = text.toLowerCase()
+  const target = needle.toLowerCase()
+  const parts = []
+  let i = 0
+  while (i < text.length) {
+    const idx = lower.indexOf(target, i)
+    if (idx === -1) {
+      parts.push({ text: text.slice(i), match: false })
+      break
+    }
+    if (idx > i) parts.push({ text: text.slice(i, idx), match: false })
+    parts.push({ text: text.slice(idx, idx + needle.length), match: true })
+    i = idx + needle.length
+  }
+  return parts
 }

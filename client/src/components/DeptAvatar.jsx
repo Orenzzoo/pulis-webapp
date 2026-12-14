@@ -1,6 +1,7 @@
-import { deptColor, deptInitials } from '../../../utils/messages.js'
+import { deptColor, deptInitials } from '../utils/messages.js'
+import '../styles/activity.css'
 
-// Round department badge for the chat list, thread header and incoming messages.
+// Round department badge in Messages and in the Documents tables (where a record came from).
 export default function DeptAvatar({ dept, size = 44 }) {
   return (
     <span

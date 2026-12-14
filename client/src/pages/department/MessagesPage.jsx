@@ -15,7 +15,7 @@ import './Messages.css'
 // Messages page for every department (Admin, Operations, PCR, and the rest once they get
 // logins). One conversation per pair of departments, shared by everyone in each department.
 export default function MessagesPage() {
-  const { threads, mine, send, markRead } = useMessages()
+  const { threads, mine, send, markRead, setTyping, typingByDept = {}, alertsEnabled, notificationPermission, toggleAlerts } = useMessages()
   const { chatParties, documents, requests, docTypes } = useRecords()
   const [params, setParams] = useSearchParams()
 
@@ -28,7 +28,7 @@ export default function MessagesPage() {
   // that arrive while it's open.
   useEffect(() => {
     if (selected) markRead(selected)
-  }, [selected, markRead])
+  }, [selected, thread, markRead])
 
   // Only `with` changes, so `from=workspace` (the way back to the workspace) and any other
   // parameters survive picking, switching and leaving a conversation.
@@ -43,7 +43,16 @@ export default function MessagesPage() {
     <main className={`messages ${selected ? 'has-thread' : ''}`}>
       <h1 className="sr-only">Messages</h1>
       <div className="messages__panes">
-        <ConversationList items={conversations} selected={selected} mine={mine} onPick={openConversation} />
+        <ConversationList
+          items={conversations}
+          selected={selected}
+          mine={mine}
+          typingByDept={typingByDept}
+          onPick={openConversation}
+          alertsEnabled={alertsEnabled}
+          notificationPermission={notificationPermission}
+          onToggleAlerts={toggleAlerts}
+        />
 
         {selected ? (
           <Conversation
@@ -54,6 +63,8 @@ export default function MessagesPage() {
             documents={documents}
             attachable={attachableDocuments(documents, requests, mine)}
             typeLabel={typeLabel}
+            typingSender={typingByDept[selected] ?? ''}
+            onTyping={(isTyping) => setTyping?.(selected, isTyping)}
             onSend={(body, attachments) => send(selected, body, attachments)}
             onBack={closeConversation}
           />

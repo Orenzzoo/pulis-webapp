@@ -21,7 +21,7 @@ export default function OverviewSchedule({ shifts, personnel, expanded, onToggle
       <header className="overview-section__head">
         <div>
           <h2 id="overview-schedule-title">Personnel schedule</h2>
-          <p>Select a batch to edit its hours or assignments.</p>
+          <p>Operations sets the schedule. Select a batch to see its crew.</p>
         </div>
         <button className="btn btn--ghost" onClick={onToggle} aria-expanded={expanded} aria-controls="overview-schedule-board">
           {expanded ? 'Less detail' : 'More detail'}

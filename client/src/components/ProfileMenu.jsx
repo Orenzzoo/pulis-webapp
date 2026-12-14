@@ -1,13 +1,16 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { lazy, useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
-import AccountModal from './AccountModal.jsx'
+import LazyModal from './LazyModal.jsx'
 import WorkspaceViewLink from './WorkspaceViewLink.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
 import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
 import { workspaceDestination } from '../utils/workspaceNavigation.js'
+
+// Loaded on first open so pages never download the account forms up front.
+const AccountModal = lazy(() => import('./AccountModal.jsx'))
 
 export default function ProfileMenu({ embedded = false, compactAppearance }) {
   const navigate = useNavigate()
@@ -73,16 +76,14 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
     items[next[event.key]]?.focus()
   }
 
+  function closeSettings() {
+    setModalTab(null)
+    requestAnimationFrame(() => trigger.current?.focus())
+  }
   const settings = modalTab && (
-    <AccountModal
-      account={account}
-      initialTab={modalTab}
-      onSave={updateAccount}
-      onClose={() => {
-        setModalTab(null)
-        requestAnimationFrame(() => trigger.current?.focus())
-      }}
-    />
+    <LazyModal onClose={closeSettings}>
+      <AccountModal account={account} initialTab={modalTab} onSave={updateAccount} onClose={closeSettings} />
+    </LazyModal>
   )
 
   return (

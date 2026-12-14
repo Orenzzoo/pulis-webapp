@@ -11,7 +11,7 @@ export const NAVY = rgb(0.04, 0.11, 0.32)
 // or a peso sign can't crash the export.
 export function cleaner(font) {
   const supported = new Set(font.getCharacterSet())
-  const swaps = { '₱': 'PHP ', '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-' }
+  const swaps = { '₱': 'PHP ', '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '\t': '    ', '\r': '' }
   return (text) =>
     [...String(text ?? '')]
       .map((ch) => swaps[ch] ?? (supported.has(ch.codePointAt(0)) || ch === '\n' ? ch : '?'))

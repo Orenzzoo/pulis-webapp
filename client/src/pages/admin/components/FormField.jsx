@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Plus } from 'lucide-react'
+import { ChecksField, ScorecardField, SummaryField } from './FormChoiceFields.jsx'
 
 // Rows of inputs for a `table` field. The value is an array of { [column.key]: string }.
 function TableField({ field, value, onChange }) {
@@ -42,10 +43,14 @@ function TableField({ field, value, onChange }) {
   )
 }
 
-export default function FormField({ field, value, error, onChange }) {
+// `values` is the whole form, for fields that show something computed from other fields.
+export default function FormField({ field, value, values, error, onChange }) {
   const errorId = useId()
   if (field.type === 'section') return <h3 className="form__section">{field.label}</h3>
   if (field.type === 'table') return <TableField field={field} value={value} onChange={onChange} />
+  if (field.type === 'scorecard') return <ScorecardField field={field} value={value} error={error} onChange={onChange} />
+  if (field.type === 'checks') return <ChecksField field={field} value={value} error={error} onChange={onChange} />
+  if (field.type === 'summary') return <SummaryField field={field} values={values} />
 
   const props = {
     name: field.key, // lets the form focus the first invalid field

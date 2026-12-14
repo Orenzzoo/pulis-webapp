@@ -21,6 +21,7 @@
   --ink: #111a33;
   --ink-2: #3d4763;
   --muted: #6b7591;
+  --paper-muted: #6b7591; /* muted text on white paper surfaces (e.g. SignaturePad) in any theme */
 
   /* status (tinted background + strong text) */
   --ok: #15803d;
@@ -94,4 +95,92 @@ button {
 :focus-visible {
   outline: none;
   box-shadow: var(--ring);
+}
+
+.route-loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60vh;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.route-loading__spin {
+  color: var(--blue);
+  animation: route-loading-spin 0.8s linear infinite;
+}
+
+@keyframes route-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-reduce-motion] .route-loading__spin {
+  animation: none;
+}
+
+.error-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.error-fallback__card {
+  width: min(420px, 100%);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.error-fallback__card h1 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.error-fallback__card p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.error-fallback__actions {
+  display: flex;
+  justify-content: center;
+}
+
+.error-fallback__btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--blue);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.error-fallback__btn:hover {
+  background: var(--blue-hover);
+}
+
+.modal__card--compact {
+  width: min(360px, 100%);
+}
+
+.modal__status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }

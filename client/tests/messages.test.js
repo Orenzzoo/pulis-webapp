@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { messagesReducer } from '../src/messages/reducer.js'
 import {
-  attachableDocuments, conversationsFor, deptColor, deptInitials, groupByDay, isImage, isSeen, preview, threadKey,
-  totalUnread, unreadIn,
+  attachableDocuments, conversationsFor, deptColor, deptInitials, formatTypingLabel, groupByDay, isImage, isSeen,
+  preview, searchMessages, splitHighlight, threadKey, totalUnread, unreadIn,
 } from '../src/utils/messages.js'
+import { findNewIncoming } from '../src/utils/notifications.js'
 
 const msg = (from, at, extra = {}) => ({ id: at, from, sender: `${from} person`, at, body: 'hi', attachments: [], ...extra })
 
@@ -99,4 +100,62 @@ test('photos are told apart from other files', () => {
   const photo = { kind: 'file', name: 'a.jpg', type: 'image/jpeg' }
   assert.equal(preview({ from: 'B', body: '', attachments: [photo] }, 'A'), 'Sent a photo')
   assert.equal(preview({ from: 'A', body: '', attachments: [photo, photo] }, 'A'), 'You: Sent 2 photos')
+})
+
+test('in-chat search matches body, sender, files, and shared documents', () => {
+  const docs = [{ id: 'DOC-0001', title: 'Monthly Patrol Roster', refNo: 'MEMO-2026-09' }]
+  const list = [
+    msg('A', 't1', { body: 'Please review the roster', sender: 'PSSg Cruz' }),
+    msg('B', 't2', { body: 'Attached below', attachments: [{ kind: 'file', name: 'shift_plan.pdf' }] }),
+    msg('B', 't3', { body: '', attachments: [{ kind: 'document', documentId: 'DOC-0001' }] }),
+  ]
+  assert.deepEqual(searchMessages(list, '', docs), [])
+  assert.deepEqual(searchMessages(list, 'roster', docs), ['t1', 't3'])
+  assert.deepEqual(searchMessages(list, 'shift_plan', docs), ['t2'])
+  assert.deepEqual(searchMessages(list, 'MEMO-2026', docs), ['t3'])
+  assert.deepEqual(searchMessages(list, 'cruz', docs), ['t1'])
+})
+
+test('splitHighlight preserves original casing and handles repeated matches', () => {
+  assert.deepEqual(splitHighlight('Alpha beta ALPHA', 'alpha'), [
+    { text: 'Alpha', match: true },
+    { text: ' beta ', match: false },
+    { text: 'ALPHA', match: true },
+  ])
+  assert.deepEqual(splitHighlight('No hit', 'xyz'), [{ text: 'No hit', match: false }])
+})
+
+test('findNewIncoming returns only unseen messages from other departments, oldest first', () => {
+  const kAB = threadKey('A', 'B')
+  const kAC = threadKey('A', 'C')
+  const prev = {
+    [kAB]: { departments: ['A', 'B'], messages: [msg('B', '2026-12-01T01:00:00Z')], lastRead: {} },
+  }
+  const next = {
+    [kAB]: {
+      departments: ['A', 'B'],
+      messages: [
+        msg('B', '2026-12-01T01:00:00Z'),
+        msg('A', '2026-12-01T02:00:00Z'), // own message -> ignored
+        msg('B', '2026-12-01T04:00:00Z'),
+      ],
+      lastRead: {},
+    },
+    [kAC]: {
+      departments: ['A', 'C'],
+      messages: [msg('C', '2026-12-01T03:00:00Z')],
+      lastRead: {},
+    },
+  }
+  assert.deepEqual(findNewIncoming(prev, next, 'A').map((m) => [m.from, m.id]), [
+    ['C', '2026-12-01T03:00:00Z'],
+    ['B', '2026-12-01T04:00:00Z'],
+  ])
+  assert.deepEqual(findNewIncoming(null, next, 'A'), [])
+})
+
+test('formatTypingLabel formats sender name and handles blanks', () => {
+  assert.equal(formatTypingLabel('PSSg Cruz'), 'PSSg Cruz is typing…')
+  assert.equal(formatTypingLabel('  '), '')
+  assert.equal(formatTypingLabel(null), '')
 })

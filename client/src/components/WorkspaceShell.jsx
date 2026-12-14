@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { useLayoutEffect, useRef, useState } from 'react'
-import AccountModal from './AccountModal.jsx'
+import { lazy, useLayoutEffect, useRef, useState } from 'react'
+import LazyModal from './LazyModal.jsx'
 import ProfileMenu from './ProfileMenu.jsx'
 import WorkspaceAppearance from './WorkspaceAppearance.jsx'
 import WorkspaceLogo from './WorkspaceLogo.jsx'
@@ -13,6 +13,9 @@ import { workspaceDestination } from '../utils/workspaceNavigation.js'
 import './WorkspaceTheme.css'
 import './WorkspaceShell.css'
 import './WorkspaceCompact.css'
+
+// Loaded on first open so pages never download the account forms up front.
+const AccountModal = lazy(() => import('./AccountModal.jsx'))
 
 export default function WorkspaceShell({ title, label, homeLabel, destinations, children }) {
   const { prefs, set } = useTheme()
@@ -70,7 +73,9 @@ export default function WorkspaceShell({ title, label, homeLabel, destinations, 
         </aside>
         {children}
         {settings && (
-          <AccountModal account={account} initialTab={settings.tab} workspace onSave={updateAccount} onClose={closeAccountSettings} />
+          <LazyModal onClose={closeAccountSettings}>
+            <AccountModal account={account} initialTab={settings.tab} workspace onSave={updateAccount} onClose={closeAccountSettings} />
+          </LazyModal>
         )}
       </div>
     </WorkspaceShellContext.Provider>

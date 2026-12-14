@@ -1,8 +1,9 @@
 import { ChevronRight } from 'lucide-react'
 import '../WorkspaceForms.css'
 
-// The template's first section titles stand in for its layout on the paper thumbnail.
-const headingsOf = (template) => template.fields.filter((f) => f.type === 'section').slice(0, 3).map((f) => f.label)
+// The template's first section titles stand in for its layout on the paper thumbnail. Catalog
+// entries carry them as `sections`, so the full form loads only when someone opens it.
+const headingsOf = (template) => template.sections ?? (template.fields ?? []).filter((f) => f.type === 'section').slice(0, 3).map((f) => f.label)
 
 export default function WorkspaceTemplates({ templates, onChoose, typeLabel }) {
   return (

@@ -1,0 +1,171 @@
+/* A failed document or request action, shown at the bottom of the screen */
+.records-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.9rem;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+
+.records-notice button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.records-notice button:hover {
+  background: var(--surface-2);
+}
+
+/* A save that failed on the server, above a modal's buttons */
+.modal__failed {
+  margin: 0 24px 12px;
+}
+
+/* Incoming chat message toast (shown on any page when not viewing that thread) */
+.msg-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.msg-toast__body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.msg-toast__body:hover {
+  background: var(--surface-2);
+}
+
+.msg-toast__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.msg-toast__text strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-toast__text small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--blue);
+}
+
+.msg-toast__close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.msg-toast__close:hover {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+
+/* Full-page centered overlay while jumping from a notification into a chat thread */
+.chat-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+  backdrop-filter: blur(4px);
+}
+
+.chat-loading__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: min(280px, 100%);
+  padding: 28px 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.chat-loading__card strong {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chat-loading__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--blue);
+}
+
+.msg-toast__spin {
+  animation: msg-toast-spin 0.8s linear infinite;
+}
+
+@keyframes msg-toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-reduce-motion] .msg-toast__spin {
+  animation: none;
+}

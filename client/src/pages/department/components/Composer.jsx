@@ -7,16 +7,37 @@ import { isImage } from '../../../utils/messages.js'
 const ALLOWED = UPLOAD_ACCEPT.split(',')
 
 // Chat-app message box: "+" opens the attach menu, a rounded text field, a round send button.
-export default function Composer({ dept, attachable, typeLabel, onSend }) {
+export default function Composer({ dept, attachable, typeLabel, onTyping, onSend }) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState([])
   const [error, setError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [sending, setSending] = useState(false)
   const fileRef = useRef(null)
   const menuRef = useRef(null)
+  const attachmentsRef = useRef(attachments)
+  const typingRef = useRef(onTyping)
 
-  const canSend = text.trim() || attachments.length
+  useEffect(() => {
+    typingRef.current = onTyping
+  }, [onTyping])
+
+  useEffect(() => () => typingRef.current?.(false), [])
+
+  useEffect(() => {
+    attachmentsRef.current = attachments
+  }, [attachments])
+
+  // Revoke any remaining photo preview URLs when leaving or switching conversations.
+  useEffect(
+    () => () => {
+      attachmentsRef.current.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
+    },
+    [],
+  )
+
+  const canSend = (text.trim() || attachments.length) && !sending
 
   // Close the attach menu on a click outside it or on Escape.
   useEffect(() => {
@@ -59,15 +80,24 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
     )
   }
 
-  function submit(e) {
+  // Waits for the server: if sending fails, the text and attachments stay so nothing is lost.
+  async function submit(e) {
     e.preventDefault()
     if (!canSend) return
-    // `doc` is only here to label the chip; the message stores the ID.
-    onSend(text, attachments.map((a) => (a.kind === 'file' ? { kind: 'file', file: a.file } : { kind: 'document', documentId: a.documentId })))
-    attachments.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
-    setText('')
-    setAttachments([])
+    setSending(true)
     setError('')
+    onTyping?.(false)
+    try {
+      // `doc` is only here to label the chip; the message stores the ID.
+      await onSend(text, attachments.map((a) => (a.kind === 'file' ? { kind: 'file', file: a.file } : { kind: 'document', documentId: a.documentId })))
+      attachments.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
+      setText('')
+      setAttachments([])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSending(false)
+    }
   }
 
   // Enter sends, Shift+Enter adds a line, like Viber on a computer.
@@ -125,7 +155,12 @@ export default function Composer({ dept, attachable, typeLabel, onSend }) {
           <textarea
             rows={1}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value
+              setText(next)
+              onTyping?.(next.trim().length > 0)
+            }}
+            onBlur={() => onTyping?.(false)}
             onKeyDown={onKeyDown}
             placeholder="Type a message…"
             aria-label={`Message ${dept}`}

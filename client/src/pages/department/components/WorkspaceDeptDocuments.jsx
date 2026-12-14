@@ -13,8 +13,8 @@ import {
   mergeParams, ownDocuments, ownRequests, selectableApproval, selectableRequest, selectableUpload, statusCount,
   uploadMessage, visibleDocs, visibleRequests, waitingQueue,
 } from '../utils/records.js'
-import MyRequestDetail from './MyRequestDetail.jsx'
-import RequestDocumentModal from './RequestDocumentModal.jsx'
+import MyRequestDetail from '../../../components/MyRequestDetail.jsx'
+import RequestDocumentModal from '../../../components/RequestDocumentModal.jsx'
 import WorkspaceDeptList from './WorkspaceDeptList.jsx'
 import '../../admin/WorkspaceDocuments.css'
 import '../WorkspaceDeptDocuments.css'
@@ -23,7 +23,7 @@ import '../WorkspaceDeptDocuments.css'
 // holds the section (view), the selected record (id) and an open dialog (new=upload|request).
 export default function WorkspaceDeptDocuments() {
   const {
-    documents, requests, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted,
+    documents, departments, requests, docTypes, addDocument, createRequest, approveStop, signOff, returnDocument, resendDocument, markPrinted,
   } = useRecords()
   const { account } = useSession()
   const mine = account.department
@@ -117,13 +117,13 @@ export default function WorkspaceDeptDocuments() {
     write({ view, id: record.id, new: null }, { replace: true })
   }
 
-  function upload(fields, file) {
-    const doc = addDocument(fields, file)
+  async function upload(fields, file) {
+    const doc = await addDocument(fields, file)
     created(null, doc, uploadMessage(doc))
   }
 
-  function request(fields) {
-    created('requests', createRequest(fields, { note: 'Sent request' }), 'Request sent.')
+  async function request(fields) {
+    created('requests', await createRequest(fields, { note: 'Sent request' }), 'Request sent.')
   }
 
   const uploadAction = (
@@ -195,7 +195,7 @@ export default function WorkspaceDeptDocuments() {
         <UploadDocumentModal department={mine} docTypes={docTypes} onUpload={upload} onClose={closeDialog} workspace />
       )}
       {dialog === 'request' && (
-        <RequestDocumentModal department={mine} requester={displayName(account)} onCreate={request}
+        <RequestDocumentModal department={mine} requester={displayName(account)} choices={departments.filter((name) => name !== mine && name !== 'Chief of Police')} onCreate={request}
           onClose={closeDialog} workspace />
       )}
     </WorkspacePage>

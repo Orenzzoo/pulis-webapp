@@ -1,0 +1,74 @@
+/* The Chief's memos and orders: who they went to and who acknowledged (IssuedPanel). */
+.issued {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.issued__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.issued__head span { color: var(--muted); }
+
+.issued__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issued__list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.issued__list li span { display: grid; }
+.issued__list small { color: var(--muted); font-size: 0.75rem; }
+.issued__list li.is-mine strong { color: var(--blue); }
+.issued__ok { color: var(--ok); }
+.issued__wait { color: var(--border-strong); }
+
+.issued__ack {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.issued__ack p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.issued__ack .btn { justify-self: start; }
+
+/* Issue a memo or order (pages/chief/components/IssueDocumentModal) */
+.issue__source { display: grid; gap: 8px; }
+.issue__source > .btn { justify-self: start; }
+
+.issue__to {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.issue__to legend { margin-bottom: 6px; font-size: 0.85rem; font-weight: 600; }
+
+.issue__depts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}

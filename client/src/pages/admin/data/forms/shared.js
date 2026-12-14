@@ -55,3 +55,28 @@ export const tableBlock = (field, v, minRows = field.rows) => ({
 })
 
 export const filledRows = (list) => (list ?? []).filter((r) => Object.values(r).some(Boolean))
+
+// 15000 -> "fifteen thousand", for amounts written out in deeds and contracts.
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
+  'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+
+function underThousand(n) {
+  const hundreds = Math.floor(n / 100)
+  const rest = n % 100
+  const tail = rest < 20 ? ONES[rest] : [TENS[Math.floor(rest / 10)], ONES[rest % 10]].filter(Boolean).join('-')
+  return [hundreds ? `${ONES[hundreds]} hundred` : '', tail].filter(Boolean).join(' ')
+}
+
+export function inWords(n) {
+  let whole = Math.floor(n)
+  if (whole === 0) return 'zero'
+  const parts = []
+  for (const scale of ['', 'thousand', 'million', 'billion']) {
+    const chunk = whole % 1000
+    if (chunk) parts.unshift([underThousand(chunk), scale].filter(Boolean).join(' '))
+    whole = Math.floor(whole / 1000)
+    if (!whole) break
+  }
+  return parts.join(' ')
+}

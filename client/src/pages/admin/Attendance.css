@@ -1,0 +1,209 @@
+/* Attendance (roll call) page. Header, tabs, cards, badges and the segmented picker come
+   from Admin.css / Documents.css; this file only lays out the page and the rows. */
+
+.attendance {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+/* Prev / date / next */
+.attendance__date {
+  align-items: center;
+}
+
+.attendance__date .btn--icon {
+  width: 38px;
+  padding: 0;
+}
+
+.attendance__date input[type='date'] {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-solid);
+}
+
+.attendance__main {
+  padding: 0;
+  overflow: hidden;
+}
+
+.attendance__toolbar {
+  align-items: flex-start;
+}
+
+.attendance__counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* The counts double as filters. */
+.attendance__counts .badge {
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.attendance__counts .badge:hover {
+  border-color: currentColor;
+}
+
+.attendance__counts .badge.is-on {
+  border-color: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.attendance__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--blue);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.attendance__clear:hover {
+  text-decoration: underline;
+}
+
+.attendance__notice,
+.attendance__empty {
+  margin: 0;
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.attendance__notice {
+  border-bottom: 1px solid var(--border);
+  background: var(--warn-soft);
+  color: var(--ink-2);
+}
+
+/* ---------- Rows: person | status | note, "marked by" underneath ---------- */
+.attendance__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attendance__row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) auto minmax(160px, 1fr);
+  grid-template-areas:
+    'person pick note'
+    'meta   pick note';
+  align-items: center;
+  gap: 2px 16px;
+  padding: 12px 20px;
+}
+
+/* The person opened from search */
+.attendance__row.is-target {
+  background: var(--blue-soft);
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+
+.attendance__row + .attendance__row {
+  border-top: 1px solid var(--neutral-soft);
+}
+
+.attendance__person {
+  grid-area: person;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.attendance__person strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.attendance__person small,
+.attendance__meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.attendance__meta {
+  grid-area: meta;
+  margin: 0;
+}
+
+.attendance__pick {
+  grid-area: pick;
+}
+
+.attendance__pick button:disabled {
+  cursor: default;
+}
+
+/* The chosen status takes its status colour, so a column of rows reads at a glance. */
+.attendance__pick button.is-active[data-status='on-duty']  { background: var(--ok-soft);     color: var(--ok); }
+.attendance__pick button.is-active[data-status='absent']   { background: var(--info-soft);   color: var(--info); }
+.attendance__pick button.is-active[data-status='awol']     { background: var(--danger-soft); color: var(--danger); }
+.attendance__pick button.is-active[data-status='on-leave'] { background: var(--warn-soft);   color: var(--warn); }
+
+.attendance__note {
+  grid-area: note;
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-solid);
+  font-size: 0.85rem;
+}
+
+.attendance__note-text {
+  grid-area: note;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .attendance__row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'person' 'pick' 'note' 'meta';
+    gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .attendance {
+    padding: 20px 16px 32px;
+  }
+
+  .attendance__row {
+    padding: 12px 16px;
+  }
+
+  /* five statuses share the row instead of wrapping onto two lines */
+  .attendance__pick {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .attendance__pick button {
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 0.76rem;
+  }
+}

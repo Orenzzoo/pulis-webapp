@@ -411,7 +411,7 @@
   .requests .detail {
     position: fixed;
     inset: auto 0 0 auto;
-    top: 64px;
+    top: 60px;
     z-index: 30;
     width: min(440px, 100%);
     max-height: none;
@@ -419,6 +419,10 @@
     border-width: 0 0 0 1px;
     box-shadow: var(--shadow-lg);
     animation: slide 0.2s ease-out;
+  }
+
+  .admin:has(.annbanner) .requests .detail {
+    top: 102px;
   }
 }
 

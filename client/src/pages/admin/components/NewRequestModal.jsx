@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
 
+// Classic view: the same native modal dialog, so focus stays inside and Escape closes it.
 function OriginalRequestDialog({ onClose, children }) {
   const dialog = useRef(null)
   useEffect(() => {
@@ -25,6 +26,8 @@ function OriginalRequestDialog({ onClose, children }) {
   )
 }
 
+// Both views use a native <dialog>, whose cancel event closes on Escape, so no separate Escape
+// listener is needed here.
 export default function NewRequestModal({ departments, onCreate, onClose, workspace = false }) {
   const [form, setForm] = useState({
     title: '',
@@ -34,6 +37,9 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
     urgent: false,
   })
   const [tried, setTried] = useState(false)
+  // Saving can fail on the server (connection, file type); keep the form open and say why.
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -46,7 +52,7 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
   }
   const valid = !Object.values(missing).some(Boolean)
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
     if (!valid) {
@@ -54,18 +60,25 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
       e.currentTarget.elements.namedItem(first)?.focus()
       return
     }
-    onCreate({
-      title: form.title.trim(),
-      department: form.department,
-      requester: form.requester.trim(),
-      due: dateInputToIso(form.due),
-      urgent: form.urgent,
-    })
+    setSending(true)
+    setFailed('')
+    try {
+      await onCreate({
+        title: form.title.trim(),
+        department: form.department,
+        requester: form.requester.trim(),
+        due: dateInputToIso(form.due),
+        urgent: form.urgent,
+      })
+    } catch (err) {
+      setFailed(err.message)
+      setSending(false)
+    }
   }
 
   const err = (key) => (tried && missing[key] ? 'is-invalid' : '')
 
-  const formCard = (
+  const card = (
       <form
         className={workspace ? 'modal__card new-request-sheet' : 'modal__card'}
         onSubmit={submit}
@@ -73,18 +86,18 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
       >
         <header className="modal__head" style={{ '--shift': 'var(--blue)' }}>
           <div>
-            <h2 id="new-request-title">New document request</h2>
-            <p>For requests that came in by paper, phone or walk-in</p>
+            <h2 id="new-request-title">Log a walk-in request</h2>
+            <p>Someone asked the Admin Dept on paper, by phone or in person. Log it here so it's tracked.</p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </header>
 
         <div className="form">
           <label className={err('title')}>
             Document requested
-            <input name="title" value={form.title} onChange={set('title')} aria-invalid={Boolean(err('title'))} placeholder="e.g. Service record" autoFocus required />
+            <input name="title" value={form.title} onChange={set('title')} aria-invalid={Boolean(err('title'))} placeholder="e.g. Service Record – PSSg Reyes" autoFocus required />
           </label>
           <label className={err('department')}>
             Requesting department
@@ -112,16 +125,17 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
           {tried && !valid && <p className="form__error" role="alert">Fill in the highlighted fields.</p>}
         </div>
 
+        {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">Create request</button>
+          <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Saving…' : 'Log walk-in request'}</button>
         </footer>
       </form>
   )
 
   return workspace ? (
-    <WorkspaceDialog labelledBy="new-request-title" onClose={onClose}>{formCard}</WorkspaceDialog>
+    <WorkspaceDialog labelledBy="new-request-title" onClose={onClose}>{card}</WorkspaceDialog>
   ) : (
-    <OriginalRequestDialog onClose={onClose}>{formCard}</OriginalRequestDialog>
+    <OriginalRequestDialog onClose={onClose}>{card}</OriginalRequestDialog>
   )
 }

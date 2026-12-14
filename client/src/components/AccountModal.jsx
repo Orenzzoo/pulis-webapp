@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { displayName, initials } from '../utils/account.js'
+import { useEscapeKey } from '../utils/useEscapeKey.js'
 import AccountPasswordForm from './AccountPasswordForm.jsx'
 import AccountProfileForm from './AccountProfileForm.jsx'
 import AppearanceSettings from './AppearanceSettings.jsx'
@@ -10,6 +11,8 @@ import './AccountModal.css'
 export default function AccountModal({ account, initialTab = 'profile', onSave, onClose, workspace = false }) {
   const [tab, setTab] = useState(initialTab)
   const titleId = useId()
+  // The workspace dialog handles Escape itself (its cancel event).
+  useEscapeKey(onClose, !workspace)
   const card = (
     <div className={`modal__card account-modal${workspace ? ' account-settings' : ''}`}
       onMouseDown={(event) => event.stopPropagation()} role={workspace ? undefined : 'dialog'}

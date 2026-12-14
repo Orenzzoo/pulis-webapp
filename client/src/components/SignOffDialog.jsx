@@ -5,12 +5,14 @@ import SignaturePad from './SignaturePad.jsx'
 import { useSession } from '../session/useSession.js'
 import { displayName } from '../utils/account.js'
 import { isPdf, signedName, stampSignature } from '../utils/signPdf.js'
+import { useEscapeKey } from '../utils/useEscapeKey.js'
 import '../styles/routes.css'
 
 // The Chief signs off a document: uses the saved signature (or draws one, optionally saving it),
 // stamps "APPROVED" with signature, name, title and date onto the PDF, and hands back the signed
 // file. Documents without a PDF are signed off in PULIS only.
 export default function SignOffDialog({ doc, onSign, onClose }) {
+  useEscapeKey(onClose)
   const { account, updateAccount } = useSession()
   const [redraw, setRedraw] = useState(!account.signature)
   const [drawn, setDrawn] = useState(null)
@@ -33,7 +35,7 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
         file = new File([blob], signedName(doc.file.name), { type: 'application/pdf' })
       }
       if (redraw && remember) updateAccount({ signature })
-      onSign(file)
+      await onSign(file)
     } catch (err) {
       console.error(err)
       setError("Couldn't stamp the PDF. Try again, or check that the file opens.")
