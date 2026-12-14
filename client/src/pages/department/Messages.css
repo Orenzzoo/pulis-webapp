@@ -148,6 +148,7 @@
   min-width: 0;
   border: none;
   outline: none;
+  box-shadow: none;
   background: none;
   font: inherit;
   font-size: 0.9rem;
