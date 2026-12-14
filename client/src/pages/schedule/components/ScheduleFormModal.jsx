@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { fmtHour } from '../../admin/utils/time.js'
 import { daysBetween, fitDays, fmtRange, MAX_DAYS, MIN_DAYS, rangeProblem, startingDays } from '../../../utils/schedule.js'
 import { nextShift, SHIFT_COLORS, suggestRange } from '../utils/scheduleForm.js'
@@ -10,6 +11,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 // day of the one before it, repeated, so only the changes need picking. Changing dates keeps the
 // days still in range.
 export default function ScheduleFormModal({ schedule, schedules, today, onSave, onClose }) {
+  useEscapeKey(onClose)
   const editing = Boolean(schedule)
   const previous = schedules.filter((s) => s.id !== schedule?.id).at(-1)
   const [range] = useState(() => (editing ? [schedule.start, schedule.end] : suggestRange(schedules, today)))

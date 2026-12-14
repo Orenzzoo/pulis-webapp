@@ -52,8 +52,11 @@ export default function AttendancePage() {
   // stays in view until the next click instead of vanishing mid roll call.
   const filterKey = filter ? `${date}|${shift.id}|${filter}` : null
   const [picked, setPicked] = useState({ key: null, ids: [] })
-  if (filterKey && picked.key !== filterKey) {
-    setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
+  if (picked.key !== filterKey) {
+    setPicked({
+      key: filterKey,
+      ids: filter ? crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) : [],
+    })
   }
   const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
 
