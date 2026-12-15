@@ -21,8 +21,8 @@
 Today the station moves documents on paper. Memos, reports and personnel records are filed by hand,
 and a department that needs a file from another department walks over to ask for it. PULIS replaces
 that with one web app: departments store documents digitally, request files from each other, and get
-them back through the system. The plan is to log every upload, download and release, so the station
-can see who moved what and when. That audit log is not built yet.
+them back through the system. Every upload, download, release, schedule edit, attendance mark and
+account change is written to a read-only audit log so the station can see who moved what and when.
 
 The station will run it for real, so security and reliability matter more than looks.
 
@@ -89,14 +89,14 @@ data: the table below.
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Documents, requests, paths, the Chief's memos and orders, messages, accounts and the audit log are live on Supabase when `client/.env` is set (`client/src/records/`, `client/src/messages/`). Announcements, operations, PCR, duty schedules (`client/src/schedule/`) and attendance still run on mock stores in memory (#19). |
-| Database & storage (`supabase/`) | Live on dev Supabase: 24 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), the `manage-accounts` Edge Function, and mock seed (`supabase/migrations/001–010`, `seed.sql`). |
+| Frontend (`client/`) | All stores — documents, requests, paths, Chief issuances, messages, accounts, audit log, announcements, operations, PCR, duty schedules (`client/src/schedule/`), and attendance/personnel issues — are live on Supabase when `client/.env` is set, with automatic in-memory mock fallback when `client/.env` is absent. |
+| Database & storage (`supabase/`) | Live on dev Supabase: 27 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), the `manage-accounts` Edge Function, and mock seed (`supabase/migrations/001–014`, `seed.sql`). |
 | Login (`client/src/session/`) | Live Supabase Auth + `public.profiles` when `client/.env` is set; automatic mock fallback when absent. |
 | Deployment | Staff use Vercel (`pulis-webapp.vercel.app`; not serving yet, its production branch and root folder still need setting). Dev Supabase holds mock data only. |
 
 Pages read and write through role and shared stores (`client/src/records/`, `messages/`,
-`pages/*/store/`). Auth is wired to Supabase; the remaining stores still run on mock data until
-their slices land, so pages stay the same while each store swaps over.
+`schedule/`, `announcements/`, `pages/*/store/`). Every live store has a `Live*` provider for
+Supabase and a `Mock*` fallback for offline work and CI.
 
 Line numbers in this README refer to the files on `develop`. If one is off, the file has moved on; fix
 the README.
@@ -124,7 +124,11 @@ supabase/
                   RLS helpers moved out of the public API (004),
                   documents/requests/paths functions, file access rules, live updates (005),
                   requests between any two departments (006), live messages (007),
-                  memos and orders the Chief issues to departments (008)
+                  memos and orders the Chief issues to departments (008),
+                  live accounts + profiles RLS hardening (009),
+                  sealed audit log + RPC writers (010),
+                  live announcements (011), live operations & PCR reports (012),
+                  live duty schedules (013), live admin attendance & personnel issues (014)
   seed.sql        mock departments, shift batches, ops sectors and sample personnel
 docs/
   PRD-PULIS-MVP.md          what version 1 must do, and the questions still open
