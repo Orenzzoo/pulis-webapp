@@ -4,7 +4,7 @@ import { isSupabaseEnabled, supabase } from '../lib/supabase.js'
 import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
 import { isInvalidCredentialsError, MIN_PASSWORD } from './password.js'
-import { mapProfileRow, toAuthEmail } from './profileMap.js'
+import { buildSelfProfilePatch, mapProfileRow, toAuthEmail } from './profileMap.js'
 
 const KEY = 'pulis.userId'
 const PROFILE_SELECT =
@@ -119,17 +119,14 @@ export default function SessionProvider({ children }) {
         },
         async updateAccount(fields) {
           if (!liveAccount) return
-          const patch = {}
-          if (fields.rank !== undefined) patch.rank = fields.rank
-          if (fields.firstName !== undefined) patch.first_name = fields.firstName
-          if (fields.lastName !== undefined) patch.last_name = fields.lastName
-          if (fields.username !== undefined) patch.username = fields.username
-          if (fields.email !== undefined) patch.email = fields.email
-          if (fields.mobile !== undefined) patch.mobile = fields.mobile
-
-          const { error } = await supabase.from('profiles').update(patch).eq('id', liveAccount.id)
-          if (error) throw new Error(error.message)
-          setLiveAccount((prev) => (prev ? { ...prev, ...fields } : prev))
+          const { username: _lockedUsername, ...safeFields } = fields ?? {}
+          void _lockedUsername
+          const patch = buildSelfProfilePatch(safeFields)
+          if (Object.keys(patch).length > 0) {
+            const { error } = await supabase.from('profiles').update(patch).eq('id', liveAccount.id)
+            if (error) throw new Error(error.message)
+          }
+          setLiveAccount((prev) => (prev ? { ...prev, ...safeFields } : prev))
         },
         async completePasswordReset(newPassword) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
@@ -217,7 +214,9 @@ export default function SessionProvider({ children }) {
         save(null)
       },
       updateAccount(fields) {
-        setUsers((list) => list.map((u) => (u.id === userId ? { ...u, ...fields } : u)))
+        const { username: _lockedUsername, ...safeFields } = fields ?? {}
+        void _lockedUsername
+        setUsers((list) => list.map((u) => (u.id === userId ? { ...u, ...safeFields } : u)))
       },
       async completePasswordReset(newPassword) {
         const trimmed = (newPassword ?? '').trim()

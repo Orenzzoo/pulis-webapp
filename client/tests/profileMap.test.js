@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mapProfileRow, toAuthEmail } from '../src/session/profileMap.js'
+import { buildSelfProfilePatch, mapProfileRow, toAuthEmail } from '../src/session/profileMap.js'
 
 test('bare usernames expand to @pulis.local while full emails pass through', () => {
   assert.equal(toAuthEmail('ops.staff'), 'ops.staff@pulis.local')
@@ -39,4 +39,29 @@ test('profile rows map to the account shape used by routes and layouts', () => {
     home: '/clearance',
     mustReset: true,
   })
+})
+
+test('buildSelfProfilePatch keeps editable profile fields and omits locked columns like username and role', () => {
+  const patch = buildSelfProfilePatch({
+    rank: 'PSSg',
+    firstName: 'Mark',
+    lastName: 'Santos',
+    username: 'spoofed.user',
+    role: 'sysadmin',
+    departmentId: 'dept-other',
+    isActive: false,
+    email: 'mark@pulis.local',
+    mobile: '09171234567',
+  })
+
+  assert.deepEqual(patch, {
+    rank: 'PSSg',
+    first_name: 'Mark',
+    last_name: 'Santos',
+    email: 'mark@pulis.local',
+    mobile: '09171234567',
+  })
+  assert.equal('username' in patch, false)
+  assert.equal('role' in patch, false)
+  assert.deepEqual(buildSelfProfilePatch({ username: 'only.locked' }), {})
 })

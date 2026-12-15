@@ -10,7 +10,6 @@ function ProfileForm({ account, onSave, onClose }) {
     rank: account.rank,
     firstName: account.firstName,
     lastName: account.lastName,
-    username: account.username,
     email: account.email,
     mobile: account.mobile,
   })
@@ -28,7 +27,6 @@ function ProfileForm({ account, onSave, onClose }) {
   const errors = {
     firstName: !form.firstName.trim() && 'Required',
     lastName: !form.lastName.trim() && 'Required',
-    username: !/^[a-z0-9._]{3,}$/i.test(form.username) && 'At least 3 letters, numbers, dots or underscores',
     email: form.email && !/^\S+@\S+\.\S+$/.test(form.email) && 'Enter a valid email',
     mobile: form.mobile && !/^(\+63|0)9\d{9}$/.test(form.mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX',
   }
@@ -82,10 +80,10 @@ function ProfileForm({ account, onSave, onClose }) {
             {err('lastName') && <em>{errors.lastName}</em>}
           </label>
         </div>
-        <label className={err('username') ? 'is-invalid' : ''}>
+        <label>
           Username
-          <input value={form.username} onChange={set('username')} autoComplete="username" />
-          {err('username') && <em>{errors.username}</em>}
+          <input value={account.username} disabled readOnly />
+          <small>Only an Admin can change your username.</small>
         </label>
         <div className="form__row">
           <label className={err('email') ? 'is-invalid' : ''}>

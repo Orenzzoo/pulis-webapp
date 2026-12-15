@@ -39,3 +39,15 @@ export function mapProfileRow(row) {
     mustReset: Boolean(row.must_reset),
   }
 }
+
+// Self-service profile edits allowed by 009_accounts_live.sql (profiles_update_self).
+// Username stays locked so public.profiles.username never drifts from auth.users.email.
+export function buildSelfProfilePatch(fields = {}) {
+  const patch = {}
+  if (fields.rank !== undefined) patch.rank = fields.rank
+  if (fields.firstName !== undefined) patch.first_name = fields.firstName
+  if (fields.lastName !== undefined) patch.last_name = fields.lastName
+  if (fields.email !== undefined) patch.email = fields.email
+  if (fields.mobile !== undefined) patch.mobile = fields.mobile
+  return patch
+}
