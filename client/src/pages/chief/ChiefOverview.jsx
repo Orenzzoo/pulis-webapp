@@ -168,7 +168,7 @@ export default function ChiefOverview() {
           <AttentionTable
             rows={rows.slice(0, 6)}
             now={now}
-            onOpenRequest={(r) => navigate(`/chief/documents?view=requests&id=${r.id}`)}
+            onOpenRequest={(r) => navigate(`/chief/requests?id=${r.id}`)}
           />
         </section>
       </main>

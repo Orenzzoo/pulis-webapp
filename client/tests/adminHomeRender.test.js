@@ -9,14 +9,14 @@ import { after, before, test } from 'node:test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { createServer } from 'vite'
+import { createSsrServer } from './support/ssrServer.js'
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 let vite
 const load = (path) => vite.ssrLoadModule(path).then((mod) => mod.default ?? mod)
 
 before(async () => {
-  vite = await createServer({ root, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false } })
+  vite = await createSsrServer(root)
 })
 after(() => vite?.close())
 
@@ -92,7 +92,7 @@ const eight = [
 
 test('requests panel shows the first page, a count and how many more there are', async () => {
   const AdminHomeRequests = await load('/src/pages/admin/components/AdminHomeRequests.jsx')
-  const html = render(h(AdminHomeRequests, { requests: eight, now: NOW, requestsPath: '/admin/documents?view=requests' }))
+  const html = render(h(AdminHomeRequests, { requests: eight, now: NOW, requestsPath: '/admin/requests' }))
   assert.equal((html.match(/<li>/g) ?? []).length, 6)
   assert.match(text(html), /Showing 6 of 8 Show 2 more/)
   assert.match(text(html), /Overdue · Yesterday/)

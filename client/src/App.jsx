@@ -21,6 +21,7 @@ const PcrLayout = lazy(() => import('./pages/pcr/PcrLayout.jsx'))
 const DailyReportPage = lazy(() => import('./pages/pcr/DailyReportPage.jsx'))
 const PcrReportsPage = lazy(() => import('./pages/pcr/ReportsPage.jsx'))
 const DeptDocumentsPage = lazy(() => import('./pages/department/DeptDocumentsPage.jsx'))
+const RequestsModule = lazy(() => import('./components/records/RequestsModule.jsx'))
 const MessagesPage = lazy(() => import('./pages/department/MessagesPage.jsx'))
 const AnnouncementsPage = lazy(() => import('./pages/department/AnnouncementsPage.jsx'))
 const DepartmentLayout = lazy(() => import('./pages/department/DepartmentLayout.jsx'))
@@ -39,7 +40,6 @@ export default function App() {
           <Route path="/" element={<Login />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
-            {/* Requests moved into Documents; keep old links working */}
             <Route path="requests" element={<RequestsPage />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="attendance" element={<AttendancePage />} />
@@ -53,6 +53,7 @@ export default function App() {
             <Route index element={<InterventionsPage />} />
             <Route path="reports" element={<OpsReportsPage />} />
             <Route path="schedule" element={<SchedulePage canEdit />} />
+            <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
@@ -60,14 +61,16 @@ export default function App() {
           <Route path="/pcr" element={<PcrLayout />}>
             <Route index element={<DailyReportPage />} />
             <Route path="reports" element={<PcrReportsPage />} />
+            <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
           </Route>
-          {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home; Inves also has Forms */}
+          {/* Logistics, Police Clearance, TOC, Inves, HRAU, WCPD: Documents is home, Requests beside it; Inves also has Forms */}
           {DEPARTMENT_ROLES.map(({ slug, role }) => (
             <Route key={slug} path={`/${slug}`} element={<DepartmentLayout role={role} base={`/${slug}`} hasForms={slug in DEPARTMENT_FORMS} />}>
               <Route index element={<DeptDocumentsPage />} />
+              <Route path="requests" element={<RequestsModule />} />
               {DEPARTMENT_FORMS[slug] && <Route path="forms" element={<FormsPage forms={DEPARTMENT_FORMS[slug]} base={`/${slug}`} />} />}
               <Route path="messages" element={<MessagesPage />} />
               <Route path="announcements" element={<AnnouncementsPage />} />
@@ -76,6 +79,7 @@ export default function App() {
           {/* Chief of Police: the whole station, read-only */}
           <Route path="/chief" element={<ChiefLayout />}>
             <Route index element={<ChiefOverview />} />
+            <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage stationWide />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="operations" element={<OpsReportsPage readOnly />} />

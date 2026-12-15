@@ -5,6 +5,8 @@ import DocumentPreviewSurface from './DocumentPreviewSurface.jsx'
 import WorkspaceDialog from './WorkspaceDialog.jsx'
 import './WorkspaceDocumentDialogs.css'
 
+// A file the browser can't preview inline (a live storage link, a .docx) gets an Open link
+// instead, so nothing the old View link opened is lost.
 export default function DocumentAttachment({ file, onView, onDownload }) {
   const [previewing, setPreviewing] = useState(false)
   const previewButton = useRef(null)
@@ -29,6 +31,11 @@ export default function DocumentAttachment({ file, onView, onDownload }) {
               <button type="button" className="btn btn--ghost" ref={previewButton} onClick={() => { onView?.(); setPreviewing(true) }}>
                 <Eye size={15} aria-hidden="true" /> Preview
               </button>
+            )}
+            {!documentPreviewKind(file) && file.url && (
+              <a className="btn btn--ghost" href={file.url} onClick={onView} target="_blank" rel="noreferrer">
+                <ExternalLink size={15} aria-hidden="true" /> Open
+              </a>
             )}
             <a className="btn btn--ghost" href={file.url} onClick={onDownload} download={file.name}>
               <Download size={15} aria-hidden="true" /> Download

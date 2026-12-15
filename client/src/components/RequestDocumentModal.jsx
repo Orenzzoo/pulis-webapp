@@ -1,14 +1,12 @@
-import WorkspaceDialog from './WorkspaceDialog.jsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { dateInputToIso, todayInput } from '../utils/date.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
 
 // A department asks another department for a document. That department prepares it and
 // releases it back. `choices`: the departments that can be asked (not this one, not the Chief).
-export default function RequestDocumentModal({ department, requester, choices, onCreate, onClose, workspace = false }) {
-  // The workspace dialog handles Escape itself (its cancel event).
-  useEscapeKey(onClose, !workspace)
+export default function RequestDocumentModal({ department, requester, choices, onCreate, onClose }) {
+  useEscapeKey(onClose)
   const [form, setForm] = useState({
     to: choices.includes('Admin Dept') ? 'Admin Dept' : '',
     title: '',
@@ -19,6 +17,8 @@ export default function RequestDocumentModal({ department, requester, choices, o
   const [tried, setTried] = useState(false)
   // Saving can fail on the server (connection, file type); keep the form open and say why.
   const [sending, setSending] = useState(false)
+  // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
+  const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
 
   const set = (key) => (e) =>
@@ -36,6 +36,8 @@ export default function RequestDocumentModal({ department, requester, choices, o
     e.preventDefault()
     setTried(true)
     if (!valid) return
+    if (inFlight.current) return
+    inFlight.current = true
     setSending(true)
     setFailed('')
     try {
@@ -51,18 +53,19 @@ export default function RequestDocumentModal({ department, requester, choices, o
     } catch (err) {
       setFailed(err.message)
       setSending(false)
+      inFlight.current = false
     }
   }
 
   const card = (
       <form
-        className={workspace ? 'modal__card new-request-sheet' : 'modal__card'}
-        onMouseDown={workspace ? undefined : (e) => e.stopPropagation()}
+        className="modal__card"
+        onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
         noValidate
-        role={workspace ? undefined : "dialog"}
-        aria-modal={workspace ? undefined : "true"}
-        aria-labelledby={workspace ? undefined : "request-doc-title"}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="request-doc-title"
       >
         <header className="modal__head">
           <div>
@@ -87,7 +90,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
           </label>
           <label className={err('title') ? 'is-invalid' : ''}>
             Document needed
-            <input value={form.title} onChange={set('title')} placeholder={workspace ? 'e.g. Certificate of Employment' : 'e.g. Certificate of Employment – Pat Juan Reyes'} autoFocus />
+            <input value={form.title} onChange={set('title')} placeholder="e.g. Certificate of Employment – Pat Juan Reyes" autoFocus />
             {err('title') && <em>{errors.title}</em>}
           </label>
           <label>
@@ -115,9 +118,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
         </footer>
       </form>
   )
-  return workspace ? (
-    <WorkspaceDialog labelledBy="request-doc-title" onClose={onClose}>{card}</WorkspaceDialog>
-  ) : (
+  return (
     <div className="modal" onMouseDown={onClose}>
       {card}
     </div>

@@ -5,6 +5,7 @@ import SignaturePad from './SignaturePad.jsx'
 import { useSession } from '../session/useSession.js'
 import { displayName } from '../utils/account.js'
 import { isPdf, signedName, stampSignature } from '../utils/signPdf.js'
+import { usePendingAction } from '../utils/usePendingAction.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
 import '../styles/routes.css'
 
@@ -17,30 +18,36 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
   const [redraw, setRedraw] = useState(!account.signature)
   const [drawn, setDrawn] = useState(null)
   const [remember, setRemember] = useState(true)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Locked per document (utils/actionLocks.js): closing this dialog mid-sign and opening it again,
+  // or reopening the inspector, still shows it signing and can't start a second sign-off.
+  const { busy: locked, error: failed, run, clearError } = usePendingAction(`document:${doc.id}`)
+  const busy = Boolean(locked)
 
   const signature = redraw ? drawn : account.signature
   const pdf = isPdf(doc.file)
 
-  async function sign() {
+  function sign() {
+    if (busy) return
     if (!signature) return setError('Draw your signature first.')
-    setBusy(true)
     setError('')
-    try {
+    // Success closes the dialog (the document moves on). A failure the store reports in its own
+    // notice leaves it open: the Chief can try again without drawing the signature again.
+    return run('sign', async () => {
       let file = null
       if (pdf) {
         const date = new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })
-        const blob = await stampSignature(doc.file.url, { signature, name: displayName(account), title: 'Chief of Police', date })
-        file = new File([blob], signedName(doc.file.name), { type: 'application/pdf' })
+        try {
+          const blob = await stampSignature(doc.file.url, { signature, name: displayName(account), title: 'Chief of Police', date })
+          file = new File([blob], signedName(doc.file.name), { type: 'application/pdf' })
+        } catch (err) {
+          console.error(err)
+          throw new Error("Couldn't stamp the PDF. Try again, or check that the file opens.", { cause: err })
+        }
       }
       if (redraw && remember) updateAccount({ signature })
       await onSign(file)
-    } catch (err) {
-      console.error(err)
-      setError("Couldn't stamp the PDF. Try again, or check that the file opens.")
-      setBusy(false)
-    }
+    })
   }
 
   return createPortal(
@@ -80,13 +87,13 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
               ? `"APPROVED", your signature, ${displayName(account)}, Chief of Police and today's date go on the last page of ${doc.file.name}. Then it goes back to ${doc.department} to print.`
               : `This record has no PDF attached, so PULIS records your sign-off without stamping a file. Then it goes back to ${doc.department}.`}
           </p>
-          {error && <p className="form__error">{error}</p>}
+          {(error || failed) && <p className="form__error" role="alert">{error || failed}</p>}
         </div>
 
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={() => { clearError(); onClose() }}>Cancel</button>
           <button type="button" className="btn btn--primary" onClick={sign} disabled={busy || !signature}>
-            <PenLine size={15} /> {busy ? 'Signing…' : 'Sign off'}
+            <PenLine size={15} /> {locked === 'sign' ? 'Signing…' : 'Sign off'}
           </button>
         </footer>
       </div>

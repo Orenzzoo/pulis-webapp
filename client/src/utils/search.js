@@ -100,8 +100,9 @@ export function documentItems(documents, { mine, seesAll, docsPath, typeLabel, r
 }
 
 // The Chief sees every request. Everyone else sees the ones they sent and the ones they were
-// asked for (Admin's are both in its Requests tab).
-export function requestItems(requests, { mine, seesAll, docsPath }) {
+// asked for. With a Requests page (`requestsPath`) a result opens there, in the box it is in;
+// without one it opens the old Documents tab, which redirects.
+export function requestItems(requests, { mine, seesAll, docsPath, requestsPath }) {
   const isAdmin = mine === 'Admin Dept'
   const isChief = seesAll && !isAdmin
   return requests
@@ -109,14 +110,17 @@ export function requestItems(requests, { mine, seesAll, docsPath }) {
     .map((r) => {
       const asked = r.to === mine
       const view = isChief || isAdmin || !asked ? 'requests' : 'asked'
-      const tab = isChief ? 'All requests' : isAdmin ? 'Requests' : asked ? 'Asked of us' : 'Our requests'
+      const us = isAdmin ? 'Admin' : 'us'
+      const tab = requestsPath
+        ? (isChief ? 'All requests' : asked ? `Asked of ${us}` : `Sent by ${us}`)
+        : (isChief ? 'All requests' : isAdmin ? 'Requests' : asked ? 'Asked of us' : 'Our requests')
       return {
         key: `req:${r.id}`,
         group: 'requests',
         title: r.title,
         meta: `${r.id} · ${r.department} → ${r.to} · ${r.requester}`,
-        where: ['Documents', tab],
-        to: withQuery(docsPath, { view, id: r.id }),
+        where: [requestsPath ? 'Requests' : 'Documents', tab],
+        to: requestsPath ? withQuery(requestsPath, { id: r.id }) : withQuery(docsPath, { view, id: r.id }),
         text: haystack(r.id, r.title, r.department, r.to, r.requester),
       }
     })
@@ -217,6 +221,7 @@ export function pcrReportItems(reports, reportsPath, label) {
 export function buildSearchItems({ nav, account, documents, requests, docTypes, chatParties, threads, mine, announcements }) {
   const path = (label) => nav.find((n) => n.label === label && n.to)?.to
   const docsPath = path('Documents')
+  const requestsPath = path('Requests')
   const messagesPath = path('Messages')
   const announcementsPath = path('Announcements')
   const isChief = account.role === 'Chief'
@@ -225,6 +230,7 @@ export function buildSearchItems({ nav, account, documents, requests, docTypes, 
     mine: account.department,
     seesAll: account.role === 'Admin' || isChief,
     docsPath,
+    requestsPath,
     typeLabel: (id) => typeMap.get(id) ?? id,
     received: new Set(receivedBy(documents, requests, account.department).map((d) => d.id)),
   }

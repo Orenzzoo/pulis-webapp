@@ -53,7 +53,7 @@ export default function AdminHomeRequests({ requests, now, requestsPath }) {
         {shown.map(({ request }) => {
           const due = dueLabel(request, now)
           return (
-          <li key={request.id}><Link to={requestsPath + '&id=' + encodeURIComponent(request.id)}>
+          <li key={request.id}><Link to={requestsPath + '?id=' + encodeURIComponent(request.id)}>
             <span><strong>{request.title}</strong><small>{request.department} · {request.requester}</small></span>
             <span className={'home-status home-status--' + request.status}>{REQUEST_STATUS[request.status]}</span>
             <time dateTime={request.due} className={DUE_CLASS[due.tone]}>{due.text}</time>

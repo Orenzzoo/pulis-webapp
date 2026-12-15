@@ -1,4 +1,4 @@
-import { CalendarRange, ClipboardList, FileText, LayoutDashboard, Mail, Megaphone, ScrollText, Siren } from 'lucide-react'
+import { CalendarRange, ClipboardList, FileText, Inbox, LayoutDashboard, Mail, Megaphone, ScrollText, Siren } from 'lucide-react'
 import AdminStoreProvider from '../admin/store/AdminStoreProvider.jsx'
 import OpsStoreProvider from '../operations/store/OpsStoreProvider.jsx'
 import PcrStoreProvider from '../pcr/store/PcrStoreProvider.jsx'
@@ -17,6 +17,7 @@ const NAV = [
   { group: 'Station', label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
   { group: 'Station', label: 'Schedule', Icon: CalendarRange, to: '/chief/schedule' },
   { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
+  { group: 'Records & communication', label: 'Requests', Icon: Inbox, to: '/chief/requests' },
   { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/chief/messages', badge: 'messages' },
   { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/chief/announcements' },
   { group: 'Oversight', label: 'Audit log', Icon: ScrollText, to: '/chief/audit-log' },

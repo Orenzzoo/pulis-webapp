@@ -1,0 +1,354 @@
+/* Concept B Requests and Documents: a list pane and an inspector, shared by every role.
+   The layout follows the page's own width (container queries), so the sidebar counts:
+   - 900px and up: inspector column beside the list (400px), a placeholder when nothing is open;
+   - 640-899px: the inspector is a sheet over the list from the right, with a scrim;
+   - under 640px: the inspector replaces the page, with a Back button. */
+.recmod {
+  container: recmod / inline-size;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: var(--concept-content-width);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+
+.recmod__wrap {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ---------- Page header ---------- */
+.recmod__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.recmod__head h1 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.25; letter-spacing: -.012em; }
+.recmod__head p { max-width: 70ch; margin: 2px 0 0; color: var(--muted); font-size: .86rem; }
+.recmod__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.recmod__actions .btn {
+  height: 34px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: .86rem;
+  font-weight: 500;
+}
+.recmod__actions .btn--primary { font-weight: 600; }
+
+/* ---------- Banner and feedback ---------- */
+.recmod__banner,
+.recmod__feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: .86rem;
+}
+.recmod__banner {
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2, var(--text));
+}
+.recmod__banner > svg { color: var(--accent-text); }
+.recmod__banner .btn { margin-inline-start: auto; }
+.recmod__feedback { background: var(--ok-soft); color: var(--ok); font-weight: 500; }
+
+/* ---------- List pane ---------- */
+.recmod__ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.recmod .recmod__list,
+.recmod .recmod__placeholder {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.recmod__list:focus { outline: none; }
+.recmod__list:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.recmod__tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+.recmod__tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .88rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.recmod__tabs button:hover { color: var(--text); }
+.recmod__tabs button.is-active { box-shadow: inset 0 -2px 0 var(--gold, #f2c14e); color: var(--text); font-weight: 600; }
+.recmod__count {
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--track);
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.recmod__count.is-alert { background: var(--warn-soft); color: var(--warn); }
+.recmod__fresh { color: var(--accent-text); font-size: .74rem; font-style: normal; font-weight: 600; }
+
+.recmod__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.recmod__chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.recmod__chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.recmod__chips button:hover { background: var(--hover); color: var(--text); }
+.recmod__chips button[aria-pressed='true'] { border-color: transparent; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.recmod__chips span { font-size: .72rem; font-variant-numeric: tabular-nums; }
+.recmod .recmod__scope { height: 30px; max-width: 220px; padding: 0 8px; border-color: var(--border); border-radius: var(--radius-sm); font-size: .84rem; line-height: 1; }
+.recmod__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 250px;
+  max-width: 100%;
+  height: 30px;
+  margin-inline-start: auto;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--faint);
+}
+.recmod__search:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+.recmod__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .84rem;
+  box-shadow: none;
+}
+
+/* ---------- Rows ---------- */
+.recrows { margin: 0; padding: 0; list-style: none; }
+.recrow {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recrows li:last-child .recrow { border-bottom: 0; }
+.recrow:hover { background: var(--hover); }
+.recrow.is-selected { background: var(--selected); box-shadow: inset 2px 0 0 var(--gold, #f2c14e); }
+.recrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.recrow__dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; }
+.recrow.is-new .recrow__dot { background: var(--accent); }
+.recrow__main { display: grid; gap: 2px; min-width: 0; }
+.recrow__main strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.recrow__main small { display: block; color: var(--faint); font-size: .78rem; line-height: 1.4; }
+.recrow__id { font-family: var(--font-mono); font-size: .74rem; }
+.recrow__newmark { margin-inline-end: 6px; color: var(--accent-text); font-weight: 600; }
+.recrow__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.recrow__chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; align-items: center; }
+.recrow__due { color: var(--muted); font-size: .78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.recrow__due.is-overdue { color: var(--danger); font-weight: 600; }
+
+.recmod__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 48px var(--space-4);
+  color: var(--faint);
+  text-align: center;
+}
+.recmod__empty p { margin: 0; font-size: .88rem; }
+.recmod__placeholder {
+  padding: 56px var(--space-6) !important;
+  color: var(--faint);
+  font-size: .86rem;
+  text-align: center;
+}
+.recmod__placeholder strong { display: block; margin-bottom: 4px; color: var(--muted); font-size: .92rem; }
+
+.recmod__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The forms grid sits inside the list pane here. */
+.recmod .formgroups { padding: var(--space-3) var(--space-4) var(--space-4); }
+
+/* ---------- Inspector ---------- */
+.recmod__inspector { min-width: 0; }
+.recmod__scrim,
+.recmod__back { display: none; }
+
+/* The shared detail panels become the inspector: no sticky offset of their own. */
+.recmod__inspector > .detail {
+  position: sticky;
+  top: calc(var(--shell-header-height, 52px) + var(--space-4));
+  max-height: calc(100dvh - var(--shell-header-height, 52px) - var(--space-8));
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.recmod__inspector .detail__head h2 { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.recmod__inspector .detail__head h2:focus { outline: none; }
+.recmod__inspector .detail__head h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Attachment (DocumentAttachment): the file, Preview / Open / Download, and the preview window.
+   Concept B is its only user, so its styles live here. */
+.recmod .document-attachment { display: grid; gap: var(--space-2); }
+.recmod .document-attachment h3 { margin: 0; }
+.recmod .document-attachment__file {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.recmod .document-attachment__file svg { flex: none; margin-top: 1px; color: var(--muted); }
+.recmod .document-attachment__file strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.recmod .document-attachment__file small { display: block; color: var(--muted); font-size: .78rem; }
+.recmod .document-attachment__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.recmod .document-attachment__actions .btn { height: 32px; padding: 0 var(--space-3); font-size: .84rem; }
+.recmod .detail__signed { margin: 0; color: var(--muted); font-size: .8rem; }
+.recmod .detail__signed a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+/* The preview opens in a native <dialog> (WorkspaceDialog): fill the screen like .modal does. */
+.recmod .workspace-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+.recmod .workspace-dialog:not([open]) { display: none; }
+.recmod .workspace-dialog::backdrop { background: transparent; }
+.recmod .document-preview-window {
+  width: min(920px, 100%);
+  height: min(800px, calc(100dvh - 32px));
+  max-height: none;
+}
+.recmod .document-preview-window .document-preview-surface { background: var(--surface-2); }
+.recmod .document-preview-surface__hint { color: var(--muted); font-size: .78rem; }
+
+/* ---------- Tablet: sheet over the list ---------- */
+@container recmod (max-width: 899px) {
+  .recmod__ws { grid-template-columns: minmax(0, 1fr); }
+  .recmod__placeholder { display: none; }
+  .has-sel .recmod__scrim {
+    display: block;
+    position: fixed;
+    inset: var(--shell-header-height, 52px) 0 0;
+    z-index: 30;
+    border: 0;
+    background: var(--scrim);
+  }
+  .has-sel .recmod__inspector {
+    position: fixed;
+    top: var(--shell-header-height, 52px);
+    right: 0;
+    bottom: 0;
+    z-index: 31;
+    width: min(440px, 94vw);
+  }
+  .has-sel .recmod__inspector > .detail {
+    position: static;
+    height: 100%;
+    max-height: none;
+    border-radius: var(--radius) 0 0 0;
+    box-shadow: var(--shadow-lg);
+  }
+  /* A sheet over a busy list needs to be nearly solid, even in glass. */
+  :root[data-glass] .has-sel .recmod__inspector > .detail {
+    background: color-mix(in srgb, var(--surface-solid, #fff) 92%, transparent);
+  }
+  .recmod__search { width: 200px; }
+}
+
+/* ---------- Phone: the inspector is the page ---------- */
+@container recmod (max-width: 639px) {
+  .recmod__wrap { gap: var(--space-3); }
+  .recmod__actions { width: 100%; }
+  .recmod__actions .btn { flex: 1; height: 44px; }
+  .recmod__search { width: 100%; height: 40px; margin-inline-start: 0; }
+  .recmod .recmod__scope { max-width: none; flex: 1; height: 40px; }
+  .recmod__chips button { height: 34px; }
+  .recrow { grid-template-columns: 8px minmax(0, 1fr); padding: 12px; }
+  .recrow__side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .recrow__chips { justify-content: flex-start; }
+
+  .has-sel .recmod__head,
+  .has-sel .recmod__banner,
+  .has-sel .recmod__feedback,
+  .has-sel .recmod__list,
+  .has-sel .recmod__scrim { display: none; }
+  .has-sel .recmod__inspector { position: static; width: auto; }
+  .has-sel .recmod__inspector > .detail { height: auto; border-radius: var(--radius); box-shadow: none; }
+  .recmod__back { display: inline-flex; margin-bottom: var(--space-3); height: 40px; }
+  .recmod__inspector .detail__head .modal__close { display: none; }
+  .recmod__inspector .detail__actions .btn,
+  .recmod .document-attachment__actions .btn { flex: 1; min-height: 44px; }
+}
+
+@media (max-width: 699px) {
+  .recmod { padding: var(--space-4) var(--space-3) var(--space-6); }
+}

@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
-import { ClipboardList, FileText, History, Mail, Megaphone } from 'lucide-react'
 import { useRef } from 'react'
-import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import PcrStoreProvider from './store/PcrStoreProvider.jsx'
 import RoleShell from '../../components/RoleShell.jsx'
 import { usePcrSearch } from './utils/usePcrSearch.js'
@@ -9,21 +8,13 @@ import { ClassicBackNotice } from '../../components/WorkspaceNavigation.jsx'
 import WorkspaceShell from '../../components/WorkspaceShell.jsx'
 import { LayoutSwitchGuardContext } from '../../components/layoutSwitchGuard.js'
 import RequireRole from '../../session/RequireRole.jsx'
-import { usesWorkspace } from '../../utils/workspaceNavigation.js'
-import { CLASSIC_PAGES, WORKSPACE_NAV } from './utils/navigation.js'
+import { retiredWorkspaceRedirect, usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { CLASSIC_PAGES, RETIRED_WORKSPACE_PAGES, SHELL_NAV, WORKSPACE_NAV } from './utils/navigation.js'
 // Base styles (top bar, cards, buttons, forms, modal) still live with the admin pages.
 import '../admin/Admin.css'
 import '../admin/Requests.css'
 import '../admin/Documents.css'
 import '../../styles/report-page.css'
-
-const NAV = [
-  { group: 'Reports', label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
-  { group: 'Reports', label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
-  { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'documents' },
-  { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/pcr/messages', badge: 'messages' },
-  { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/pcr/announcements', badge: 'announcements' },
-]
 
 function pagePath(pathname) {
   let path = pathname
@@ -43,20 +34,23 @@ export default function PcrLayout() {
   const workspace = usesWorkspace(params)
   // React Router decodes the path, matches it case-insensitively and ignores a trailing slash; so
   // does the notice.
-  const page = CLASSIC_PAGES[pagePath(useLocation().pathname)]
+  const location = useLocation()
+  const page = CLASSIC_PAGES[pagePath(location.pathname)]
+  // Legacy Workspace links to Documents or Requests open the Concept B page (history entry replaced).
+  const retired = retiredWorkspaceRedirect(location, RETIRED_WORKSPACE_PAGES)
   const switchGuard = useRef(null)
 
   return (
     <RequireRole role="PCR">
       <PcrStoreProvider>
         <LayoutSwitchGuardContext.Provider value={switchGuard}>
-          {workspace ? (
+          {retired ? <Navigate to={retired} replace /> : workspace ? (
             <WorkspaceShell title="PCR" label="PCR workspace" homeLabel="PULIS PCR" destinations={WORKSPACE_NAV}
               useSearchExtras={usePcrSearch}>
               <Suspense fallback={<div className="route-loading" role="status">Loading…</div>}><Outlet /></Suspense>
             </WorkspaceShell>
           ) : (
-            <RoleShell nav={NAV} useSearchExtras={usePcrSearch} notice={page && <ClassicBackNotice page={page} home="/pcr" />} />
+            <RoleShell nav={SHELL_NAV} useSearchExtras={usePcrSearch} notice={page && <ClassicBackNotice page={page} home="/pcr" />} />
           )}
         </LayoutSwitchGuardContext.Provider>
       </PcrStoreProvider>

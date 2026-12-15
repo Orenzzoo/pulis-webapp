@@ -48,6 +48,15 @@ test('requests link to the tab they are in, and departments only see their own',
   // Admin finds what it was asked for or sent; the Chief finds everything.
   assert.equal(requestItems(reqs, { mine: 'Admin Dept', seesAll: true, docsPath: '/admin/documents' }).length, 2)
   assert.equal(requestItems(reqs, { mine: 'Office of the Chief', seesAll: true, docsPath: '/chief/documents' }).length, 3)
+
+  // With a Requests page, results open there; the page picks the box the request is in.
+  const paged = requestItems(reqs, { mine: 'Inves Dept', seesAll: false, docsPath: '/inves', requestsPath: '/inves/requests' })
+  assert.deepEqual(paged.map((i) => [i.where.join(' / '), i.to]), [
+    ['Requests / Sent by us', '/inves/requests?id=REQ-1'],
+    ['Requests / Asked of us', '/inves/requests?id=REQ-3'],
+  ])
+  const admin = requestItems(reqs, { mine: 'Admin Dept', seesAll: true, docsPath: '/admin/documents', requestsPath: '/admin/requests' })
+  assert.deepEqual(admin.map((i) => i.where[1]), ['Asked of Admin', 'Asked of Admin'])
 })
 
 test('a person opens on their batch in Attendance', () => {

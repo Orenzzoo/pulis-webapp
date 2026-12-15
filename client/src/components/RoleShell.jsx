@@ -9,6 +9,7 @@ import { useUnreadAnnouncements } from '../announcements/useAnnouncements.js'
 import { useRecords } from '../records/useRecords.js'
 import { useActivity } from '../records/useActivity.js'
 import { useSession } from '../session/useSession.js'
+import { askedOf, isOpen } from '../utils/requests.js'
 import { waitingFor } from '../utils/routes.js'
 import '../styles/shell.css'
 
@@ -37,16 +38,23 @@ export default function RoleShell({ nav, useSearchExtras, notice }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { account } = useSession()
-  const { documents } = useRecords()
+  const { documents, requests } = useRecords()
   const { fresh } = useActivity()
+  // Documents: what changed since you looked plus what waits at your stop. Requests have their
+  // own page: open requests asked of you, plus requests that changed since you looked.
   const documentsBadge = useMemo(() => {
     const waiting = waitingFor(documents, account.department)
-    return new Set([...fresh.map((item) => item.id), ...waiting.map((item) => item.id)]).size
+    return new Set([...fresh.filter((item) => item.kind === 'document').map((item) => item.id), ...waiting.map((item) => item.id)]).size
   }, [documents, account.department, fresh])
+  const requestsBadge = useMemo(() => {
+    const open = askedOf(requests, account.department).filter(isOpen)
+    return new Set([...fresh.filter((item) => item.kind === 'request').map((item) => item.id), ...open.map((item) => item.id)]).size
+  }, [requests, account.department, fresh])
   const unread = {
     messages: useUnreadMessages(),
     announcements: useUnreadAnnouncements(),
     documents: documentsBadge,
+    requests: requestsBadge,
   }
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerKey, setDrawerKey] = useState(null)

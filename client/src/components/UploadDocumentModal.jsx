@@ -1,16 +1,13 @@
-import WorkspaceDialog from './WorkspaceDialog.jsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FileUp, X } from 'lucide-react'
 import RoutePicker from './RoutePicker.jsx'
 import { fmtSize, UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../utils/documents.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
-import './WorkspaceDocumentDialogs.css'
 
 const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
-export default function UploadDocumentModal({ department, docTypes, onUpload, onClose, workspace = false }) {
-  // The workspace dialog handles Escape itself (its cancel event).
-  useEscapeKey(onClose, !workspace)
+export default function UploadDocumentModal({ department, docTypes, onUpload, onClose }) {
+  useEscapeKey(onClose)
   const [form, setForm] = useState({ title: '', type: docTypes[0]?.id ?? '', refNo: '', notes: '' })
   const [file, setFile] = useState(null)
   const [routing, setRouting] = useState(false)
@@ -18,6 +15,8 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
   const [tried, setTried] = useState(false)
   // Saving can fail on the server (connection, file type); keep the form open and say why.
   const [sending, setSending] = useState(false)
+  // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
+  const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -47,6 +46,8 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     e.preventDefault()
     setTried(true)
     if (!valid) return
+    if (inFlight.current) return
+    inFlight.current = true
     setSending(true)
     setFailed('')
     try {
@@ -54,17 +55,18 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     } catch (err) {
       setFailed(err.message)
       setSending(false)
+      inFlight.current = false
     }
   }
 
   const card = (
       <form
-        className={workspace ? 'modal__card document-upload-window' : 'modal__card'}
+        className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
-        role={workspace ? undefined : "dialog"}
-        aria-modal={workspace ? undefined : "true"}
-        aria-labelledby={workspace ? undefined : "upload-title"}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upload-title"
       >
         <header className="modal__head">
           <div>
@@ -74,9 +76,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
                 ? 'It goes along the path you set below.'
                 : department === 'Admin Dept'
                   ? 'It is filed under Admin Dept as released.'
-                  : workspace
-                    ? `New documents start in Admin review under ${department}.`
-                    : `It goes to Admin for review under ${department}.`}
+                  : `It goes to Admin for review under ${department}.`}
             </p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
@@ -86,7 +86,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
 
         <div className="form">
           <label className={`dropzone ${err('file') ? 'is-invalid' : ''} ${file ? 'has-file' : ''}`}>
-            <input type="file" accept={UPLOAD_ACCEPT} onChange={pickFile} aria-label={workspace ? 'Choose a file' : undefined} aria-invalid={Boolean(err('file'))} />
+            <input type="file" accept={UPLOAD_ACCEPT} onChange={pickFile} aria-invalid={Boolean(err('file'))} />
             <FileUp size={22} />
             {file ? (
               <span>
@@ -142,9 +142,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
         </footer>
       </form>
   )
-  return workspace ? (
-    <WorkspaceDialog labelledBy="upload-title" onClose={onClose}>{card}</WorkspaceDialog>
-  ) : (
+  return (
     <div className="modal" onMouseDown={onClose}>
       {card}
     </div>

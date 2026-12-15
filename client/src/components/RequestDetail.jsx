@@ -3,10 +3,14 @@ import { Download, FileText, X } from 'lucide-react'
 import { logAuditEvent } from '../lib/audit.js'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
+import { usePendingAction, useRecordForm } from '../utils/usePendingAction.js'
 
 // Release form: attach an existing document, upload a new one, or mark released physically.
+// Each way of releasing is a store action; while it runs the form is locked, and if it fails the
+// form stays as filled in with the reason shown.
 function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCancel }) {
-  const [sending, setSending] = useState(false)
+  const { busy, error: failed, run } = usePendingAction(`request:${request.id}`)
+  const sending = Boolean(busy)
   const [mode, setMode] = useState('existing')
   const [docId, setDocId] = useState('')
   const [file, setFile] = useState(null)
@@ -16,21 +20,14 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   const [error, setError] = useState('')
 
   function submit() {
-    if (mode === 'existing') {
-      if (!docId) return setError('Choose the document to release.')
-      return onRelease(docId)
-    }
-    if (mode === 'upload') {
-      if (!file) return setError('Choose a file to upload.')
-      setError('')
-      setSending(true)
-      return onUpload({ type, title: request.title, refNo: refNo.trim() }, file).catch((err) => {
-        setError(err.message)
-        setSending(false)
-      })
-    }
-    if (!physical) return setError('Tick the box to confirm the paper copy was handed over.')
-    return onRelease(null)
+    if (sending) return
+    if (mode === 'existing' && !docId) return setError('Choose the document to release.')
+    if (mode === 'upload' && !file) return setError('Choose a file to upload.')
+    if (mode === 'physical' && !physical) return setError('Tick the box to confirm the paper copy was handed over.')
+    setError('')
+    return run(mode, () => (mode === 'upload'
+      ? onUpload({ type, title: request.title, refNo: refNo.trim() }, file)
+      : onRelease(mode === 'existing' ? docId : null)))
   }
 
   const pick = (m) => () => {
@@ -41,9 +38,9 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   return (
     <div className="release">
       <div className="release__modes" role="group" aria-label="Release method">
-        <button aria-pressed={mode === 'existing'} onClick={pick('existing')} autoFocus>From PULIS</button>
-        <button aria-pressed={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
-        <button aria-pressed={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
+        <button aria-pressed={mode === 'existing'} onClick={pick('existing')} disabled={sending} autoFocus>From PULIS</button>
+        <button aria-pressed={mode === 'upload'} onClick={pick('upload')} disabled={sending}>Upload file</button>
+        <button aria-pressed={mode === 'physical'} onClick={pick('physical')} disabled={sending}>Paper copy</button>
       </div>
 
       {mode === 'existing' && (
@@ -88,34 +85,39 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
         </label>
       )}
 
-      {error && <p className="form__error" role="alert">{error}</p>}
+      {(error || failed) && <p className="form__error" role="alert">{error || failed}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit} disabled={sending}>{sending ? 'Uploading…' : 'Confirm release'}</button>
+        <button className="btn btn--ghost" onClick={onCancel} disabled={sending}>Cancel</button>
+        <button className="btn btn--primary" onClick={submit} disabled={sending} aria-busy={sending}>
+          {busy === 'upload' ? 'Uploading…' : sending ? 'Releasing…' : 'Confirm release'}
+        </button>
       </div>
     </div>
   )
 }
 
-function DeclineForm({ onDecline, onCancel }) {
+function DeclineForm({ lockKey, onDecline, onCancel }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const { busy, error: failed, run } = usePendingAction(lockKey)
 
   function submit() {
+    if (busy) return
     if (!reason.trim()) return setError('Give a reason so the requester knows why.')
-    onDecline(reason.trim())
+    setError('')
+    run('decline', () => onDecline(reason.trim()))
   }
 
   return (
     <div className="release">
       <label>
         Reason for declining
-        <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+        <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} readOnly={Boolean(busy)} autoFocus />
       </label>
-      {error && <p className="form__error" role="alert">{error}</p>}
+      {(error || failed) && <p className="form__error" role="alert">{error || failed}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--danger" onClick={submit}>Decline request</button>
+        <button className="btn btn--ghost" onClick={onCancel} disabled={Boolean(busy)}>Cancel</button>
+        <button className="btn btn--danger" onClick={submit} disabled={Boolean(busy)} aria-busy={Boolean(busy)}>{busy ? 'Declining…' : 'Decline request'}</button>
       </div>
     </div>
   )
@@ -124,8 +126,15 @@ function DeclineForm({ onDecline, onCancel }) {
 // A request the signed-in department was asked for: start, release or decline it.
 // `store` is useRecords() (or the Admin store, which includes it). `mine` is the asked
 // department; it can release one of its own documents (Admin: any document).
-export default function RequestDetail({ request, documents, store, mine, onClose, workspace = false }) {
-  const [mode, setMode] = useState(null) // null | 'release' | 'decline'
+export default function RequestDetail({ request, documents, store, mine, onClose }) {
+  // null | 'release' | 'decline'; closes itself once the release or decline goes through.
+  const [mode, openMode, closeMode] = useRecordForm(request.history.length)
+  const lockKey = `request:${request.id}`
+  const { busy, error: failed, run } = usePendingAction(lockKey, {
+    version: request.history.length,
+    onSuccess: (name) => name === 'start' && heading.current?.focus(),
+  })
+  const releasing = busy === 'existing' || busy === 'physical' || busy === 'upload'
   const heading = useRef(null)
   const trigger = useRef(null)
   const released = documents.find((d) => d.id === request.documentId)
@@ -145,16 +154,11 @@ export default function RequestDetail({ request, documents, store, mine, onClose
 
   function openForm(event, nextMode) {
     trigger.current = event.currentTarget
-    setMode(nextMode)
-  }
-
-  async function upload(fields, file) {
-    await store.releaseWithFile(request.id, fields, file)
-    setMode(null)
+    openMode(nextMode)
   }
 
   return (
-    <aside className={workspace ? 'detail request-detail' : 'detail'} aria-label={`Request ${request.id}`}>
+    <aside className="detail" aria-label={`Request ${request.id}`}>
       <header className="detail__head">
         <div>
           <small>{request.id}</small>
@@ -168,7 +172,7 @@ export default function RequestDetail({ request, documents, store, mine, onClose
         </button>
       </header>
 
-      {!workspace && <RequestFacts request={request} overdue={overdue} />}
+      <RequestFacts request={request} overdue={overdue} />
 
       {request.status === 'released' && (
         <div className="detail__result">
@@ -202,26 +206,27 @@ export default function RequestDetail({ request, documents, store, mine, onClose
         </div>
       )}
 
+      {isOpen(request) && mode === null && failed && <p className="form__error" role="alert">{failed}</p>}
       {isOpen(request) && mode === null && (
         <div className="detail__actions">
           {request.status === 'pending' && (
             <button
-              className={`btn ${workspace ? 'btn--primary' : 'btn--ghost'}`}
-              onClick={() => {
-                store.startRequest(request.id)
-                heading.current?.focus()
-              }}
+              className="btn btn--ghost"
+              disabled={Boolean(busy)}
+              aria-busy={busy === 'start'}
+              onClick={() => run('start', () => store.startRequest(request.id))}
             >
-              Start preparing
+              {busy === 'start' ? 'Starting…' : 'Start preparing'}
             </button>
           )}
           <button
-            className={`btn ${workspace && request.status === 'pending' ? 'btn--ghost' : 'btn--primary'}`}
+            className="btn btn--primary"
+            disabled={Boolean(busy)}
             onClick={(event) => openForm(event, 'release')}
           >
-            Release
+            {releasing ? 'Releasing…' : 'Release'}
           </button>
-          <button className="btn btn--ghost btn--ghost-danger" onClick={(event) => openForm(event, 'decline')}>Decline</button>
+          <button className="btn btn--ghost btn--ghost-danger" disabled={Boolean(busy)} onClick={(event) => openForm(event, 'decline')}>{busy === 'decline' ? 'Declining…' : 'Decline'}</button>
         </div>
       )}
 
@@ -230,38 +235,22 @@ export default function RequestDetail({ request, documents, store, mine, onClose
           request={request}
           documents={releasable}
           docTypes={store.docTypes}
-          onRelease={(docId) => {
-            store.releaseRequest(request.id, docId)
-            setMode(null)
-          }}
-          onUpload={upload}
-          onCancel={() => setMode(null)}
+          onRelease={(docId) => store.releaseRequest(request.id, docId)}
+          onUpload={(fields, file) => store.releaseWithFile(request.id, fields, file)}
+          onCancel={closeMode}
         />
       )}
 
       {mode === 'decline' && (
         <DeclineForm
-          onDecline={(reason) => {
-            store.declineRequest(request.id, reason)
-            setMode(null)
-          }}
-          onCancel={() => setMode(null)}
+          lockKey={lockKey}
+          onDecline={(reason) => store.declineRequest(request.id, reason)}
+          onCancel={closeMode}
         />
       )}
 
-      {workspace && <RequestFacts request={request} overdue={overdue} />}
-
-      {workspace ? (
-        <section className="record-history">
-          <h3 className="detail__history-title">History</h3>
-          <RequestHistory history={request.history} />
-        </section>
-      ) : (
-        <>
-          <h3 className="panel__title detail__history-title">History</h3>
-          <RequestHistory history={request.history} />
-        </>
-      )}
+      <h3 className="panel__title detail__history-title">History</h3>
+      <RequestHistory history={request.history} />
     </aside>
   )
 }

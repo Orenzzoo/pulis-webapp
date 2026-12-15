@@ -1,7 +1,6 @@
 // Lightweight metadata for every fillable form so Admin and Chief routes never download the full
 // field/PDF block definitions (~105 kB) until someone opens a form in FormFillModal.
-// `sections` repeats a form's first section titles for the workspace template thumbnails;
-// formCatalog.test.js checks they still match the full definitions.
+// formCatalog.test.js checks each entry still matches its full definition.
 export const FORM_CATEGORIES = ['Reports', 'Personnel', 'Memos and letters', 'Legal documents']
 
 export const FORM_CATALOG = [
@@ -68,7 +67,6 @@ export const FORM_CATALOG = [
     category: 'Reports',
     docType: 'report',
     fieldCount: 104,
-    sections: ['Item A – Reporting person', 'Item B – Suspect', 'For children in conflict with the law'],
   },
   {
     id: 'ppf',
@@ -77,7 +75,6 @@ export const FORM_CATALOG = [
     category: 'Personnel',
     docType: 'personnel_record',
     fieldCount: 79,
-    sections: ['I. General information', 'II. Appointment and experience / TIG data', 'III–IV. Education and career courses'],
   },
   {
     id: 'pcoperf-2a',
@@ -86,7 +83,6 @@ export const FORM_CATALOG = [
     category: 'Personnel',
     docType: 'personnel_record',
     fieldCount: 23,
-    sections: ['Rating period', 'Ratee', 'Parts I and II: rate each indicator from 1 to 5'],
   },
   {
     id: 'saln',
@@ -95,7 +91,6 @@ export const FORM_CATALOG = [
     category: 'Personnel',
     docType: 'personnel_record',
     fieldCount: 28,
-    sections: ['Declarant', 'Spouse', 'Children, assets and liabilities'],
   },
   {
     id: 'prbs',
@@ -104,7 +99,6 @@ export const FORM_CATALOG = [
     category: 'Personnel',
     docType: 'personnel_record',
     fieldCount: 45,
-    sections: ['Pensioner\'s information', 'If retiree', 'If survivor or transferee: principal retiree'],
   },
   {
     id: 'integrity-pledge',
@@ -153,7 +147,6 @@ export const FORM_CATALOG = [
     category: 'Legal documents',
     docType: 'issue_document',
     fieldCount: 23,
-    sections: ['Vendor', 'Vendee', 'Sale'],
   },
 ]
 

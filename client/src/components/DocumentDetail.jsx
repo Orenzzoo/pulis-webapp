@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
-import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import IssuedPanel from './IssuedPanel.jsx'
 import { logAuditEvent } from '../lib/audit.js'
 import { isIssued } from '../utils/issuances.js'
 import { fmtWhen } from '../utils/date.js'
-import { canDecline, DOC_STATUS, docSteps, fmtSize, NEXT_STEP } from '../utils/documents.js'
+import { canDecline, DOC_STATUS, docSteps, NEXT_STEP } from '../utils/documents.js'
 import DocumentAttachment from './DocumentAttachment.jsx'
 import RoutePanel from './RoutePanel.jsx'
+import { usePendingAction, useRecordForm } from '../utils/usePendingAction.js'
 
 // In review -> Validating -> Approved/Declined -> Released
 function StatusTracker({ doc }) {
@@ -29,28 +30,36 @@ function StatusTracker({ doc }) {
 // A document sent along a path shows the path instead of Admin's review steps; `mine` and
 // `routeActions` ({ onApprove, onReturn, onResend, onPrinted }) let the right department act on it.
 // A memo or order from the Chief shows who it went to; `onAcknowledge` lets a recipient confirm it.
-export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, workspace = false, onAcknowledge }) {
+export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, onClose, mine, routeActions = {}, onAcknowledge }) {
   const routed = Boolean(doc.route)
   const issued = isIssued(doc)
-  const [declining, setDeclining] = useState(false)
+  // The decline form closes itself once the decline goes through; a failure keeps the reason.
+  const [form, openForm, closeForm] = useRecordForm(doc.history.length)
+  const declining = form === 'decline'
+  const { busy, error: failed, run, clearError } = usePendingAction(`document:${doc.id}`, {
+    version: doc.history.length,
+    // Focus moves only once the document has changed, not when the store reported a failure.
+    onSuccess: (name) => name === 'decline' && heading.current?.focus(),
+  })
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const heading = useRef(null)
-  const declineButton = useRef(null)
   const next = NEXT_STEP[doc.status]
 
   function decline() {
+    if (busy) return
     if (!reason.trim()) return setError('Give a reason so the uploader knows what to fix.')
-    onDecline(reason.trim())
-    setDeclining(false)
-    if (workspace) heading.current?.focus()
+    setError('')
+    run('decline', () => onDecline(reason.trim()))
+  }
+
+  function advance() {
+    run(next.to === 'released' ? 'released' : 'advance', onAdvance)
   }
 
   function cancelDecline() {
-    setDeclining(false)
-    if (!workspace) return
-    setError('')
-    requestAnimationFrame(() => declineButton.current?.focus({ preventScroll: true }))
+    closeForm()
+    clearError()
   }
 
   // Admin's review steps don't apply once a document is on a path.
@@ -62,35 +71,37 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
           rows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'document-decline-error' : undefined}
+          readOnly={Boolean(busy)}
+          aria-invalid={Boolean(error || failed)}
+          aria-describedby={error || failed ? 'document-decline-error' : undefined}
           autoFocus
         />
       </label>
-      {error && <p className="form__error" id="document-decline-error" role="alert">{error}</p>}
+      {(error || failed) && <p className="form__error" id="document-decline-error" role="alert">{error || failed}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={cancelDecline}>Cancel</button>
-        <button className="btn btn--danger" onClick={decline}>Decline document</button>
+        <button className="btn btn--ghost" onClick={cancelDecline} disabled={Boolean(busy)}>Cancel</button>
+        <button className="btn btn--danger" onClick={decline} disabled={Boolean(busy)} aria-busy={Boolean(busy)}>{busy ? 'Declining…' : 'Decline document'}</button>
       </div>
     </div>
   ) : (next || canDecline(doc)) && (
-    <div className="detail__actions">
-      {next && (
-        <button className="btn btn--primary" onClick={() => {
-          onAdvance()
-          if (workspace && next.to === 'released') heading.current?.focus()
-        }}>{next.label}</button>
-      )}
-      {canDecline(doc) && (
-        <button ref={declineButton} className="btn btn--ghost btn--ghost-danger" onClick={() => setDeclining(true)}>Decline</button>
-      )}
-    </div>
+    <>
+      {failed && <p className="form__error" role="alert">{failed}</p>}
+      <div className="detail__actions">
+        {next && (
+          <button className="btn btn--primary" onClick={advance} disabled={Boolean(busy)} aria-busy={busy === 'advance' || busy === 'released'}>
+            {busy === 'advance' || busy === 'released' ? 'Saving…' : next.label}
+          </button>
+        )}
+        {canDecline(doc) && (
+          <button className="btn btn--ghost btn--ghost-danger" disabled={Boolean(busy)} onClick={() => openForm('decline')}>{busy === 'decline' ? 'Declining…' : 'Decline'}</button>
+        )}
+      </div>
+    </>
   )
 
-  // Classic appends this to the file size, so it leads with a separator; the workspace shows it alone.
-  const signedNote = (lead) => doc.originalFile && (
+  const signedNote = () => doc.originalFile && (
     <>
-      {lead ? ' · Signed by the Chief · ' : 'Signed by the Chief · '}
+      Signed by the Chief ·{' '}
       <a href={doc.originalFile.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })} target="_blank" rel="noreferrer">unsigned original</a>
     </>
   )
@@ -110,12 +121,12 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
   )
 
   return (
-    <aside className={`detail${workspace ? ' document-detail--workspace' : ''}`} aria-label={`Document ${doc.id}`}>
+    <aside className="detail" aria-label={`Document ${doc.id}`}>
       <header className="detail__head">
         <div>
           <small>{doc.refNo ? `${doc.id} · ${doc.refNo}` : doc.id}</small>
-          <h2 ref={heading} tabIndex={workspace ? -1 : undefined}>{doc.title}</h2>
-          <span className={`status status--${doc.status}`} role={workspace ? 'status' : undefined}>{DOC_STATUS[doc.status]}</span>
+          <h2 ref={heading}>{doc.title}</h2>
+          <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
         </div>
         <button className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
@@ -138,28 +149,12 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         <StatusTracker doc={doc} />
       )}
 
-      {workspace && reviewActions}
-      <DocumentFacts doc={doc} typeLabel={typeLabel} issued={issued} workspace={workspace} />
+      <DocumentFacts doc={doc} typeLabel={typeLabel} issued={issued} />
 
-      {workspace ? <><DocumentAttachment file={doc.file} onView={() => doc.dbId && logAuditEvent('document.view', doc.dbId)} onDownload={() => doc.dbId && logAuditEvent('document.download', doc.dbId)} />{doc.originalFile && <p className="detail__signed">{signedNote(false)}</p>}</> : (
-        <div className="docfile">
-          <FileText size={20} />
-          {doc.file ? (
-            <>
-              <span>
-                <strong>{doc.file.name}</strong>
-                <small>{fmtSize(doc.file.size)}{signedNote(true)}</small>
-              </span>
-              <a className="btn btn--ghost btn--sm" href={doc.file.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId)} target="_blank" rel="noreferrer">
-                <ExternalLink size={14} /> View
-              </a>
-              <a className="btn btn--ghost btn--sm" href={doc.file.url} onClick={() => doc.dbId && logAuditEvent('document.download', doc.dbId)} download={doc.file.name} aria-label="Download" title="Download">
-                <Download size={14} />
-              </a>
-            </>
-          ) : <span><strong>Sample record</strong><small>No file attached in this demo data.</small></span>}
-        </div>
-      )}
+      {/* Previews the file inline, with a link that opens files the browser can't preview here
+          (live storage links) in a new tab. */}
+      <DocumentAttachment file={doc.file} onView={() => doc.dbId && logAuditEvent('document.view', doc.dbId)} onDownload={() => doc.dbId && logAuditEvent('document.download', doc.dbId)} />
+      {doc.originalFile && <p className="detail__signed">{signedNote()}</p>}
 
       {!routed && doc.status === 'declined' && (
         <div className="detail__result detail__result--declined">
@@ -167,14 +162,14 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
         </div>
       )}
 
-      {!workspace && reviewActions}
-      {workspace ? <section className="record-history">{history}</section> : history}
+      {reviewActions}
+      {history}
     </aside>
   )
 }
 
-function DocumentFacts({ doc, typeLabel, issued, workspace }) {
-  const facts = (
+function DocumentFacts({ doc, typeLabel, issued }) {
+  return (
     <dl className="detail__facts">
         <dt>Type</dt>
         <dd>{typeLabel}</dd>
@@ -192,10 +187,4 @@ function DocumentFacts({ doc, typeLabel, issued, workspace }) {
         )}
     </dl>
   )
-  return workspace ? (
-    <section>
-      <h3 className="detail__section-heading">Document details</h3>
-      {facts}
-    </section>
-  ) : facts
 }

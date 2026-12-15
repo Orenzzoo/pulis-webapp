@@ -5,8 +5,8 @@
 
 .workspace :is(.workspace-chrome-button, .workspace-icon-button, .workspace-original, .profile__trigger,
   .menu__item, .modal__close, .workspace-nav a, .workspace-appearance label,
-  .record-filters button, .record-back, .document-view-nav a, .segmented button, .release__modes button,
-  .template-choice, .teamlist button, .ops-sector-options label > span),
+  .record-filters button, .segmented button, .teamlist button,
+  .ops-sector-options label > span),
 .workspace-login :is(.workspace-original, .signin__reveal, .workspace-appearance label) {
   transition: background-color var(--workspace-transition), color var(--workspace-transition),
     border-color var(--workspace-transition);
@@ -18,7 +18,7 @@
 }
 
 :is(.workspace, .workspace-login) :is(.workspace-search, .form input, .form select, .form textarea,
-  .release input, .release textarea, .release select, .document-department select, .signin__field input) {
+  .release input, .release textarea, .release select, .signin__field input) {
   transition: border-color var(--workspace-transition);
 }
 
@@ -29,20 +29,8 @@
 }
 
 .workspace .workspace-nav-panel,
-.workspace .workspace-account-menu,
-.workspace .record-inspector {
+.workspace .workspace-account-menu {
   animation: workspace-reveal var(--workspace-motion-enter) var(--workspace-motion-ease);
-}
-
-.workspace .document-view-nav a:active { background: var(--workspace-pressed); }
-.workspace .document-view-nav a[aria-current='page']:hover {
-  background: var(--blue-soft);
-}
-
-.workspace .workspace-dialog > .new-request-sheet {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

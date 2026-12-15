@@ -15,7 +15,7 @@ import './AdminHome.css'
 
 const attendancePath = '/admin/attendance'
 const documentsPath = '/admin/documents'
-const requestsPath = '/admin/documents?view=requests'
+const requestsPath = '/admin/requests'
 
 const issueTone = { AWOL: 'danger', Incident: 'info', Leave: 'warn', Admin: 'neutral' }
 // Home borrows the shared .tag pills: the .status--* pills live in Documents.css, which only
@@ -68,7 +68,7 @@ export default function AdminDashboard() {
         </div>
         <div className="home-actions">
           <Link className="btn btn--ghost" to={attendancePath}><ClipboardCheck size={16} aria-hidden="true" /> Take attendance</Link>
-          <Link className="btn btn--primary" to={requestsPath + '&new=1'}><Plus size={16} aria-hidden="true" /> Log walk-in request</Link>
+          <Link className="btn btn--primary" to={requestsPath + '?new=1'}><Plus size={16} aria-hidden="true" /> Log walk-in request</Link>
         </div>
       </header>
       {/* Live mode only: without today's roll call the counts below would read as zeros. */}

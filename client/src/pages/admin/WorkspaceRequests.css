@@ -15,14 +15,7 @@
   line-height: var(--workspace-leading-control);
   font-variant-numeric: tabular-nums;
 }
-.workspace-row-flags { display: flex; flex-wrap: wrap; gap: 0 var(--space-8); }
-.workspace-row-flags small { font-weight: var(--workspace-weight-semibold); }
-.workspace-row-flags .workspace-overdue { color: var(--danger); }
-.workspace-row-flags .workspace-urgent { color: var(--warn); }
 .workspace-row-due-label { display: none; }
-.request-detail .detail__head .status { margin-inline-end: var(--space-4); }
-.request-detail .detail__facts { margin: 0; }
-.request-detail .detail__history { padding-block-end: var(--space-4); }
 
 @container (max-width: 33rem) {
   .workspace-queue .record-columns { display: none; }

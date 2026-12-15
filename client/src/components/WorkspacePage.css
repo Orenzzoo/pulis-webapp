@@ -151,22 +151,10 @@
   font-size: var(--workspace-text);
 }
 .workspace .detail__facts dd { font-weight: 500; }
-.workspace .detail__facts dd, .workspace .detail__result { overflow-wrap: anywhere; }
-.workspace .detail__result { flex-wrap: wrap; border-color: var(--border); }
+.workspace .detail__facts dd { overflow-wrap: anywhere; }
 .workspace .detail__history-title { margin: 0 0 -4px; color: var(--ink); font-size: var(--workspace-text); line-height: var(--workspace-leading-row); letter-spacing: normal; text-transform: none; }
-.workspace .detail__history { gap: 11px; margin-left: 3px; padding-left: 13px; border-left-width: 1px; }
-.workspace .detail__history li { font-size: var(--workspace-text); }
-.workspace .detail__history li strong { font-weight: var(--workspace-weight-semibold); line-height: var(--workspace-leading-row); }
-.workspace .detail__history li::before { left: -17px; width: 7px; height: 7px; border: 1px solid var(--workspace-thumb); background: var(--workspace-inspector); }
-.workspace .detail__history li:first-child::before { background: var(--workspace-thumb); }
-.workspace .detail__history small { font-size: var(--workspace-text-meta); line-height: var(--workspace-leading-meta); }
 .workspace .status { min-width: 0; padding: 0; background: none; font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); font-weight: var(--workspace-weight-semibold); white-space: normal; }
 .workspace .status::before { width: 5px; height: 5px; flex: none; }
-.workspace .status--approved { color: var(--ok); }
-.workspace .release__modes { border: 1px solid var(--border); border-radius: var(--radius); background: var(--workspace-control); }
-.workspace .release__modes button { min-height: var(--workspace-control-height); border: 1px solid transparent; border-radius: var(--radius-sm); font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
-.workspace .release__modes button:hover { background: var(--workspace-hover); }
-.workspace .release__modes button[aria-pressed='true'] { border-color: var(--workspace-control-border); background: var(--surface); color: var(--ink); box-shadow: none; }
 
 @media (forced-colors: active) {
   .workspace-page-scroll { scrollbar-color: auto; scrollbar-width: auto; }

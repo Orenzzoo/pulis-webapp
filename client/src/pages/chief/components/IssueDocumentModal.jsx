@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FilePen, FileUp, X } from 'lucide-react'
 import FormFillModal from '../../admin/components/FormFillModal.jsx'
 import { useAdminStore } from '../../admin/store/useAdminStore.js'
@@ -19,6 +19,8 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
   const [filling, setFilling] = useState(null) // a form template while the Chief fills it in
   const [tried, setTried] = useState(false)
   const [sending, setSending] = useState(false)
+  // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
+  const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -49,6 +51,8 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
     e.preventDefault()
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
+    if (inFlight.current) return
+    inFlight.current = true
     setSending(true)
     setFailed('')
     try {
@@ -57,6 +61,7 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
     } catch (error) {
       setFailed(error.message)
       setSending(false)
+      inFlight.current = false
     }
   }
 

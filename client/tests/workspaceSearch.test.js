@@ -40,7 +40,7 @@ function itemsFor(account, nav, mine) {
 const keys = (items, group) => items.filter((i) => i.group === group).map((i) => i.key)
 
 test('Admin searches every document and the requests asked of it', () => {
-  const items = itemsFor({ role: 'Admin', department: ADMIN }, searchNav(admin.WORKSPACE_NAV), ADMIN)
+  const items = itemsFor({ role: 'Admin', department: ADMIN }, admin.NAV, ADMIN)
   assert.deepEqual(keys(items, 'documents'), ['doc:DOC-1', 'doc:DOC-2', 'doc:DOC-3'])
   assert.deepEqual(keys(items, 'requests'), ['req:REQ-1', 'req:REQ-2'])
 })
@@ -87,20 +87,17 @@ test('the Chief searches station-wide, like the Chief pages', () => {
 })
 
 test('workspace pages keep the workspace layout in search results', () => {
-  assert.deepEqual(searchTarget('/admin/documents?view=approvals&id=DOC-1', admin.WORKSPACE_NAV), {
-    pathname: '/admin/documents',
-    search: 'view=approvals&id=DOC-1&layout=workspace',
-  })
   assert.equal(searchTarget('/operations/reports?id=INT-1', ops.WORKSPACE_NAV).search, 'id=INT-1&layout=workspace')
   assert.equal(searchTarget('/pcr/reports?id=R-1', pcr.WORKSPACE_NAV).search, 'id=R-1&layout=workspace')
 })
 
-test('Classic-only pages open Classic with from=workspace and no layout', () => {
-  const person = searchTarget('/admin/attendance?batch=alpha&person=P-1', admin.WORKSPACE_NAV)
-  assert.equal(person.pathname, '/admin/attendance')
-  const params = new URLSearchParams(person.search)
+test('Concept B pages open without the layout, with from=workspace for the way back', () => {
+  const doc = searchTarget('/operations/documents?view=approvals&id=DOC-1', ops.WORKSPACE_NAV)
+  assert.equal(doc.pathname, '/operations/documents')
+  const params = new URLSearchParams(doc.search)
   assert.equal(params.get('from'), 'workspace')
-  assert.equal(params.get('person'), 'P-1')
+  assert.equal(params.get('id'), 'DOC-1')
+  assert.equal(params.get('view'), 'approvals')
   assert.equal(params.has('layout'), false)
   assert.equal(cameFromWorkspace(params), true)
 
@@ -110,19 +107,12 @@ test('Classic-only pages open Classic with from=workspace and no layout', () => 
   assert.equal(new URLSearchParams(searchTarget('/pcr/announcements', pcr.WORKSPACE_NAV).search).has('layout'), false)
 })
 
-test('Attendance is a Classic hand-off in the Admin workspace, with a back notice', () => {
-  const entry = admin.WORKSPACE_NAV.find((d) => d.to === '/admin/attendance')
-  assert.equal(entry.title, 'Attendance')
-  assert.equal(entry.classic, true)
-  assert.equal(admin.CLASSIC_PAGES['/admin/attendance'], 'Attendance')
-})
-
 test('the workspace nav feeds the shared search as labels', () => {
   assert.deepEqual(searchNav([{ title: 'Overview', to: '/admin' }, { title: 'Requests', to: '/admin/requests' }]),
     [{ label: 'Overview', to: '/admin' }, { label: 'Requests', to: '/admin/requests' }])
-  const pages = itemsFor({ role: 'Admin', department: ADMIN }, searchNav(admin.WORKSPACE_NAV), ADMIN).filter((i) => i.group === 'pages')
-  assert.ok(pages.some((p) => p.title === 'Attendance'))
-  assert.equal(groupResults(searchItems(pages, 'attend'))[0].id, 'pages')
+  const pages = itemsFor({ role: 'Operations', department: OPS }, searchNav(ops.WORKSPACE_NAV), OPS).filter((i) => i.group === 'pages')
+  assert.ok(pages.some((p) => p.title === 'Schedule'))
+  assert.equal(groupResults(searchItems(pages, 'sched'))[0].id, 'pages')
 })
 
 test('the result count is announced', () => {
@@ -130,4 +120,20 @@ test('the result count is announced', () => {
   assert.match(resultsSummary({ showing: true, results: [], query: ' zz ' }), /No results for zz\./)
   assert.match(resultsSummary({ showing: true, results: [{}], query: 'a' }), /^1 result\./)
   assert.match(resultsSummary({ showing: true, results: [{}, {}], query: 'a' }), /^2 results\./)
+})
+
+test('PCR\'s sidebar lists Requests with its badge, and search opens requests there', () => {
+  const entry = pcr.SHELL_NAV.find((n) => n.label === 'Requests')
+  assert.deepEqual([entry.to, entry.badge], ['/pcr/requests', 'requests'])
+  const PCR = 'PCR Dept'
+  const asked = [
+    { id: 'REQ-7', title: 'Patrol log copy', department: OPS, to: PCR, requester: 'PLt Sample' },
+    { id: 'REQ-8', title: 'Outreach photos', department: PCR, to: ADMIN, requester: 'PCpl Sample' },
+  ]
+  const items = buildSearchItems({ nav: pcr.SHELL_NAV, account: { role: 'PCR', department: PCR }, documents: [], requests: asked,
+    docTypes, chatParties, threads: {}, mine: PCR, announcements: [] })
+  assert.deepEqual(items.filter((i) => i.group === 'requests').map((i) => [i.to, i.where.join(' / ')]), [
+    ['/pcr/requests?id=REQ-7', 'Requests / Asked of us'],
+    ['/pcr/requests?id=REQ-8', 'Requests / Sent by us'],
+  ])
 })

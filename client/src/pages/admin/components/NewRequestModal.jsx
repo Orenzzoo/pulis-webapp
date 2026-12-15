@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
 
 // Classic view: the same native modal dialog, so focus stays inside and Escape closes it.
@@ -28,7 +27,7 @@ function OriginalRequestDialog({ onClose, children }) {
 
 // Both views use a native <dialog>, whose cancel event closes on Escape, so no separate Escape
 // listener is needed here.
-export default function NewRequestModal({ departments, onCreate, onClose, workspace = false }) {
+export default function NewRequestModal({ departments, onCreate, onClose }) {
   const [form, setForm] = useState({
     title: '',
     department: '',
@@ -39,6 +38,8 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
   const [tried, setTried] = useState(false)
   // Saving can fail on the server (connection, file type); keep the form open and say why.
   const [sending, setSending] = useState(false)
+  // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
+  const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
 
   const set = (key) => (e) =>
@@ -60,6 +61,8 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
       e.currentTarget.elements.namedItem(first)?.focus()
       return
     }
+    if (inFlight.current) return
+    inFlight.current = true
     setSending(true)
     setFailed('')
     try {
@@ -73,6 +76,7 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
     } catch (err) {
       setFailed(err.message)
       setSending(false)
+      inFlight.current = false
     }
   }
 
@@ -80,7 +84,7 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
 
   const card = (
       <form
-        className={workspace ? 'modal__card new-request-sheet' : 'modal__card'}
+        className="modal__card"
         onSubmit={submit}
         noValidate
       >
@@ -133,9 +137,5 @@ export default function NewRequestModal({ departments, onCreate, onClose, worksp
       </form>
   )
 
-  return workspace ? (
-    <WorkspaceDialog labelledBy="new-request-title" onClose={onClose}>{card}</WorkspaceDialog>
-  ) : (
-    <OriginalRequestDialog onClose={onClose}>{card}</OriginalRequestDialog>
-  )
+  return <OriginalRequestDialog onClose={onClose}>{card}</OriginalRequestDialog>
 }

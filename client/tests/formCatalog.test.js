@@ -20,9 +20,6 @@ test('lazy form loader matches catalog metadata for every form', async () => {
     assert.equal(full.category, entry.category)
     assert.equal(full.docType, entry.docType)
     assert.equal(full.fields.filter((f) => f.type !== 'section').length, entry.fieldCount)
-    // The workspace template thumbnails show these without loading the form.
-    const sections = full.fields.filter((f) => f.type === 'section').slice(0, 3).map((f) => f.label)
-    assert.deepEqual(entry.sections ?? [], sections, `${entry.id} sections`)
   }
   await assert.rejects(() => loadFormTemplate('does-not-exist'))
 })

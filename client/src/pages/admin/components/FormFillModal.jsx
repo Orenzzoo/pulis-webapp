@@ -1,49 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, FileUp, Loader2, X } from 'lucide-react'
 import FormField from './FormField.jsx'
-import DocumentPreviewSurface from '../../../components/DocumentPreviewSurface.jsx'
-import WorkspaceDialog from '../../../components/WorkspaceDialog.jsx'
 import { todayInput } from '../../../utils/date.js'
+import { usePendingAction } from '../../../utils/usePendingAction.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { loadFormTemplate } from '../data/formCatalog.js'
 import { blankValues, trimValues } from '../utils/forms.js'
 import { usePdfPreview } from '../utils/usePdfPreview.js'
-import '../../../components/WorkspaceDocumentDialogs.css'
 
-// Classic draws its own overlay; the workspace puts the same card in a native modal dialog.
-function Frame({ workspace, onClose, children }) {
-  return workspace ? (
-    <WorkspaceDialog labelledBy="form-fill-title" onClose={onClose}>{children}</WorkspaceDialog>
-  ) : <div className="modal" onMouseDown={onClose}>{children}</div>
-}
-
-// Workspace view: each `section` field in the template starts a fieldset.
-function FormGroups({ template, renderField }) {
-  const groups = []
-  for (const field of template.fields) {
-    if (field.type === 'section') groups.push({ title: field.label, fields: [] })
-    else {
-      if (!groups.length) groups.push({ title: 'Form details', fields: [] })
-      groups.at(-1).fields.push(field)
-    }
-  }
-
-  return groups.map(({ title, fields }) => fields.length > 0 && (
-    <fieldset className="document-form-group" key={title}>
-      <legend>{title}</legend>
-      <div className="document-form-fields">{fields.map(renderField)}</div>
-    </fieldset>
-  ))
+function Frame({ onClose, children }) {
+  return <div className="modal" onMouseDown={onClose}>{children}</div>
 }
 
 // Loads the full form definition on demand when passed a lightweight catalog entry, then mounts
 // the live form + PDF preview editor.
 // `saveLabel` names the save button for where the PDF goes next (the Chief's memo uses it as the file to issue).
-export default function FormFillModal({ template, onSave, onClose, saveLabel = 'Save to documents', workspace = false }) {
+export default function FormFillModal({ template, onSave, onClose, saveLabel = 'Save to documents' }) {
   const [loaded, setLoaded] = useState(() => (template.fields ? template : null))
   const [loadError, setLoadError] = useState('')
-  // The workspace dialog handles Escape itself (its cancel event).
-  useEscapeKey(onClose, !workspace)
+  useEscapeKey(onClose)
 
   useEffect(() => {
     if (template.fields) return undefined
@@ -63,13 +38,13 @@ export default function FormFillModal({ template, onSave, onClose, saveLabel = '
 
   if (!loaded) {
     return (
-      <Frame workspace={workspace} onClose={onClose}>
+      <Frame onClose={onClose}>
         <div
-          className={`modal__card modal__card--split${workspace ? ' document-preview-window' : ''}`}
+          className="modal__card modal__card--split"
           onMouseDown={(e) => e.stopPropagation()}
-          role={workspace ? undefined : 'dialog'}
-          aria-modal={workspace ? undefined : 'true'}
-          aria-labelledby={workspace ? undefined : 'form-fill-title'}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="form-fill-title"
           aria-busy={!loadError}
         >
           <header className="modal__head">
@@ -89,27 +64,28 @@ export default function FormFillModal({ template, onSave, onClose, saveLabel = '
     )
   }
 
-  return <FormFillEditor template={loaded} onSave={onSave} onClose={onClose} saveLabel={saveLabel} workspace={workspace} />
+  return <FormFillEditor template={loaded} onSave={onSave} onClose={onClose} saveLabel={saveLabel} />
 }
 
 // Fill a template with the PDF beside it, updating as you type; then download it or file it
 // under Documents. On a phone the form and the preview take turns (Form / Preview).
-function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
+function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   const [values, setValues] = useState(() => blankValues(template, todayInput()))
   const [tried, setTried] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(false) // building a PDF to download
+  // Saving is locked per form for the session (utils/actionLocks.js): a double click, or closing
+  // this window during the upload and opening the same form again, can't file it twice.
+  const { busy: saving, error: saveFailed, run: runSave } = usePendingAction(`form:${template.id}`)
   const [failed, setFailed] = useState('')
   const [pane, setPane] = useState('form') // phone only: which half is showing
   const preview = usePdfPreview(template, values)
   const mounted = useRef(false)
-  const heading = useRef(null)
   const formRef = useRef(null)
 
   useEffect(() => {
     mounted.current = true
-    if (workspace) heading.current?.focus()
     return () => { mounted.current = false }
-  }, [workspace])
+  }, [])
 
   const errors = {
     ...Object.fromEntries(
@@ -162,12 +138,13 @@ function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
     }
   }
 
-  async function save(e) {
+  function save(e) {
     e.preventDefault()
-    setBusy(true)
+    if (saving) return
     setFailed('')
-    try {
+    return runSave('save', async () => {
       const pdf = await buildPdf()
+      // Closed before the PDF was ready: nothing is filed.
       if (!pdf || !mounted.current) return
       const v = pdf.values
       await onSave(
@@ -179,12 +156,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
         },
         new File([pdf.blob], pdf.name, { type: 'application/pdf' }),
       )
-    } catch (err) {
-      console.error(err)
-      if (mounted.current) setFailed(err instanceof Error && err.message ? err.message : "Couldn't save the document. Try again.")
-    } finally {
-      if (mounted.current) setBusy(false)
-    }
+    })
   }
 
   function renderField(field) {
@@ -215,20 +187,20 @@ function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
   )
 
   return (
-    <Frame workspace={workspace} onClose={onClose}>
+    <Frame onClose={onClose}>
       <form
         ref={formRef}
-        className={`modal__card modal__card--split${workspace ? ' document-preview-window' : ''}`}
+        className="modal__card modal__card--split"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={save}
         noValidate
-        role={workspace ? undefined : 'dialog'}
-        aria-modal={workspace ? undefined : 'true'}
-        aria-labelledby={workspace ? undefined : 'form-fill-title'}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="form-fill-title"
       >
         <header className="modal__head">
           <div>
-            <h2 id="form-fill-title" ref={heading} tabIndex={workspace ? -1 : undefined}>{template.name}</h2>
+            <h2 id="form-fill-title">{template.name}</h2>
             <p>{template.description}</p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
@@ -243,27 +215,18 @@ function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
 
         <div className={`formsplit is-${pane}`}>
           <div className="formsplit__form">
-            <div className={`form ${workspace ? 'document-form' : 'form--grid'}`}>
-              {workspace ? (
-                <>
-                  <p className="document-form__hint">Sample template. Use fictional information. Fields are required unless marked optional.</p>
-                  <FormGroups template={template} renderField={renderField} />
-                </>
-              ) : template.fields.map(renderField)}
-              {failed && <p className="form__error form__wide" role="alert">{failed}</p>}
+            <div className="form form--grid">
+              {template.fields.map(renderField)}
+              {(failed || saveFailed) && <p className="form__error form__wide" role="alert">{failed || saveFailed}</p>}
             </div>
           </div>
 
           <section className="formsplit__preview" aria-label="Live preview">
             <p className="formsplit__status" aria-live="polite">{status}</p>
             {preview.url ? (
-              workspace ? (
-                <DocumentPreviewSurface file={{ url: preview.url, type: 'application/pdf' }} title={`${template.name} PDF preview`} />
-              ) : (
-                // Fit the page width and hide the thumbnail sidebar; the viewer's toolbar stays for
-                // zoom and print.
-                <iframe className="pdfpreview" src={`${preview.url}#navpanes=0&view=FitH`} title={`${template.name} preview`} />
-              )
+              // Fit the page width and hide the thumbnail sidebar; the viewer's toolbar stays for zoom
+              // and print.
+              <iframe className="pdfpreview" src={`${preview.url}#navpanes=0&view=FitH`} title={`${template.name} preview`} />
             ) : (
               <div className="formsplit__placeholder">{preview.failed ? 'No preview yet.' : 'Building the preview…'}</div>
             )}
@@ -273,11 +236,11 @@ function FormFillEditor({ template, onSave, onClose, saveLabel, workspace }) {
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
           <span className="modal__spacer" />
-          <button type="button" className="btn btn--ghost" onClick={download} disabled={busy}>
+          <button type="button" className="btn btn--ghost" onClick={download} disabled={busy || Boolean(saving)}>
             <Download size={15} aria-hidden="true" /> Download PDF
           </button>
-          <button type="submit" className="btn btn--primary" disabled={busy}>
-            <FileUp size={15} aria-hidden="true" /> {busy ? 'Building PDF…' : saveLabel}
+          <button type="submit" className="btn btn--primary" disabled={busy || Boolean(saving)} aria-busy={Boolean(saving)}>
+            <FileUp size={15} aria-hidden="true" /> {saving ? 'Saving…' : busy ? 'Building PDF…' : saveLabel}
           </button>
         </footer>
       </form>

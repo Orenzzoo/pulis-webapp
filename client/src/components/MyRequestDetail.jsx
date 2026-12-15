@@ -1,4 +1,4 @@
-import { Check, Download, ExternalLink, FileText, X } from 'lucide-react'
+import { Check, FileText, X } from 'lucide-react'
 import { logAuditEvent } from '../lib/audit.js'
 import DocumentAttachment from './DocumentAttachment.jsx'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
@@ -18,9 +18,9 @@ function steps(request) {
   ]
 }
 
-// `workspace` is the side-inspector version: the heading takes focus and the released file goes
-// through DocumentAttachment like uploads do. The close button stays; phones hide it for the back button.
-export default function MyRequestDetail({ request, documents, onClose, workspace = false }) {
+// Shows the released file through DocumentAttachment (inline preview), like uploads. The close
+// button stays; phones hide it for the back button.
+export default function MyRequestDetail({ request, documents, onClose }) {
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
   const viewed = () => released?.dbId && logAuditEvent('document.view', released.dbId)
@@ -41,12 +41,12 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
   )
 
   return (
-    <aside className={workspace ? 'detail document-detail--workspace request-detail' : 'detail'} aria-label={`Request ${request.id}`}>
+    <aside className="detail" aria-label={`Request ${request.id}`}>
       <header className="detail__head">
         <div>
           <small>{request.id}</small>
-          <h2 tabIndex={workspace ? -1 : undefined}>{request.title}</h2>
-          <span className={`status status--${request.status}`} role={workspace ? 'status' : undefined}>{REQUEST_STATUS[request.status]}</span>
+          <h2>{request.title}</h2>
+          <span className={`status status--${request.status}`}>{REQUEST_STATUS[request.status]}</span>
           {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
           {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
@@ -82,15 +82,9 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
         <dd className={overdue ? 'is-overdue' : ''}>{fmtDue(request.due)}</dd>
         <dt>Sent</dt>
         <dd>{fmtWhen(request.createdAt)}</dd>
-        {workspace && request.status === 'released' && (
-          <>
-            <dt>Released</dt>
-            <dd>{released ? `${released.title}, ${released.refNo || released.id}` : `As a paper copy. Pick it up from the ${request.to}.`}</dd>
-          </>
-        )}
       </dl>
 
-      {!workspace && request.status === 'released' && (
+      {request.status === 'released' && (
         <div className="detail__result">
           {released ? (
             <>
@@ -99,31 +93,6 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
                 <strong>{released.title}</strong>
                 <small>{released.refNo || released.id}</small>
               </span>
-              {released.file ? (
-                <>
-                  <a
-                    className="btn btn--ghost btn--sm"
-                    href={released.file.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={viewed}
-                  >
-                    <ExternalLink size={14} /> View
-                  </a>
-                  <a
-                    className="btn btn--ghost btn--sm"
-                    href={released.file.url}
-                    download={released.file.name}
-                    aria-label="Download"
-                    title="Download"
-                    onClick={downloaded}
-                  >
-                    <Download size={14} />
-                  </a>
-                </>
-              ) : (
-                <small>Sample record, no file in this demo.</small>
-              )}
             </>
           ) : (
             <span>Released as a paper copy. Pick it up from the {request.to}.</span>
@@ -131,7 +100,7 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
         </div>
       )}
 
-      {workspace && request.status === 'released' && released && (
+      {request.status === 'released' && released && (
         <DocumentAttachment file={released.file} onView={viewed} onDownload={downloaded} />
       )}
 
@@ -148,7 +117,7 @@ export default function MyRequestDetail({ request, documents, onClose, workspace
         </p>
       )}
 
-      {workspace ? <section className="record-history">{history}</section> : history}
+      {history}
     </aside>
   )
 }

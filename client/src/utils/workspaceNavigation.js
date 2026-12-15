@@ -27,9 +27,19 @@ export function retiredWorkspaceRedirect({ pathname, search, hash = '' }, retire
   return { pathname: page, search: workspaceSearch(params, false).toString(), hash }
 }
 
-// Roles with a workspace shell. The Chief and the six other department roles stay Classic, and a
-// `layout` parameter never changes that: their layouts have no shell, so showsWorkspace is false.
-export const WORKSPACE_ROLES = ['Admin', 'Operations', 'PCR']
+// A legacy `?layout=workspace` link on a page with no Workspace version at all (every Admin page):
+// the same page without `layout`, every other parameter (repeated ones too) and the hash kept.
+// Null when the link has no `layout=workspace`.
+export function withoutWorkspace({ pathname, search, hash = '' }) {
+  const params = new URLSearchParams(search)
+  if (!usesWorkspace(params)) return null
+  return { pathname, search: workspaceSearch(params, false).toString(), hash }
+}
+
+// Roles with a workspace shell. Admin's was retired; the Chief and the six other department roles
+// never had one. A `layout` parameter never changes that: their layouts have no shell, so
+// showsWorkspace is false.
+export const WORKSPACE_ROLES = ['Operations', 'PCR']
 
 export function workspaceEligible(role) {
   return WORKSPACE_ROLES.includes(role)
