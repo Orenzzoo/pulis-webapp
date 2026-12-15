@@ -1,17 +1,18 @@
-import { fmtDue, isOverdue } from '../../../utils/date.js'
 import { REQUEST_STATUS } from '../../../utils/requests.js'
+import { dueLabel } from '../utils/stationTime.js'
 
 const ISSUE_TONE = { AWOL: 'danger', Leave: 'warn', Incident: 'info', Admin: 'neutral' }
 
 // Overdue and due-today (or urgent) requests get a coloured pill; later ones show the date.
-function Due({ request }) {
-  if (isOverdue(request)) return <span className="tag tag--danger">Overdue · {fmtDue(request.due)}</span>
-  const today = new Date(request.due).toDateString() === new Date().toDateString()
-  if (today || request.urgent) return <span className="tag tag--warn">{fmtDue(request.due)}</span>
-  return <span className="attention__muted">{fmtDue(request.due)}</span>
+// "Today" and "overdue" follow the station clock (Asia/Manila), the same as the ranking.
+const DUE_CLASS = { danger: 'tag tag--danger', warn: 'tag tag--warn', muted: 'attention__muted' }
+
+function Due({ request, now }) {
+  const { tone, text } = dueLabel(request, now)
+  return <span className={DUE_CLASS[tone]}>{text}</span>
 }
 
-function RequestRow({ request, onOpen }) {
+function RequestRow({ request, now, onOpen }) {
   return (
     <button className="attention__row" role="row" onClick={() => onOpen(request)}>
       <span role="cell"><span className="kind kind--request">Request</span></span>
@@ -19,9 +20,9 @@ function RequestRow({ request, onOpen }) {
       <span role="cell" className="attention__from">{request.department} · {request.requester}</span>
       <span role="cell" className="attention__from">
         {REQUEST_STATUS[request.status]}
-        {request.urgent && !isOverdue(request) ? ' · Urgent' : ''}
+        {request.urgent && !(new Date(request.due) < now) ? ' · Urgent' : ''}
       </span>
-      <span role="cell" className="attention__due"><Due request={request} /></span>
+      <span role="cell" className="attention__due"><Due request={request} now={now} /></span>
     </button>
   )
 }
@@ -41,7 +42,7 @@ function IssueRow({ issue }) {
   )
 }
 
-export default function AttentionTable({ rows, onOpenRequest }) {
+export default function AttentionTable({ rows, now, onOpenRequest }) {
   if (rows.length === 0) return <p className="card__empty">Nothing needs attention. You're all caught up.</p>
   return (
     <div className="attention__table" role="table" aria-label="Needs attention">
@@ -54,7 +55,7 @@ export default function AttentionTable({ rows, onOpenRequest }) {
       </div>
       {rows.map(({ kind, item }) =>
         kind === 'request'
-          ? <RequestRow key={item.id} request={item} onOpen={onOpenRequest} />
+          ? <RequestRow key={item.id} request={item} now={now} onOpen={onOpenRequest} />
           : <IssueRow key={item.id} issue={item} />,
       )}
     </div>

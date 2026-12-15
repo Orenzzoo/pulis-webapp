@@ -1,138 +1,92 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight, ClipboardCheck, Plus } from 'lucide-react'
 import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
-import WorkspaceDashboard from './WorkspaceDashboard.jsx'
-import { usesWorkspace } from '../../utils/workspaceNavigation.js'
-import { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Plus } from 'lucide-react'
-import ScheduleTimeline from './components/ScheduleTimeline.jsx'
-import AttentionTable from './components/AttentionTable.jsx'
-import { useAdminStore } from './store/useAdminStore.js'
-import { needsAttention, onShiftAt } from './utils/attention.js'
+import { DOC_STATUS } from '../../utils/documents.js'
 import { askedOf } from '../../utils/requests.js'
+import { usesWorkspace } from '../../utils/workspaceNavigation.js'
+import { shiftsOn } from '../../utils/schedule.js'
+import HomeDutySchedule from './components/HomeDutySchedule.jsx'
+import HomeSummary from './components/HomeSummary.jsx'
+import AdminHomeRequests from './components/AdminHomeRequests.jsx'
+import { useAdminStore } from './store/useAdminStore.js'
+import { needsAttention } from './utils/attention.js'
+import { countStatuses, dayKey } from './utils/attendance.js'
+import { fmtAgoAt, fmtStationDate, greeting, onDutyNow } from './utils/stationTime.js'
 import { useNow } from './utils/useNow.js'
-import { dayKey, NOT_MARKED } from './utils/attendance.js'
+import WorkspaceDashboard from './WorkspaceDashboard.jsx'
+import './AdminHome.css'
 
-function greeting(now) {
-  const h = now.getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+const attendancePath = '/admin/attendance'
+const documentsPath = '/admin/documents'
+const requestsPath = '/admin/documents?view=requests'
+
+const issueTone = { AWOL: 'danger', Incident: 'info', Leave: 'warn', Admin: 'neutral' }
+// Home borrows the shared .tag pills: the .status--* pills live in Documents.css, which only
+// loads with the Documents page, so they would look different before and after a visit there.
+const docTone = { released: 'ok', approved: 'ok', ready: 'ok', in_review: 'warn', validating: 'info', on_route: 'info', returned: 'danger' }
+
+function HomeSidePanels({ issues, documents, now }) {
+  return (
+    <div className="home-side">
+      <section className="card home-panel" aria-labelledby="personnel-issues">
+        <header className="home-panel__head"><h2 id="personnel-issues" tabIndex={-1}>Personnel issues</h2><span className="home-note">{issues.length} open</span></header>
+        {issues.length ? <ul className="home-list">
+          {needsAttention([], issues).map(({ item }) => (
+            <li key={item.id}>
+              <span><strong>{item.title}</strong><small>Filed {item.filed}</small></span>
+              <span className={'tag tag--' + (issueTone[item.type] ?? 'neutral')}>{item.type}</span>
+            </li>
+          ))}
+        </ul> : <p className="home-empty">No personnel issues to display.</p>}
+      </section>
+      <section className="card home-panel" aria-labelledby="recent-uploads">
+        <header className="home-panel__head"><h2 id="recent-uploads">Recent uploads</h2><Link className="home-link" to={documentsPath}>All documents <ArrowRight size={14} aria-hidden="true" /></Link></header>
+        {documents.length ? <ul className="home-list">
+          {[...documents].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4).map((doc) => (
+            <li key={doc.id}><Link to={documentsPath + '?id=' + encodeURIComponent(doc.id)}>
+              <span><strong>{doc.title}</strong><small>{doc.department} · {fmtAgoAt(doc.createdAt, now)}</small></span>
+              <span className={'tag tag--' + (docTone[doc.status] ?? 'neutral')}>{DOC_STATUS[doc.status] ?? doc.status}</span>
+            </Link></li>
+          ))}
+        </ul> : <p className="home-empty">No recent uploads.</p>}
+      </section>
+    </div>
+  )
 }
 
-// Admin home: a navy header band, one summary strip, today's shifts across the full width,
-// and one "Needs attention" list that merges open requests and personnel issues.
+function UnifiedAdminHome() {
+  const { schedules, attendance, personnel, requests, issues, documents, department } = useAdminStore()
+  const now = useNow()
+  // Read from the clock, not the store's load-time date, so the page rolls over at Manila midnight.
+  const today = dayKey(now)
+  const shifts = shiftsOn(schedules, today)
+  const rollCall = countStatuses(attendance, today, personnel)
+  return (
+    <main className="admin-home">
+      <header className="home-intro">
+        <div>
+          <p>{fmtStationDate(now)}</p>
+          <h1>{greeting(now)}, Admin</h1>
+        </div>
+        <div className="home-actions">
+          <WorkspaceViewLink toWorkspace className="home-workspace-link" />
+          <Link className="btn btn--ghost" to={attendancePath}><ClipboardCheck size={16} aria-hidden="true" /> Take attendance</Link>
+          <Link className="btn btn--primary" to={requestsPath + '&new=1'}><Plus size={16} aria-hidden="true" /> Log walk-in request</Link>
+        </div>
+      </header>
+      <HomeSummary rosterSize={personnel.length} shiftCount={shifts.length} onDutyNow={onDutyNow(schedules, attendance, now)} rollCall={rollCall} />
+      <div className="home-grid">
+        <div className="home-primary">
+          <HomeDutySchedule schedules={schedules} attendance={attendance} now={now} />
+          <AdminHomeRequests requests={askedOf(requests, department)} now={now} requestsPath={requestsPath} />
+        </div>
+        <HomeSidePanels issues={issues} documents={documents} now={now} />
+      </div>
+    </main>
+  )
+}
+
 export default function AdminDashboard() {
   const [params] = useSearchParams()
-  return usesWorkspace(params) ? <WorkspaceDashboard /> : <ClassicDashboard />
-}
-
-function ClassicDashboard() {
-  const navigate = useNavigate()
-  const { shifts, personnel, requests, issues } = useAdminStore()
-
-  const { total, onDuty, absent, awol, notMarked } = useMemo(() => {
-    const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
-    for (const p of personnel) {
-      if (p.status === 'on-duty') counts.onDuty += 1
-      else if (p.status === 'absent') counts.absent += 1
-      else if (p.status === 'awol') counts.awol += 1
-      else if (p.status === NOT_MARKED) counts.notMarked += 1
-    }
-    return counts
-  }, [personnel])
-
-  const now = useNow()
-  const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
-  const running = useMemo(() => onShiftAt(shifts, now.getHours() + now.getMinutes() / 60), [shifts, now])
-  const today = now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-
-  // Only what departments asked of Admin; what Admin asked others is theirs to prepare.
-  const { rows, openRequests } = useMemo(() => {
-    const list = needsAttention(askedOf(requests, 'Admin Dept'), issues, now)
-    return { rows: list, openRequests: list.filter((r) => r.kind === 'request').length }
-  }, [requests, issues, now])
-  // Operations owns the schedule; a batch opens its crew on the read-only schedule page.
-  const openShift = (id) => navigate(`/admin/schedule?date=${dayKey()}&shift=${id}`)
-
-  return (
-    <>
-      <section className="dash-band">
-        <div className="dash-band__inner">
-          <div>
-            <p className="dash-band__date">{today}</p>
-            <h1>{greeting(now)}, Admin</h1>
-          </div>
-          <WorkspaceViewLink toWorkspace />
-          <button className="btn btn--gold" onClick={() => navigate('/admin/documents?view=requests&new=1')}>
-            <Plus size={16} strokeWidth={2.4} /> Log walk-in request
-          </button>
-        </div>
-      </section>
-
-      <main className="dash">
-        <section className="summary" aria-label="Today at a glance">
-          <div className="summary__cell">
-            <p className="summary__label">Active personnel</p>
-            <p className="summary__value">{total}</p>
-          </div>
-          <div className="summary__cell">
-            <p className="summary__label">On duty now</p>
-            <p className="summary__value">
-              {onDuty} <span className="summary__pct">{Math.round((onDuty / Math.max(total, 1)) * 100)}%</span>
-            </p>
-            <Link className="summary__link" to="/admin/attendance">
-              {notMarked > 0 ? `${notMarked} not marked yet` : 'Attendance'} <ArrowRight size={13} />
-            </Link>
-          </div>
-          <div className="summary__cell">
-            <p className="summary__label">Absent</p>
-            <p className="summary__value">{absent}</p>
-          </div>
-          <div className={`summary__cell ${awol ? 'is-alert' : ''}`}>
-            <p className="summary__label">AWOL</p>
-            <p className="summary__value">
-              {awol} {awol > 0 && <span className="summary__note">Needs follow-up</span>}
-            </p>
-          </div>
-        </section>
-
-        <section className="card schedule">
-          <header className="schedule__head">
-            <div className="schedule__title">
-              <h2 className="card__title">Today's shifts</h2>
-              <span className="schedule__now">
-                <i aria-hidden="true" />
-                Now {nowLabel}
-                {running.length > 0 && ` · ${running.map((s) => s.name).join(' and ')} on shift`}
-              </span>
-            </div>
-            <Link className="card__link" to="/admin/schedule">
-              Full schedule <ArrowRight size={14} />
-            </Link>
-          </header>
-          <ScheduleTimeline shifts={shifts} personnel={personnel} now={now} onSelect={openShift} />
-        </section>
-
-        <section className="card attention">
-          <header className="attention__head">
-            <div className="attention__title">
-              <h2 className="card__title">Needs attention</h2>
-              <span>
-                {openRequests} request{openRequests === 1 ? '' : 's'} · {issues.length} personnel issue{issues.length === 1 ? '' : 's'}
-              </span>
-            </div>
-            <Link className="card__link" to="/admin/documents?view=requests">
-              All requests <ArrowRight size={14} />
-            </Link>
-          </header>
-          <AttentionTable
-            rows={rows.slice(0, 6)}
-            onOpenRequest={(r) => navigate(`/admin/documents?view=requests&id=${r.id}`)}
-          />
-        </section>
-      </main>
-
-    </>
-  )
+  return usesWorkspace(params) ? <WorkspaceDashboard /> : <UnifiedAdminHome />
 }

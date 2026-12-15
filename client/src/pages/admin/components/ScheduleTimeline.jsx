@@ -3,6 +3,7 @@
 // The chart scrolls sideways; batch labels stay pinned on the left.
 import { useEffect, useRef } from 'react'
 import { fmtHour } from '../utils/time.js'
+import { fmtStationTime, stationHour } from '../utils/stationTime.js'
 
 function segments(start, end) {
   return start < end ? [[start, end]] : [[start, 24], [0, end]]
@@ -14,8 +15,9 @@ const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 
 // `now` comes from the page (useNow) so the red line moves while the page stays open.
 // Without `onSelect` the chart is read-only (the Chief's overview).
-export default function ScheduleTimeline({ shifts, personnel, now = new Date(), onSelect }) {
-  const nowHour = now.getHours() + now.getMinutes() / 60
+export default function ScheduleTimeline({ shifts, personnel, now = new Date(), onSelect, selectedId }) {
+  // Station (Manila) time, so the line sits right in a browser set to another time zone.
+  const nowHour = stationHour(now)
   const scrollRef = useRef(null)
 
   // Bring the current time into view when the chart opens.
@@ -51,7 +53,8 @@ export default function ScheduleTimeline({ shifts, personnel, now = new Date(), 
 
         return (
           <div key={shift.id} className="gantt__row" style={{ '--shift': shift.color }}>
-            <button className="gantt__label" onClick={() => onSelect?.(shift.id)} disabled={!onSelect} title={label}>
+            <button className="gantt__label" onClick={() => onSelect?.(shift.id)} disabled={!onSelect} title={label}
+              aria-pressed={selectedId === undefined ? undefined : selectedId === shift.id}>
               <i />
               <span>
                 <strong>{shift.name}</strong>
@@ -70,6 +73,8 @@ export default function ScheduleTimeline({ shifts, personnel, now = new Date(), 
                   onClick={() => onSelect?.(shift.id)}
                   disabled={!onSelect}
                   title={label}
+                  aria-label={label}
+                  aria-pressed={selectedId === undefined ? undefined : selectedId === shift.id}
                 >
                   {i === main && (
                     <span>
@@ -83,7 +88,7 @@ export default function ScheduleTimeline({ shifts, personnel, now = new Date(), 
         )
       })}
 
-      <span className="gantt__now" style={{ '--now': nowHour / 24 }} title={`Now · ${now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`} />
+      <span className="gantt__now" style={{ '--now': nowHour / 24 }} title={`Now · ${fmtStationTime(now)}`} />
     </div>
     </div>
   )

@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { LayoutSwitchGuardContext } from './layoutSwitchGuard.js'
 import { workspaceSearch } from '../utils/workspaceNavigation.js'
 
-export default function WorkspaceViewLink({ toWorkspace = false }) {
+// className lets a page restyle the link (Admin Home shows it as a quiet text link).
+export default function WorkspaceViewLink({ toWorkspace = false, className }) {
   const { search, hash } = useLocation()
   const guard = useContext(LayoutSwitchGuardContext)
   const to = { search: workspaceSearch(search, toWorkspace).toString(), hash }
@@ -16,7 +17,7 @@ export default function WorkspaceViewLink({ toWorkspace = false }) {
 
   return (
     <Link
-      className={toWorkspace ? 'btn btn--ghost' : 'workspace-original'}
+      className={className ?? (toWorkspace ? 'btn btn--ghost' : 'workspace-original')}
       to={to}
       onClick={guarded}
     >

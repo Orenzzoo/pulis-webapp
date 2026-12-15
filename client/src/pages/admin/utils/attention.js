@@ -1,16 +1,17 @@
 // The Home page's "Needs attention" list: open requests and personnel issues in one list,
 // most urgent first. Order: overdue requests, AWOL issues, requests due today (or urgent),
 // other issues, then the remaining requests by due date.
-import { isOverdue } from '../../../utils/date.js'
+import { dayKey } from './attendance.js'
 
 const isOpenRequest = (r) => r.status === 'pending' || r.status === 'in_progress'
 
+// Same station (Manila) date, whatever the browser's time zone.
 function sameDay(a, b) {
-  return new Date(a).toDateString() === new Date(b).toDateString()
+  return dayKey(new Date(a)) === dayKey(new Date(b))
 }
 
 export function requestRank(request, now = new Date()) {
-  if (isOverdue(request)) return 0
+  if (isOpenRequest(request) && new Date(request.due) < now) return 0
   if (sameDay(request.due, now) || request.urgent) return 2
   return 4
 }
