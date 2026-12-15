@@ -11,6 +11,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'request', label: 'Requests' },
   { id: 'account', label: 'Accounts' },
   { id: 'schedule', label: 'Schedule' },
+  { id: 'attendance', label: 'Attendance' },
   { id: 'announcement', label: 'Announcements' },
   { id: 'operations', label: 'Operations' },
   { id: 'pcr', label: 'PCR' },
@@ -43,6 +44,8 @@ export const ACTION_META = {
   'account.enabled': { label: 'Enabled account', category: 'account', tone: 'ok' },
   'schedule.save': { label: 'Saved duty schedule', category: 'schedule', tone: 'info' },
   'schedule.delete': { label: 'Deleted duty schedule', category: 'schedule', tone: 'danger' },
+  'attendance.mark': { label: 'Marked attendance', category: 'attendance', tone: 'info' },
+  'attendance.mark_all': { label: 'Marked batch on duty', category: 'attendance', tone: 'ok' },
   'announcement.post': { label: 'Posted announcement', category: 'announcement', tone: 'info' },
   'announcement.read': { label: 'Read announcement', category: 'announcement', tone: 'ok' },
   'sector.add': { label: 'Added ops sector', category: 'operations', tone: 'info' },
@@ -70,6 +73,7 @@ const ENTITY_LABELS = {
   pcr_report: 'PCR report',
   message: 'Message',
   personnel: 'Personnel',
+  daily_status: 'Attendance',
 }
 
 const DETAIL_KEY_LABELS = {
@@ -100,6 +104,8 @@ const DETAIL_KEY_LABELS = {
   location: 'Location',
   report_date: 'Report date',
   activities: 'Activities',
+  date: 'Date',
+  marked_count: 'Personnel marked',
 }
 
 const CATEGORY_IDS = new Set(AUDIT_CATEGORIES.map((c) => c.id))

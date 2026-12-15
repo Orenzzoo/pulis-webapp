@@ -59,8 +59,9 @@ export default function AttendanceRow({ person, entry, readOnly, target, onStatu
         <input
           className="attendance__note"
           value={note}
-          placeholder="Note (optional)"
+          placeholder={entry?.status ? 'Note (optional)' : 'Pick a status first'}
           aria-label={`Note for ${person.name}`}
+          disabled={!entry?.status}
           maxLength={120}
           onChange={(e) => setNote(e.target.value)}
           onBlur={commit}

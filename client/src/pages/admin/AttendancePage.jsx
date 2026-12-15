@@ -19,12 +19,15 @@ import './Documents.css' // .viewtabs
 import './Attendance.css'
 
 const STATUS_IDS = [...ATTENDANCE_STATUSES.map((s) => s.id), NOT_MARKED]
+const BATCH_DROPDOWN_THRESHOLD = 6
 
 // Roll call: pick a date and a batch, then set each person's status for that day. Who is on
 // each batch that day comes from Operations' duty schedule.
 export default function AttendancePage() {
-  const { schedules, personnel, attendance, today, markAttendance, markAllOnDuty } = useAdminStore()
+  const { schedules, personnel, attendance, attendanceError, today, markAttendance, markAllOnDuty } = useAdminStore()
   const [params, setParams] = useSearchParams()
+  const [markingAll, setMarkingAll] = useState(false)
+  const [actionError, setActionError] = useState('')
 
   // A typed-in or stale URL falls back to today and the first batch.
   const date = isValidKey(params.get('date')) ? params.get('date') : today
@@ -55,7 +58,41 @@ export default function AttendancePage() {
   if (filterKey && picked.key !== filterKey) {
     setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
   }
+  const shiftIdx = shifts.findIndex((s) => s.id === shift.id)
+  const prevShift = shiftIdx > 0 ? shifts[shiftIdx - 1] : null
+  const nextShift = shiftIdx >= 0 && shiftIdx < shifts.length - 1 ? shifts[shiftIdx + 1] : null
+  const batchMeta = useMemo(
+    () =>
+      shifts.map((s) => ({
+        ...s,
+        left: personnel.filter((p) => onDay[p.id] === s.id && statusOn(attendance, date, p.id) === NOT_MARKED).length,
+      })),
+    [shifts, personnel, onDay, attendance, date],
+  )
   const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
+  const bannerError = actionError || attendanceError
+
+  async function handleMark(change) {
+    setActionError('')
+    try {
+      await markAttendance(change)
+    } catch (err) {
+      setActionError(err instanceof Error && err.message ? err.message : "Couldn't save attendance.")
+    }
+  }
+
+  async function handleMarkAll() {
+    if (markingAll || unmarked.length === 0) return
+    setActionError('')
+    setMarkingAll(true)
+    try {
+      await markAllOnDuty({ date, personnelIds: unmarked.map((p) => p.id) })
+    } catch (err) {
+      setActionError(err instanceof Error && err.message ? err.message : "Couldn't mark batch on duty.")
+    } finally {
+      setMarkingAll(false)
+    }
+  }
 
   return (
     <main className="attendance">
@@ -91,17 +128,55 @@ export default function AttendancePage() {
         </div>
       </header>
 
-      <nav className="viewtabs" aria-label="Batches">
-        {shifts.map((s) => {
-          const left = personnel.filter((p) => onDay[p.id] === s.id && statusOn(attendance, date, p.id) === NOT_MARKED).length
-          return (
+      {batchMeta.length > BATCH_DROPDOWN_THRESHOLD ? (
+        <nav className="attendance__batchnav" aria-label="Batches">
+          <div className="attendance__batchcontrols">
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon"
+              disabled={!prevShift}
+              onClick={() => prevShift && select({ batch: prevShift.id })}
+              aria-label="Previous batch"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <select
+              className="select attendance__batchselect"
+              value={shift.id}
+              aria-label="Select batch"
+              onChange={(e) => select({ batch: e.target.value })}
+            >
+              {batchMeta.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}{s.left > 0 && !readOnly ? ` · ${s.left} not marked` : ''}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon"
+              disabled={!nextShift}
+              onClick={() => nextShift && select({ batch: nextShift.id })}
+              aria-label="Next batch"
+            >
+              <ChevronRight size={18} />
+            </button>
+            {unmarked.length > 0 && !readOnly && (
+              <span className="tag tag--danger">{unmarked.length} not marked</span>
+            )}
+          </div>
+          <span className="attendance__batchcount">{batchMeta.length} batches</span>
+        </nav>
+      ) : (
+        <nav className="viewtabs" aria-label="Batches">
+          {batchMeta.map((s) => (
             <button key={s.id} className={s.id === shift.id ? 'is-active' : ''} onClick={() => select({ batch: s.id })}>
               {s.name}
-              {left > 0 && !readOnly && <span className="is-alert" title={`${left} not marked`}>{left}</span>}
+              {s.left > 0 && !readOnly && <span className="is-alert" title={`${s.left} not marked`}>{s.left}</span>}
             </button>
-          )
-        })}
-      </nav>
+          ))}
+        </nav>
+      )}
 
       <section className="card attendance__main">
         <div className="toolbar attendance__toolbar">
@@ -131,14 +206,15 @@ export default function AttendancePage() {
           {!readOnly && (
             <button
               className="btn btn--primary"
-              disabled={unmarked.length === 0}
-              onClick={() => markAllOnDuty({ date, personnelIds: unmarked.map((p) => p.id) })}
+              disabled={unmarked.length === 0 || markingAll}
+              onClick={handleMarkAll}
             >
-              <CheckCheck size={16} /> Mark {unmarked.length || 'all'} on duty
+              <CheckCheck size={16} /> {markingAll ? 'Marking…' : `Mark ${unmarked.length || 'all'} on duty`}
             </button>
           )}
         </div>
 
+        {bannerError && <p className="form__error attendance__error" role="alert">{bannerError}</p>}
         {readOnly && <p className="attendance__notice">You can't mark attendance for a future date.</p>}
 
         {shifts.length === 0 ? (
@@ -156,8 +232,8 @@ export default function AttendancePage() {
                 entry={day[p.id]}
                 readOnly={readOnly}
                 target={p.id === params.get('person')}
-                onStatus={(status) => markAttendance({ date, personnelId: p.id, status })}
-                onNote={(note) => markAttendance({ date, personnelId: p.id, note })}
+                onStatus={(status) => handleMark({ date, personnelId: p.id, status })}
+                onNote={(note) => handleMark({ date, personnelId: p.id, note })}
               />
             ))}
           </ul>
