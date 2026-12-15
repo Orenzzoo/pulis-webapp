@@ -1,46 +1,97 @@
+import { useState } from 'react'
+import { ChevronRight, Search } from 'lucide-react'
 import { fmtHour } from '../../admin/utils/time.js'
 import { fmtDay, weekday } from '../../../utils/schedule.js'
 
-// Everyone on duty on one day, by shift, so names are visible without opening each cell.
+const FILTER_THRESHOLD = 6
+
+// Shifts for one day as compact clickable cards. Clicking any shift opens CrewModal with its
+// assigned personnel. If a schedule has more than 6 shifts, a search box and "Scheduled only"
+// toggle appear so long shift lists stay easy to scan.
 export default function DayRoster({ schedule, day, personnel, today, onOpenCell }) {
-  const byId = new Map(personnel.map((p) => [p.id, p]))
+  const [query, setQuery] = useState('')
+  const [nonEmptyOnly, setNonEmptyOnly] = useState(false)
+
+  const validIds = new Set(personnel.map((p) => p.id))
   const dayCrew = schedule.days[day] ?? {}
-  const onDuty = new Set(Object.values(dayCrew).flat())
-  const off = personnel.filter((p) => !onDuty.has(p.id)).length
+  const onDuty = new Set(
+    Object.values(dayCrew)
+      .flat()
+      .filter((id) => validIds.has(id)),
+  )
+  const off = Math.max(personnel.length - onDuty.size, 0)
+
+  const showFilter = schedule.shifts.length > FILTER_THRESHOLD
+  const q = showFilter ? query.trim().toLowerCase() : ''
+
+  const shifts = schedule.shifts
+    .map((s) => ({
+      ...s,
+      count: (dayCrew[s.id] ?? []).filter((id) => validIds.has(id)).length,
+    }))
+    .filter((s) => (!q || s.name.toLowerCase().includes(q)) && (!showFilter || !nonEmptyOnly || s.count > 0))
 
   return (
     <section className="card roster" aria-labelledby="roster-title">
       <header className="roster__head">
-        <h2 id="roster-title" className="card__title">
-          On duty {day === today ? 'today, ' : ''}{weekday(day)} {fmtDay(day)}
-        </h2>
-        <span>{onDuty.size} on duty · {off} off</span>
+        <div>
+          <h2 id="roster-title" className="card__title">
+            On duty {day === today ? 'today, ' : ''}{weekday(day)} {fmtDay(day)}
+          </h2>
+          <p className="roster__sub">Select a shift to view or update assigned personnel.</p>
+        </div>
+        <span className="roster__totals">{onDuty.size} on duty · {off} off</span>
       </header>
-      <div className="roster__shifts">
-        {schedule.shifts.map((s) => {
-          const crew = (dayCrew[s.id] ?? []).map((id) => byId.get(id)).filter(Boolean)
-          return (
-            <div key={s.id} className="roster__shift" style={{ '--shift': s.color }}>
-              <button type="button" className="roster__title" onClick={() => onOpenCell(day, s.id)}>
-                <i aria-hidden="true" />
-                <strong>{s.name}</strong>
-                <small>{fmtHour(s.start)} – {fmtHour(s.end)} · {crew.length}</small>
-              </button>
-              {crew.length === 0 ? (
-                <p className="roster__empty">Nobody scheduled.</p>
-              ) : (
-                <ul>
-                  {crew.map((p) => (
-                    <li key={p.id}>
-                      {p.rank} {p.name} <small>{p.unit}</small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )
-        })}
-      </div>
+
+      {showFilter && (
+        <div className="roster__tools">
+          <label className="search roster__search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter shifts…"
+              aria-label="Filter shifts"
+            />
+          </label>
+          <button
+            type="button"
+            className={`btn btn--ghost btn--sm ${nonEmptyOnly ? 'is-active' : ''}`}
+            aria-pressed={nonEmptyOnly}
+            onClick={() => setNonEmptyOnly((v) => !v)}
+          >
+            Scheduled only
+          </button>
+        </div>
+      )}
+
+      {shifts.length === 0 ? (
+        <p className="roster__empty">No shifts match the current filter.</p>
+      ) : (
+        <div className="roster__shifts">
+          {shifts.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`roster__card ${s.count === 0 ? 'is-empty' : ''}`}
+              style={{ '--shift': s.color }}
+              onClick={() => onOpenCell(day, s.id)}
+            >
+              <span className="roster__card-main">
+                <span className="roster__card-name">
+                  <i aria-hidden="true" />
+                  <strong>{s.name}</strong>
+                </span>
+                <small>{fmtHour(s.start)} – {fmtHour(s.end)}</small>
+              </span>
+              <span className="roster__card-meta">
+                <span className="roster__count">{s.count}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

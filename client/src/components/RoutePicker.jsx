@@ -13,6 +13,8 @@ const MODES = [
   { id: 'chief', label: 'Straight to the Chief', sub: 'For the Chief to sign' },
   { id: 'path', label: 'Through departments', sub: 'Each one approves in order' },
 ]
+// Admin doesn't review its own uploads: the first choice files it as released instead.
+const ADMIN_OWN = { id: 'review', label: 'File it now', sub: 'Saved as released, no review needed' }
 
 export default function RoutePicker({ department, on, onToggle, value, onChange, error }) {
   const { departments } = useRecords()
@@ -47,7 +49,7 @@ export default function RoutePicker({ department, on, onToggle, value, onChange,
     <fieldset className="routepick">
       <legend className="routepick__legend">How should it be reviewed?</legend>
       <div className="routepick__modes" role="radiogroup" aria-label="How should it be reviewed?">
-        {MODES.map((m) => (
+        {(department === 'Admin Dept' ? [ADMIN_OWN, ...MODES.slice(1)] : MODES).map((m) => (
           <label key={m.id} className={`routepick__mode ${mode === m.id ? 'is-on' : ''}`}>
             <input type="radio" name="review-mode" checked={mode === m.id} onChange={() => choose(m.id)} />
             <span>

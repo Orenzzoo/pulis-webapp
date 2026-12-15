@@ -21,8 +21,9 @@ export default function DailyReportPage() {
   const selected = reports.find((r) => r.id === params.get('id'))
   const recent = [...reports].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 
-  function submit(report) {
-    setSent(store.submitReport(report))
+  async function submit(report) {
+    const saved = await store.submitReport(report)
+    setSent(saved)
     setForm(blankReport(report.preparedBy, report.notedBy))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -70,20 +71,24 @@ export default function DailyReportPage() {
                 View all <ArrowRight size={14} />
               </Link>
             </header>
-            <ul>
-              {recent.map((r) => (
-                <li key={r.id}>
-                  <button onClick={() => setParams({ id: r.id })}>
-                    <span className="teamlist__main">
-                      <strong>{longDate(r.date)}</strong>
-                      <small>{r.activities.map((a) => a.type).join(', ')}</small>
-                      <small>{r.id} · {r.preparedBy}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {recent.length === 0 ? (
+              <p className="teamlist__empty">No reports submitted yet.</p>
+            ) : (
+              <ul>
+                {recent.map((r) => (
+                  <li key={r.id}>
+                    <button onClick={() => setParams({ id: r.id })}>
+                      <span className="teamlist__main">
+                        <strong>{longDate(r.date)}</strong>
+                        <small>{r.activities.map((a) => a.type).join(', ')}</small>
+                        <small>{r.id} · {r.preparedBy}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </aside>
       </div>

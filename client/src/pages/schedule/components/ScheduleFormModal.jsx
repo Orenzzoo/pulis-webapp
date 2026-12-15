@@ -10,26 +10,33 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 // New schedule or change an existing one's dates and shifts. A new schedule starts from the last
 // day of the one before it, repeated, so only the changes need picking. Changing dates keeps the
 // days still in range.
-export default function ScheduleFormModal({ schedule, schedules, today, onSave, onClose }) {
-  useEscapeKey(onClose)
+export default function ScheduleFormModal({ schedule, schedules, defaultShifts = [], today, onSave, onClose }) {
   const editing = Boolean(schedule)
   const previous = schedules.filter((s) => s.id !== schedule?.id).at(-1)
   const [range] = useState(() => (editing ? [schedule.start, schedule.end] : suggestRange(schedules, today)))
   const [title, setTitle] = useState(schedule?.title ?? '')
   const [start, setStart] = useState(range[0])
   const [end, setEnd] = useState(range[1])
-  const [shifts, setShifts] = useState(() => structuredClone(schedule?.shifts ?? previous?.shifts ?? []))
+  const [shifts, setShifts] = useState(() => structuredClone(schedule?.shifts ?? previous?.shifts ?? defaultShifts))
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+
+  function close() {
+    if (!saving) onClose()
+  }
+
+  useEscapeKey(close, !saving)
 
   const problem = rangeProblem(start, end, schedules, schedule?.id)
   const shiftProblem = shifts.length === 0 ? 'Add at least one shift.' : shifts.some((s) => !s.name.trim()) ? 'Every shift needs a name.' : ''
 
   const setShift = (id, change) => setShifts((list) => list.map((s) => (s.id === id ? { ...s, ...change } : s)))
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     setTried(true)
-    if (problem || shiftProblem) return
+    if (problem || shiftProblem || saving) return
     const dates = daysBetween(start, end)
     const ids = new Set(shifts.map((s) => s.id))
     const base = editing ? fitDays(schedule.days, dates) : startingDays(dates, previous?.days[previous.end])
@@ -41,18 +48,25 @@ export default function ScheduleFormModal({ schedule, schedules, today, onSave, 
       ]),
     )
     const cleanShifts = shifts.map((s) => ({ ...s, name: s.name.trim() }))
-    onSave({ ...schedule, title: title.trim() || `Duty schedule ${fmtRange(start, end)}`, start, end, shifts: cleanShifts, days })
+    setSaveError('')
+    setSaving(true)
+    try {
+      await onSave({ ...schedule, title: title.trim() || `Duty schedule ${fmtRange(start, end)}`, start, end, shifts: cleanShifts, days })
+    } catch (err) {
+      setSaveError(err instanceof Error && err.message ? err.message : "Couldn't save schedule.")
+      setSaving(false)
+    }
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={close}>
       <form className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="schedform-title">
         <header className="modal__head">
           <div>
             <h2 id="schedform-title">{editing ? 'Dates and shifts' : 'New duty schedule'}</h2>
             <p>One schedule covers {MIN_DAYS} days up to a month ({MAX_DAYS} days).</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={close} disabled={saving} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -101,11 +115,14 @@ export default function ScheduleFormModal({ schedule, schedules, today, onSave, 
           {!editing && previous && (
             <p className="schedform__hint">Each day starts with who was on duty on the last day of "{previous.title}". Change the days that differ after saving.</p>
           )}
+          {saveError && <p className="form__error" role="alert">{saveError}</p>}
         </div>
 
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">{editing ? 'Save changes' : 'Create schedule'}</button>
+          <button type="button" className="btn btn--ghost" onClick={close} disabled={saving}>Cancel</button>
+          <button type="submit" className="btn btn--primary" disabled={saving}>
+            {saving ? 'Saving…' : editing ? 'Save changes' : 'Create schedule'}
+          </button>
         </footer>
       </form>
     </div>

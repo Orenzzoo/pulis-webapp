@@ -67,7 +67,13 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
         <header className="modal__head">
           <div>
             <h2 id="upload-title">Upload a document</h2>
-            <p>{routing ? 'It goes along the path you set below.' : `It goes to Admin for review under ${department}.`}</p>
+            <p>
+              {routing
+                ? 'It goes along the path you set below.'
+                : department === 'Admin Dept'
+                  ? 'It is filed under Admin Dept as released.'
+                  : `It goes to Admin for review under ${department}.`}
+            </p>
           </div>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />

@@ -12,6 +12,8 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
   const day = whole ? null : schedule.days[date] ?? {}
   const [ids, setIds] = useState(() => (whole ? batchMembers(schedule.days, shift.id) : day[shift.id] ?? []))
   const [query, setQuery] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   // Who was in it when the window opened, listed first. Kept fixed so rows don't jump while ticking.
   const [startIds] = useState(ids)
   const otherShift = (id) =>
@@ -25,6 +27,18 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
         .sort((a, b) => Number(startIds.includes(b.id)) - Number(startIds.includes(a.id)))
     : crew
   const toggle = (id) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+
+  async function save(opts) {
+    if (saving) return
+    setSaveError('')
+    setSaving(true)
+    try {
+      await onSave(ids, opts)
+    } catch (err) {
+      setSaveError(err instanceof Error && err.message ? err.message : "Couldn't save changes.")
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="modal" onMouseDown={onClose}>
@@ -81,16 +95,24 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
           </ul>
         )}
 
+        {saveError && <p className="form__error crew__error" role="alert">{saveError}</p>}
+
         <footer className="modal__foot">
           {canEdit ? (
             <>
-              <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Cancel</button>
               {whole ? (
-                <button type="button" className="btn btn--primary" onClick={() => onSave(ids)}>Save batch</button>
+                <button type="button" className="btn btn--primary" onClick={() => save()} disabled={saving}>
+                  {saving ? 'Saving…' : 'Save batch'}
+                </button>
               ) : (
                 <>
-                  <button type="button" className="btn btn--ghost" onClick={() => onSave(ids, { everyDay: true })}>Save for every day</button>
-                  <button type="button" className="btn btn--primary" onClick={() => onSave(ids)}>Save {fmtDay(date)}</button>
+                  <button type="button" className="btn btn--ghost" onClick={() => save({ everyDay: true })} disabled={saving}>
+                    Save for every day
+                  </button>
+                  <button type="button" className="btn btn--primary" onClick={() => save()} disabled={saving}>
+                    {saving ? 'Saving…' : `Save ${fmtDay(date)}`}
+                  </button>
                 </>
               )}
             </>

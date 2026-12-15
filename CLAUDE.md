@@ -26,15 +26,17 @@ sorting and manual routing. First user role being built: **Admin**.
   Fillable forms become PDFs in the browser with `pdf-lib` (`client/src/pages/admin/utils/pdf.js`
   and `pdfBoxes.js`; templates in `data/forms/`, listed in `data/formTemplates.js`); it's
   lazy-loaded, so keep it out of eager imports.
-- **Backend (planned):** Node + Express 5 in `server/`, PostgreSQL, session-cookie auth.
-  Not built yet. See `docs/TechDesign-PULIS-MVP.md` for the data model, API and build order.
-- Until the API exists, each role's pages read and write through that role's store
-  (`pages/admin/store/`, `pages/operations/store/`, `pages/pcr/store/`), seeded from its `data/` folder.
+- **Backend:** Supabase (Postgres, Auth, Storage), called straight from React; no server of our own.
+  Schema in `supabase/migrations/`. See `docs/TechDesign-PULIS-MVP.md` for the data model, RPCs and build order.
+- Each role's pages read and write through a store (`pages/admin/store/`, `pages/operations/store/`,
+  `pages/pcr/store/`, plus the shared `records/` and `messages/`).
   Documents and requests are shared by every role in `client/src/records/` (RecordsProvider at the
   app root, `useRecords()`), so a department's upload or request shows up for Admin in the same tab. Pages never
-  import mock data directly; only the store does. Swapping to the API changes the stores only.
-- Sign-in is mocked in `client/src/session/`: demo users in `mockUsers.js`. Nothing is
-  checked: `ops.staff` opens Operations, `pcr.staff` opens PCR, `chief` opens the Chief of Police (/chief, read-only), `<dept>.staff` opens the other six departments (`session/departmentRoles.js`, shared `DepartmentLayout`), anything else (even blank) opens Admin. `RequireRole` keeps each role on its own pages.
+  import mock data directly; only the store does. A live slice has a Live provider (Supabase) and a Mock one;
+  without `client/.env` every store runs on mock data.
+- Sign-in is Supabase Auth when `client/.env` is set; a new account must reset its password on first
+  login. Without `client/.env` it falls back to the mock in `session/mockUsers.js`, where nothing is
+  checked: `ops.staff` opens Operations, `pcr.staff` opens PCR, `chief` opens the Chief of Police (/chief, read-only), `<dept>.staff` opens the other six departments (`session/departmentRoles.js`, shared `DepartmentLayout`), anything else (even blank) opens Admin. `RequireRole` keeps each role on its own pages; RLS is what protects the data.
 
 ## Structure
 ```
@@ -48,7 +50,8 @@ client/src/
   schedule/                  duty schedules by date range (ScheduleProvider at the app root, useSchedule()); helpers in utils/schedule.js
   data/station.js            station name and hashtags printed on group-chat reports
   styles/report-page.css     layout for the form + preview report pages (Operations, PCR)
-  session/                   mock sign-in: SessionProvider, useSession, RequireRole, mockUsers
+  session/                   sign-in: SessionProvider (Supabase Auth, mock fallback), useSession, RequireRole, mockUsers
+  lib/                       Supabase client wrapper (null when client/.env is absent), audit.js (log_event)
   utils/                     shared helpers: account.js, date.js, documents.js, messages.js, requests.js
   pages/Login.jsx
   pages/admin/               Admin role (/admin): dashboard, documents (tabs: all documents, requests, forms)
@@ -88,10 +91,10 @@ client/src/
 
 ## Security and data
 - **Never commit real police documents, personnel names, IDs, or case data.** Mock data only.
-  Uploaded files go in `uploads/`/`storage/`, which are gitignored.
+  Uploaded files live in Supabase Storage, never in the repo.
 - Secrets go in `.env` (gitignored). Keep `.env.example` with empty values.
-- When the backend lands: hash passwords, check the user's role on every API route, and log
-  who requested/released each document.
+- Every write goes through an RPC that checks the caller's role and writes to `audit_log`. A new
+  table gets its RLS in the same migration. The Supabase secret key never goes in `client/`.
 
 ## Validation (run before calling work done)
 ```bash

@@ -25,13 +25,15 @@ values
   ('charlie', 'Charlie Shift', 22, 6, '#4f46e5')
 on conflict (code) do nothing;
 
--- Operations sectors (placeholder demo sectors)
+-- Operations sectors (short codes matching the Operations UI; more can be added live)
 insert into public.ops_sectors (name)
 values
-  ('Sector 1 - Poblacion'),
-  ('Sector 2 - Muzon'),
-  ('Sector 3 - Tungkong Mangga'),
-  ('Sector 4 - Sapang Palay')
+  ('1'),
+  ('2'),
+  ('3'),
+  ('4'),
+  ('5'),
+  ('6')
 on conflict (name) do nothing;
 
 -- Sample mock personnel (made-up names and badge numbers for demo testing)

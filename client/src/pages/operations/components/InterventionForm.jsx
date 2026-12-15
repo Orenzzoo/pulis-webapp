@@ -8,24 +8,38 @@ import { blankForm, defaultInformation, formToReport, validateForm } from '../ut
 // Controlled by the page (`onChange` is its setState), which also shows the live group-chat preview.
 export default function InterventionForm({ value: f, onChange, sectors, activities, roster, onAddSector, onSave }) {
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const errors = validateForm(f)
   const err = (key) => tried && errors[key]
 
   // Functional update so quick successive edits never overwrite each other.
-  const update = (patch) => onChange((cur) => ({ ...cur, ...patch }))
+  const update = (patch) => {
+    setSubmitError('')
+    onChange((cur) => ({ ...cur, ...patch }))
+  }
   const set = (key) => (e) => update({ [key]: e.target.value })
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
+    setSubmitError('')
     if (Object.values(errors).some(Boolean)) {
       // Jump to the first problem once the error styles have rendered.
       const formEl = e.currentTarget
       requestAnimationFrame(() => formEl.querySelector('.is-invalid input, .is-invalid select, .is-invalid button')?.focus())
       return
     }
-    onSave(formToReport(f))
-    setTried(false)
+    setSaving(true)
+    try {
+      await onSave(formToReport(f))
+      setTried(false)
+    } catch (err) {
+      setSubmitError(err?.message || 'Could not log intervention.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const field = (key, label, input, hint) => (
@@ -69,8 +83,8 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
                 className="sectorpick__add"
                 label="Add"
                 sectors={sectors}
-                onAdd={(s) => {
-                  onAddSector(s)
+                onAdd={async (s) => {
+                  await onAddSector(s)
                   update({ sector: s })
                 }}
               />
@@ -151,13 +165,20 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       </section>
 
       <footer className="opsform__foot">
-        {tried && Object.values(errors).some(Boolean) && <p className="form__error">Fill in the highlighted fields.</p>}
+        {submitError ? (
+          <p className="form__error" role="alert">{submitError}</p>
+        ) : (
+          tried && Object.values(errors).some(Boolean) && <p className="form__error">Fill in the highlighted fields.</p>
+        )}
         <span className="modal__spacer" />
-        <button type="button" className="btn btn--ghost" onClick={() => {
+        <button type="button" className="btn btn--ghost" disabled={saving} onClick={() => {
           setTried(false)
+          setSubmitError('')
           onChange(blankForm(f.commander))
         }}>Clear</button>
-        <button type="submit" className="btn btn--primary">Log intervention</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>
+          {saving ? 'Logging…' : 'Log intervention'}
+        </button>
       </footer>
     </form>
   )

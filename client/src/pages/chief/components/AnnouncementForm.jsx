@@ -7,10 +7,17 @@ const EMPTY = { title: '', body: '', priority: 'normal', to: 'all', depts: [] }
 export default function AnnouncementForm({ departments, onPost }) {
   const [form, setForm] = useState(EMPTY)
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const toggle = (dept) =>
+  const set = (key) => (e) => {
+    setSubmitError('')
+    setForm((f) => ({ ...f, [key]: e.target.value }))
+  }
+  const toggle = (dept) => {
+    setSubmitError('')
     setForm((f) => ({ ...f, depts: f.depts.includes(dept) ? f.depts.filter((d) => d !== dept) : [...f.depts, dept] }))
+  }
 
   const errors = {
     title: !form.title.trim() && 'Give it a short title',
@@ -19,15 +26,24 @@ export default function AnnouncementForm({ departments, onPost }) {
   }
   const err = (key) => tried && errors[key]
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
+    setSubmitError('')
     if (Object.values(errors).some(Boolean)) return
     // Keep the station's department order, whatever order they were ticked in.
     const audience = form.to === 'all' ? 'all' : departments.filter((d) => form.depts.includes(d))
-    onPost({ title: form.title, body: form.body, priority: form.priority, audience })
-    setForm(EMPTY)
-    setTried(false)
+    setSaving(true)
+    try {
+      await onPost({ title: form.title, body: form.body, priority: form.priority, audience })
+      setForm(EMPTY)
+      setTried(false)
+    } catch (err) {
+      setSubmitError(err?.message || 'Could not send announcement.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -85,8 +101,10 @@ export default function AnnouncementForm({ departments, onPost }) {
         {err('depts') && <p className="form__error">{errors.depts}</p>}
       </fieldset>
 
-      <button type="submit" className="btn btn--primary annform__send">
-        <Megaphone size={16} /> Send announcement
+      {submitError && <p className="form__error" role="alert">{submitError}</p>}
+
+      <button type="submit" className="btn btn--primary annform__send" disabled={saving}>
+        <Megaphone size={16} /> {saving ? 'Sending…' : 'Send announcement'}
       </button>
     </form>
   )

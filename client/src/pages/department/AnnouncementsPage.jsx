@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, Megaphone } from 'lucide-react'
 import { useAnnouncements } from '../../announcements/useAnnouncements.js'
@@ -10,9 +11,19 @@ import '../../styles/announcements.css'
 export default function AnnouncementsPage() {
   const { announcements, mine, markRead } = useAnnouncements()
   const [params] = useSearchParams()
+  const [markingId, setMarkingId] = useState(null)
   const list = forDept(announcements, mine)
   const focus = params.get('id')
   const unread = list.filter((a) => !a.readBy[mine]).length
+
+  async function handleMarkRead(id) {
+    setMarkingId(id)
+    try {
+      await markRead(id)
+    } finally {
+      setMarkingId((cur) => (cur === id ? null : cur))
+    }
+  }
 
   return (
     <main className="announce announce--narrow">
@@ -53,8 +64,12 @@ export default function AnnouncementsPage() {
                   {read ? (
                     <span className="anncard__read"><Check size={15} /> Read by {read.by} · {fmtWhen(read.at)}</span>
                   ) : (
-                    <button className="btn btn--primary btn--sm" onClick={() => markRead(a.id)}>
-                      <Check size={15} /> Mark as read
+                    <button
+                      className="btn btn--primary btn--sm"
+                      disabled={markingId === a.id}
+                      onClick={() => handleMarkRead(a.id)}
+                    >
+                      <Check size={15} /> {markingId === a.id ? 'Marking…' : 'Mark as read'}
                     </button>
                   )}
                 </footer>
