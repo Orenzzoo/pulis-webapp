@@ -13,6 +13,20 @@ export function workspaceDestination(pathname, workspace, params) {
   return { pathname, search: workspaceSearch(params, workspace).toString() }
 }
 
+// Pages whose Workspace version was retired into Concept B. A legacy `?layout=workspace` link to one
+// of them returns where it should go instead: the same page without `layout`, every other
+// parameter (repeated ones too) and the hash kept. Anything else returns null. Paths match without
+// regard to case or a trailing slash, as React Router matches routes, and the redirect goes to the
+// page as `retired` spells it. Appearance lives in localStorage and is never touched here.
+export function retiredWorkspaceRedirect({ pathname, search, hash = '' }, retired) {
+  const params = new URLSearchParams(search)
+  if (!usesWorkspace(params)) return null
+  const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase()
+  const page = retired.find((p) => p.toLowerCase() === path)
+  if (!page) return null
+  return { pathname: page, search: workspaceSearch(params, false).toString(), hash }
+}
+
 // Roles with a workspace shell. The Chief and the six other department roles stay Classic, and a
 // `layout` parameter never changes that: their layouts have no shell, so showsWorkspace is false.
 export const WORKSPACE_ROLES = ['Admin', 'Operations', 'PCR']

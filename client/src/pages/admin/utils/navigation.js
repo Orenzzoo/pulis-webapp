@@ -1,4 +1,4 @@
-import { CalendarRange, ClipboardCheck, FileText, House, Inbox, LayoutGrid, Mail, Megaphone, ScrollText, Users } from 'lucide-react'
+import { CalendarRange, ClipboardCheck, FileText, House, Inbox, Mail, Megaphone, ScrollText, Users } from 'lucide-react'
 
 // Admin destinations for the Classic sidebar (grouped as in Concept B) and search. Kept out of the layout
 // so tests can check them.
@@ -13,9 +13,10 @@ export const NAV = [
   { group: 'Administration', label: 'Audit log', Icon: ScrollText, to: '/admin/audit-log' },
 ]
 
-// Pages with no workspace version yet open the Classic page (`classic`), which shows a way back.
+// Pages with no workspace version open the Concept B page (`classic`). Home has none any more: its
+// Workspace version was retired, so it always opens the Concept B Home.
 export const WORKSPACE_NAV = [
-  { title: 'Overview', to: '/admin', Icon: LayoutGrid },
+  { title: 'Home', to: '/admin', Icon: House, classic: true },
   { title: 'Requests', to: '/admin/requests', Icon: Inbox },
   { title: 'Documents', to: '/admin/documents', Icon: FileText, badge: 'approvals' },
   { title: 'Messages', to: '/admin/messages', Icon: Mail, badge: 'messages', classic: true },
@@ -25,6 +26,12 @@ export const WORKSPACE_NAV = [
   { title: 'Accounts', Icon: Users, to: '/admin/accounts', classic: true },
   { title: 'Audit Log', Icon: ScrollText, to: '/admin/audit-log', classic: true },
 ]
+
+// Admin pages whose Workspace version was retired: `?layout=workspace` on them redirects to Concept B.
+export const RETIRED_WORKSPACE_PAGES = ['/admin']
+
+// The Workspace page the Classic back notice returns to, now that Home has no Workspace version.
+export const WORKSPACE_HOME = '/admin/requests'
 
 // Classic pages that have no workspace version yet, and the name the back notice shows.
 export const CLASSIC_PAGES = {

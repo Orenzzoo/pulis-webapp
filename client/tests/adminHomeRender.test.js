@@ -126,14 +126,15 @@ test('Chief due pills and ranking follow Manila, not the browser’s day', async
 
 // ---------- Whole page ----------
 
-test('the page header reads in the same order it is tabbed: workspace link, attendance, walk-in', async () => {
+test('the page header reads in the same order it is tabbed: attendance, walk-in; no workspace link', async () => {
   const AdminDashboard = await load('/src/pages/admin/AdminDashboard.jsx')
   const { AdminStoreContext } = await load('/src/pages/admin/store/context.js')
   const store = { schedules, attendance, personnel: [], requests: eight, issues: [], documents: [], department: 'Admin Dept' }
   const html = render(h(AdminStoreContext.Provider, { value: store }, h(AdminDashboard)))
   const header = html.slice(html.indexOf('class="home-actions"'), html.indexOf('</header>'))
   const links = [...header.matchAll(/<a\b[^>]*>(.*?)<\/a>/g)].map((m) => text(m[1]).trim())
-  assert.deepEqual(links, ['Try workspace view', 'Take attendance', 'Log walk-in request'])
+  assert.deepEqual(links, ['Take attendance', 'Log walk-in request'])
+  assert.doesNotMatch(html, /workspace view/i)
   assert.doesNotMatch(html, /home-meter/)
 })
 

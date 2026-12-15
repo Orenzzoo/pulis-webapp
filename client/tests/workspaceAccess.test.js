@@ -4,8 +4,9 @@ import {
   onPath, selectableApproval, selectableRequest, selectableUpload, uploadMessage, waitingQueue,
 } from '../src/pages/department/utils/records.js'
 import {
-  cameFromWorkspace, classicDestination, pageWorkspaceDestination, showsWorkspace, workspaceEligible,
+  cameFromWorkspace, classicDestination, pageWorkspaceDestination, retiredWorkspaceRedirect, showsWorkspace, workspaceEligible,
 } from '../src/utils/workspaceNavigation.js'
+import * as admin from '../src/pages/admin/utils/navigation.js'
 import { opsWorkspaceDestination } from '../src/pages/operations/utils/reports.js'
 import { CLASSIC_PAGES, NAV, WORKSPACE_NAV } from '../src/pages/pcr/utils/navigation.js'
 import { withId } from '../src/pages/pcr/utils/workspaceFocus.js'
@@ -124,4 +125,34 @@ test('selecting and closing a PCR report changes only id', () => {
   const open = withId(params, 'PCR-0001')
   assert.equal(open.toString(), 'layout=workspace&foo=1&foo=2&id=PCR-0001')
   assert.equal(withId(open, null).toString(), 'layout=workspace&foo=1&foo=2')
+})
+
+test('a legacy workspace link to Admin Home redirects to Concept B, keeping its other parameters', () => {
+  const go = (url) => { const u = new URL(url, 'http://x'); return retiredWorkspaceRedirect({ pathname: u.pathname, search: u.search, hash: u.hash }, admin.RETIRED_WORKSPACE_PAGES) }
+  assert.deepEqual(go('/admin?layout=workspace'), { pathname: '/admin', search: '', hash: '' })
+  assert.deepEqual(go('/admin/?layout=workspace&from=search&q=a%20b#top'), { pathname: '/admin', search: 'from=search&q=a+b', hash: '#top' })
+  assert.equal(go('/admin'), null)
+  // Repeated parameters stay, in order; every `layout` goes.
+  assert.deepEqual(go('/admin?tag=a&layout=workspace&tag=b&layout=workspace'), { pathname: '/admin', search: 'tag=a&tag=b', hash: '' })
+  // Workspace pages that are not retired yet keep their Workspace view.
+  assert.equal(go('/admin/requests?layout=workspace&id=REQ-1'), null)
+  assert.equal(go('/admin/documents?layout=workspace'), null)
+})
+
+test('uppercase and mixed-case legacy Admin Home links redirect too, as React Router matches them', () => {
+  const go = (url) => { const u = new URL(url, 'http://x'); return retiredWorkspaceRedirect({ pathname: u.pathname, search: u.search, hash: u.hash }, admin.RETIRED_WORKSPACE_PAGES) }
+  assert.deepEqual(go('/ADMIN?layout=workspace'), { pathname: '/admin', search: '', hash: '' })
+  assert.deepEqual(go('/Admin/?id=X&layout=workspace&id=Y#Top'), { pathname: '/admin', search: 'id=X&id=Y', hash: '#Top' })
+  assert.deepEqual(go('/aDmIn//?layout=workspace'), { pathname: '/admin', search: '', hash: '' })
+  assert.equal(go('/ADMIN/REQUESTS?layout=workspace'), null)
+  assert.equal(go('/Admin'), null)
+})
+
+test('the Admin workspace sends Home to Concept B and its back notice to a Workspace page that remains', () => {
+  const home = admin.WORKSPACE_NAV.find((d) => d.to === '/admin')
+  assert.equal(home.title, 'Home')
+  assert.equal(home.classic, true)
+  assert.equal(admin.RETIRED_WORKSPACE_PAGES.includes(admin.WORKSPACE_HOME), false)
+  assert.ok(admin.WORKSPACE_NAV.some((d) => d.to === admin.WORKSPACE_HOME && !d.classic))
+  assert.equal(admin.CLASSIC_PAGES['/admin'], undefined)
 })

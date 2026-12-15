@@ -4,7 +4,7 @@
 }
 
 .workspace :is(.workspace-chrome-button, .workspace-icon-button, .workspace-original, .profile__trigger,
-  .menu__item, .modal__close, .workspace-nav a, .workspace-appearance label, .overview-calendar__row,
+  .menu__item, .modal__close, .workspace-nav a, .workspace-appearance label,
   .record-filters button, .record-back, .document-view-nav a, .segmented button, .release__modes button,
   .template-choice, .teamlist button, .ops-sector-options label > span),
 .workspace-login :is(.workspace-original, .signin__reveal, .workspace-appearance label) {

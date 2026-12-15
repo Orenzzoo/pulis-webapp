@@ -30,14 +30,6 @@
 .home-actions { gap: var(--space-2); }
 .home-actions .btn { height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: .86rem; font-weight: 500; }
 .home-actions .btn--primary { font-weight: 600; }
-/* Workspace is being folded into Concept B, so its switch is a quiet text link, not a third button. */
-.admin-home .home-workspace-link {
-  margin-inline-end: var(--space-2);
-  color: var(--muted);
-  font-size: .82rem;
-  text-decoration: none;
-}
-.admin-home .home-workspace-link:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- Cards ---------- */
 .admin-home .home-summary,
@@ -234,8 +226,6 @@
   .home-intro h1 { font-size: 1.3rem; }
   .home-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
   .home-actions .btn { height: 40px; }
-  /* Same order as the markup (and the keyboard): workspace link, Take attendance, Log walk-in request. */
-  .admin-home .home-workspace-link { justify-self: start; margin: 0; padding: var(--space-1) 0; }
   .home-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-summary dl > div { border-inline-start: 0; border-top: 1px solid var(--line); }
   .home-summary dl > div:first-child { grid-column: 1 / -1; border-top: 0; }

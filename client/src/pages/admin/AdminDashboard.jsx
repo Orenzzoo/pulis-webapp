@@ -1,9 +1,7 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowRight, ClipboardCheck, Plus } from 'lucide-react'
-import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { DOC_STATUS } from '../../utils/documents.js'
 import { askedOf } from '../../utils/requests.js'
-import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 import { shiftsOn } from '../../utils/schedule.js'
 import HomeDutySchedule from './components/HomeDutySchedule.jsx'
 import HomeSummary from './components/HomeSummary.jsx'
@@ -13,7 +11,6 @@ import { needsAttention } from './utils/attention.js'
 import { countStatuses, dayKey } from './utils/attendance.js'
 import { fmtAgoAt, fmtStationDate, greeting, onDutyNow } from './utils/stationTime.js'
 import { useNow } from './utils/useNow.js'
-import WorkspaceDashboard from './WorkspaceDashboard.jsx'
 import './AdminHome.css'
 
 const attendancePath = '/admin/attendance'
@@ -54,7 +51,8 @@ function HomeSidePanels({ issues, documents, now }) {
   )
 }
 
-function UnifiedAdminHome() {
+// The one Admin Home. AdminLayout redirects legacy `?layout=workspace` links here.
+export default function AdminDashboard() {
   const { schedules, attendance, attendanceError, personnel, requests, issues, documents, department } = useAdminStore()
   const now = useNow()
   // Read from the clock, not the store's load-time date, so the page rolls over at Manila midnight.
@@ -69,7 +67,6 @@ function UnifiedAdminHome() {
           <h1>{greeting(now)}, Admin</h1>
         </div>
         <div className="home-actions">
-          <WorkspaceViewLink toWorkspace className="home-workspace-link" />
           <Link className="btn btn--ghost" to={attendancePath}><ClipboardCheck size={16} aria-hidden="true" /> Take attendance</Link>
           <Link className="btn btn--primary" to={requestsPath + '&new=1'}><Plus size={16} aria-hidden="true" /> Log walk-in request</Link>
         </div>
@@ -86,9 +83,4 @@ function UnifiedAdminHome() {
       </div>
     </main>
   )
-}
-
-export default function AdminDashboard() {
-  const [params] = useSearchParams()
-  return usesWorkspace(params) ? <WorkspaceDashboard /> : <UnifiedAdminHome />
 }
