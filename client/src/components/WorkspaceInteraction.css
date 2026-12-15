@@ -6,8 +6,7 @@
 .workspace :is(.workspace-chrome-button, .workspace-icon-button, .workspace-original, .profile__trigger,
   .menu__item, .modal__close, .workspace-nav a, .workspace-appearance label,
   .record-filters button, .segmented button, .teamlist button,
-  .ops-sector-options label > span),
-.workspace-login :is(.workspace-original, .signin__reveal, .workspace-appearance label) {
+  .ops-sector-options label > span) {
   transition: background-color var(--workspace-transition), color var(--workspace-transition),
     border-color var(--workspace-transition);
 }
@@ -17,8 +16,8 @@
     border-color var(--workspace-motion-state) var(--workspace-motion-ease);
 }
 
-:is(.workspace, .workspace-login) :is(.workspace-search, .form input, .form select, .form textarea,
-  .release input, .release textarea, .release select, .signin__field input) {
+.workspace :is(.workspace-search, .form input, .form select, .form textarea,
+  .release input, .release textarea, .release select) {
   transition: border-color var(--workspace-transition);
 }
 
@@ -34,7 +33,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.workspace, .workspace-login) *, :is(.workspace, .workspace-login) *::before, :is(.workspace, .workspace-login) *::after {
+  .workspace *, .workspace *::before, .workspace *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

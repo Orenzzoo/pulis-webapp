@@ -65,21 +65,6 @@
 
 .workspace-appearance label > svg { width: var(--workspace-icon-size); height: var(--workspace-icon-size); flex: none; }
 
-@media (max-width: 56rem) {
-  .workspace-login .workspace-appearance { padding: 0; }
-  .workspace-login .workspace-appearance label { min-width: var(--workspace-control-height); }
-  .workspace-login .workspace-appearance label > svg { display: block; }
-  .workspace-login .workspace-appearance :is(legend, label > span) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 @media (forced-colors: active) {
   .workspace-appearance label:has(input:focus-visible) { outline-color: Highlight; }
   .workspace-appearance label:has(input:checked) { border: 1px solid Highlight; }

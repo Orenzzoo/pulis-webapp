@@ -2,7 +2,6 @@ import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ChevronRight, PanelRight, Users, X } from 'lucide-react'
 import WorkspacePage from '../../components/WorkspacePage.jsx'
-import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { usesWorkspace } from '../../utils/workspaceNavigation.js'
 import { opsWorkspaceDestination } from './utils/reports.js'
 import InterventionForm from './components/InterventionForm.jsx'
@@ -203,7 +202,6 @@ export default function InterventionsPage() {
           <h1>Police intervention report</h1>
           <p>Fill this in when a team heads out. PULIS writes the group-chat report; copy it into Viber.</p>
         </div>
-        <div className="page-head__actions"><WorkspaceViewLink toWorkspace /></div>
       </header>
       {content}
     </main>

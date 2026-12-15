@@ -3,10 +3,12 @@ import { Link, useLocation } from 'react-router-dom'
 import { LayoutSwitchGuardContext } from './layoutSwitchGuard.js'
 import { workspaceSearch } from '../utils/workspaceNavigation.js'
 
-export default function WorkspaceViewLink({ toWorkspace = false }) {
+// The way out of the Operations and PCR Workspace pages, back to the same page in Concept B. Concept B
+// offers no way in: the Workspace is kept only for legacy `?layout=workspace` links.
+export default function WorkspaceViewLink() {
   const { search, hash } = useLocation()
   const guard = useContext(LayoutSwitchGuardContext)
-  const to = { search: workspaceSearch(search, toWorkspace).toString(), hash }
+  const to = { search: workspaceSearch(search, false).toString(), hash }
 
   // Plain left clicks only: a new tab or window leaves this page, and its draft, alone.
   function guarded(event) {
@@ -16,11 +18,11 @@ export default function WorkspaceViewLink({ toWorkspace = false }) {
 
   return (
     <Link
-      className={toWorkspace ? 'btn btn--ghost' : 'workspace-original'}
+      className="workspace-original"
       to={to}
       onClick={guarded}
     >
-      {toWorkspace ? 'Try workspace view' : 'Original view'}
+      Original view
     </Link>
   )
 }

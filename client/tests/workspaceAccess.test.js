@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   cameFromWorkspace, classicDestination, pageWorkspaceDestination, retiredWorkspaceRedirect, showsWorkspace, withoutWorkspace,
-  workspaceEligible,
 } from '../src/utils/workspaceNavigation.js'
 import * as ops from '../src/pages/operations/utils/navigation.js'
 import { opsWorkspaceDestination } from '../src/pages/operations/utils/reports.js'
@@ -22,13 +21,6 @@ test('classic links from the workspace carry from=workspace and no layout', () =
   assert.equal(to.search, 'from=workspace')
   assert.equal(cameFromWorkspace(new URLSearchParams(to.search)), true)
   assert.equal(cameFromWorkspace(new URLSearchParams('')), false)
-})
-
-test('only Operations and PCR still have a workspace; Admin\'s was retired', () => {
-  for (const role of ['Operations', 'PCR']) assert.equal(workspaceEligible(role), true, role)
-  for (const role of ['Admin', 'Chief', 'Logistics', 'Police Clearance', 'TOC', 'Inves', 'HRAU', 'WCPD', undefined]) {
-    assert.equal(workspaceEligible(role), false, String(role))
-  }
 })
 
 test('a role layout without a shell never shows the workspace, whatever the URL says', () => {

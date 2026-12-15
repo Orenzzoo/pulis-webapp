@@ -7,7 +7,6 @@ import WorkspaceViewLink from './WorkspaceViewLink.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
 import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
-import { workspaceDestination } from '../utils/workspaceNavigation.js'
 
 // Loaded on first open so pages never download the account forms up front.
 const AccountModal = lazy(() => import('./AccountModal.jsx'))
@@ -58,7 +57,7 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
   function signOut() {
     setOpen(false)
     endSession()
-    navigate(workspaceDestination('/', embedded))
+    navigate('/')
   }
 
   function navigateMenu(event) {

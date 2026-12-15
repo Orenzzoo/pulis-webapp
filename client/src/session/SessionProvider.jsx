@@ -204,8 +204,6 @@ export default function SessionProvider({ children }) {
     const findDemoUser = (username) => users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase())
     return {
       account,
-      demoAccounts: users.map(({ role, username }) => ({ role, username })),
-      demoRoleFor: (username) => findDemoUser(username)?.role ?? null,
       loading: false,
       isLiveAuth: false,
       // Mock fallback when VITE_SUPABASE_* env vars are not set.

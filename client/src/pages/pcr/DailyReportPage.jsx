@@ -11,7 +11,6 @@ import { blankReport, formToReport, isDraftEmpty, longDate, reportText } from '.
 import { useDraftGuard } from './utils/useDraftGuard.js'
 import DiscardDraftDialog from './components/DiscardDraftDialog.jsx'
 import WorkspaceDailyReport from './components/WorkspaceDailyReport.jsx'
-import WorkspaceViewLink from '../../components/WorkspaceViewLink.jsx'
 import { WorkspaceShellContext } from '../../components/workspaceShellContext.js'
 import { showsWorkspace } from '../../utils/workspaceNavigation.js'
 import './Pcr.css'
@@ -59,7 +58,6 @@ function ClassicDailyReport() {
           <h1 ref={heading} tabIndex={-1}>PCR daily activity report</h1>
           <p>List what the team did today. PULIS writes the report; copy it into the group chat.</p>
         </div>
-        <div className="page-head__actions"><WorkspaceViewLink toWorkspace /></div>
       </header>
 
       <div className="ops__grid">

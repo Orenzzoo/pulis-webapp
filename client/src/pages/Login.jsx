@@ -1,12 +1,10 @@
-import WorkspaceLogin from './WorkspaceLogin.jsx'
-import WorkspaceViewLink from '../components/WorkspaceViewLink.jsx'
-import { usesWorkspace, workspaceDestination, workspaceEligible } from '../utils/workspaceNavigation.js'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, KeyRound, Lock, LogOut, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
 import { useTheme } from '../theme/useTheme.js'
 import { displayName } from '../utils/account.js'
+import { withoutWorkspace } from '../utils/workspaceNavigation.js'
 import logo from '../assets/pulis-logo.png'
 import logoLight from '../assets/pulis-logo-light.png'
 import './Login.css'
@@ -128,10 +126,11 @@ function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSi
   )
 }
 
+// Concept B is the only sign-in. A legacy `?layout=workspace` sign-in link loads it without
+// `layout` (other parameters and the hash kept), and signing in always opens the role's Concept B home.
 export default function Login() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const workspace = usesWorkspace(params)
+  const legacy = withoutWorkspace(useLocation())
   const { dark } = useTheme()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -139,7 +138,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const { account, signIn, signOut, completePasswordReset, isLiveAuth, demoAccounts, demoRoleFor } = useSession()
+  const { account, signIn, signOut, completePasswordReset, isLiveAuth } = useSession()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -152,7 +151,7 @@ export default function Login() {
         setTempPassword(password)
         setPassword('')
       } else {
-        navigate(workspaceDestination(user.home, workspace && workspaceEligible(user.role)))
+        navigate(user.home)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.')
@@ -164,7 +163,7 @@ export default function Login() {
   async function handleCompleteReset(newPassword) {
     const updated = await completePasswordReset(newPassword)
     setTempPassword('')
-    navigate(workspaceDestination(updated.home, workspace && workspaceEligible(updated.role)), { replace: true })
+    navigate(updated.home, { replace: true })
   }
 
   async function handleSignOut() {
@@ -174,11 +173,7 @@ export default function Login() {
     await signOut()
   }
 
-  if (workspace && !account?.mustReset) {
-    return <WorkspaceLogin username={username} setUsername={setUsername} password={password} setPassword={setPassword}
-      demoAccounts={demoAccounts ?? []} demoRole={demoRoleFor?.(username)} isLiveAuth={isLiveAuth}
-      submitting={submitting} error={error} onSubmit={handleSubmit} />
-  }
+  if (legacy) return <Navigate to={legacy} replace />
 
   return (
     <main className="login">
@@ -186,7 +181,6 @@ export default function Login() {
 
       <section className="login__panel">
         {/* Dark lettering in the light theme, white lettering in the dark theme. */}
-        <WorkspaceViewLink toWorkspace />
         <div className="login__brand">
           <img
             className="login__logo"
