@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase.js'
-import { dbRoleForDepartment, mapAccountRow } from './mapAccountRow.js'
+import { dbRoleForDepartment, mapAccountHistoryRows, mapAccountRow } from './mapAccountRow.js'
 
 // Edge Function name for privileged auth.users + public.profiles mutations.
 // Kept in one place (and overridable via VITE_ACCOUNTS_FUNCTION) so aligning with the backend contract is a 1-file edit.
@@ -7,6 +7,9 @@ const ACCOUNTS_FUNCTION = import.meta.env?.VITE_ACCOUNTS_FUNCTION || 'manage-acc
 
 const PROFILES_SELECT =
   'id, username, rank, first_name, last_name, email, mobile, role, is_active, must_reset, last_login_at, created_at, department_id, personnel_id, departments(name), personnel(badge_no)'
+
+const ACCOUNT_HISTORY_SELECT =
+  'id, user_id, action, entity, entity_id, created_at, profiles(rank, first_name, last_name, username)'
 
 export async function loadLiveAccounts(currentUserId) {
   const { data, error } = await supabase
@@ -17,6 +20,19 @@ export async function loadLiveAccounts(currentUserId) {
 
   if (error) throw new Error(error.message)
   return (data ?? []).map((row) => mapAccountRow(row, currentUserId))
+}
+
+export async function loadLiveAccountHistory(accountId, account = null) {
+  const { data, error } = await supabase
+    .from('audit_log')
+    .select(ACCOUNT_HISTORY_SELECT)
+    .in('entity', ['profile', 'auth'])
+    .eq('entity_id', accountId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+
+  if (error) throw new Error(error.message)
+  return mapAccountHistoryRows(data ?? [], account)
 }
 
 async function extractFunctionError(error, data) {

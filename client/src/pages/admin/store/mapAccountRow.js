@@ -1,5 +1,6 @@
 import { ROLE_META } from '../../../session/profileMap.js'
 import { fmtWhen } from '../../../utils/date.js'
+import { actionInfo } from '../../audit/utils/auditLog.js'
 
 // Maps UI department names to public.profiles.role codes (001_schema.sql).
 const DEPT_TO_DB_ROLE = {
@@ -54,4 +55,42 @@ export function mapAccountRow(row, currentUserId = null) {
     createdAt: createdLabel,
     history,
   }
+}
+
+function actorLabel(row) {
+  if (!row.user_id) return 'System'
+  const actor = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
+  if (!actor) return 'Unknown user'
+  const full = [actor.rank, actor.first_name, actor.last_name].filter(Boolean).join(' ').trim()
+  return full || actor.username || 'Unknown user'
+}
+
+// Maps public.audit_log rows for one account into the chronological (oldest-first) timeline
+// rendered by AccountDetailModal (which reverses for newest-first display).
+// Seeded demo accounts predating manage-accounts keep their Account created baseline line.
+export function mapAccountHistoryRows(rows = [], account = null) {
+  const ordered = [...rows].sort((a, b) => {
+    const ta = a?.created_at ? new Date(a.created_at).getTime() : 0
+    const tb = b?.created_at ? new Date(b.created_at).getTime() : 0
+    return ta - tb
+  })
+
+  const entries = ordered.map((row) => ({
+    id: row.id,
+    action: actionInfo(row.action).label,
+    by: actorLabel(row),
+    at: row.created_at ? fmtWhen(row.created_at) : '—',
+  }))
+
+  const hasCreated = ordered.some((row) => row.action === 'account.created')
+  if (!hasCreated && account?.createdAt && account.createdAt !== '—') {
+    entries.unshift({
+      id: 'baseline-created',
+      action: 'Account created',
+      by: 'System',
+      at: account.createdAt,
+    })
+  }
+
+  return entries
 }

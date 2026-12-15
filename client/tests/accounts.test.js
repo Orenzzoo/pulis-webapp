@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ACCOUNTS } from '../src/pages/admin/data/mockAccounts.js'
 import { PERSONNEL, SHIFTS } from '../src/pages/admin/data/mockAdmin.js'
-import { dbRoleForDepartment, mapAccountRow } from '../src/pages/admin/store/mapAccountRow.js'
+import { dbRoleForDepartment, mapAccountHistoryRows, mapAccountRow } from '../src/pages/admin/store/mapAccountRow.js'
 import { adminReducer } from '../src/pages/admin/store/reducer.js'
 import { mapProfileRow } from '../src/session/profileMap.js'
 import {
@@ -182,4 +182,56 @@ test('dbRoleForDepartment maps every UI department to a valid profiles.role code
   const profile = mapProfileRow({ id: 'u-9', username: 'new.user', role: 'inves', must_reset: true, departments: { name: 'Inves Dept' } })
   assert.equal(profile.mustReset, true)
   assert.equal(profile.home, '/inves')
+})
+
+test('mapAccountHistoryRows maps audit rows oldest-first and keeps Account created baseline only when absent', () => {
+  const seeded = mapAccountHistoryRows([], { createdAt: 'Dec 10, 2026' })
+  assert.equal(seeded.length, 1)
+  assert.equal(seeded[0].action, 'Account created')
+  assert.equal(seeded[0].by, 'System')
+  assert.equal(seeded[0].at, 'Dec 10, 2026')
+
+  const seededWithActivity = mapAccountHistoryRows(
+    [
+      {
+        id: 'a-2',
+        user_id: 'u-self',
+        action: 'auth.password_changed',
+        created_at: '2026-12-15T10:00:00.000Z',
+        profiles: { rank: 'PSSg', first_name: 'Pedro', last_name: 'Santos', username: 'p.santos' },
+      },
+      {
+        id: 'a-1',
+        user_id: 'u-admin',
+        action: 'account.password_reset',
+        created_at: '2026-12-14T08:00:00.000Z',
+        profiles: { rank: 'PLt', first_name: 'Ana', last_name: 'Cruz', username: 'admin.staff' },
+      },
+    ],
+    { createdAt: 'Dec 10, 2026' },
+  )
+  assert.deepEqual(
+    seededWithActivity.map((h) => [h.action, h.by]),
+    [
+      ['Account created', 'System'],
+      ['Reset account password', 'PLt Ana Cruz'],
+      ['Changed password', 'PSSg Pedro Santos'],
+    ],
+  )
+
+  const createdViaEdge = mapAccountHistoryRows(
+    [
+      {
+        id: 'a-3',
+        user_id: 'u-admin',
+        action: 'account.created',
+        created_at: '2026-12-12T08:00:00.000Z',
+        profiles: { rank: 'PLt', first_name: 'Ana', last_name: 'Cruz', username: 'admin.staff' },
+      },
+    ],
+    { createdAt: 'Dec 12, 2026' },
+  )
+  assert.equal(createdViaEdge.length, 1)
+  assert.equal(createdViaEdge[0].action, 'Created account')
+  assert.equal(createdViaEdge[0].by, 'PLt Ana Cruz')
 })
