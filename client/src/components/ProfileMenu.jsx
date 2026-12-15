@@ -1,7 +1,7 @@
 import { lazy, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
 import LazyModal from './LazyModal.jsx'
 import { useSession } from '../session/useSession.js'
 import { displayName, initials } from '../utils/account.js'
@@ -70,9 +70,6 @@ export default function ProfileMenu() {
           </button>
           <button role="menuitem" className="menu__item" onClick={() => openModal('appearance')}>
             <Palette size={16} /> Appearance
-          </button>
-          <button role="menuitem" className="menu__item" disabled title="Coming soon">
-            <CircleHelp size={16} /> Help &amp; support
           </button>
           <div className="menu__sep" />
           <button role="menuitem" className="menu__item menu__item--danger" onClick={signOut}>
