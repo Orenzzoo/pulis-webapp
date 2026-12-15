@@ -3,10 +3,10 @@ import { logAuditEvent } from '../lib/audit.js'
 import { isSupabaseEnabled, supabase } from '../lib/supabase.js'
 import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
+import { isInvalidCredentialsError, MIN_PASSWORD } from './password.js'
 import { mapProfileRow, toAuthEmail } from './profileMap.js'
 
 const KEY = 'pulis.userId'
-const MIN_PASSWORD = 10
 const PROFILE_SELECT =
   'id, username, rank, first_name, last_name, email, mobile, role, is_active, must_reset, department_id, departments(name)'
 
@@ -72,7 +72,7 @@ export default function SessionProvider({ children }) {
 
     supabase.auth.getSession().then(({ data }) => hydrate(data.session))
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'USER_UPDATED' && resettingRef.current) return
+      if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && resettingRef.current) return
       hydrate(session)
     })
 
@@ -160,6 +160,43 @@ export default function SessionProvider({ children }) {
             resettingRef.current = false
           }
         },
+        async changePassword(currentPassword, newPassword) {
+          if (!liveAccount) throw new Error('Your session expired. Sign in again.')
+          if (!currentPassword) throw new Error('Enter your current password.')
+          const trimmed = (newPassword ?? '').trim()
+          if (trimmed.length < MIN_PASSWORD) {
+            throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
+          }
+          if (trimmed === currentPassword) {
+            throw new Error('New password must be different from your current password.')
+          }
+
+          const { data: userData } = await supabase.auth.getUser()
+          const authEmail = userData?.user?.email || toAuthEmail(liveAccount.username)
+          if (!authEmail) throw new Error('Your session expired. Sign in again.')
+
+          resettingRef.current = true
+          try {
+            const { error: verifyErr } = await supabase.auth.signInWithPassword({
+              email: authEmail,
+              password: currentPassword,
+            })
+            if (verifyErr) {
+              throw new Error(
+                isInvalidCredentialsError(verifyErr)
+                  ? 'Current password is incorrect.'
+                  : verifyErr.message || "Couldn't verify your current password.",
+              )
+            }
+
+            const { error: authErr } = await supabase.auth.updateUser({ password: trimmed })
+            if (authErr) throw new Error(authErr.message)
+
+            logAuditEvent('auth.password_changed')
+          } finally {
+            resettingRef.current = false
+          }
+        },
       }
     }
 
@@ -191,6 +228,18 @@ export default function SessionProvider({ children }) {
         if (!current) throw new Error('Your session expired. Sign in again.')
         setUsers((list) => list.map((u) => (u.id === userId ? { ...u, mustReset: false } : u)))
         return { ...current, mustReset: false }
+      },
+      async changePassword(currentPassword, newPassword) {
+        if (!currentPassword) throw new Error('Enter your current password.')
+        const trimmed = (newPassword ?? '').trim()
+        if (trimmed.length < MIN_PASSWORD) {
+          throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
+        }
+        if (trimmed === currentPassword) {
+          throw new Error('New password must be different from your current password.')
+        }
+        const current = users.find((u) => u.id === userId)
+        if (!current) throw new Error('Your session expired. Sign in again.')
       },
     }
   }, [users, userId, liveAccount, loading])

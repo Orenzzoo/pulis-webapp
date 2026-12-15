@@ -10,7 +10,7 @@ const AccountModal = lazy(() => import('./AccountModal.jsx'))
 
 export default function ProfileMenu() {
   const navigate = useNavigate()
-  const { account, updateAccount, signOut: endSession } = useSession()
+  const { account, updateAccount, changePassword, signOut: endSession } = useSession()
   const [open, setOpen] = useState(false)
   const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password' | 'appearance'
   const ref = useRef(null)
@@ -89,6 +89,7 @@ export default function ProfileMenu() {
               account={account}
               initialTab={modalTab}
               onSave={updateAccount}
+              onChangePassword={changePassword}
               onClose={() => setModalTab(null)}
             />
           </LazyModal>,

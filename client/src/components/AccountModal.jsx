@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { CheckCircle2, X } from 'lucide-react'
+import { MIN_PASSWORD, validatePasswordChange } from '../session/password.js'
 import { initials, PNP_RANKS } from '../utils/account.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
 import AppearanceSettings from './AppearanceSettings.jsx'
-
-const MIN_PASSWORD = 10 // matches the Tech Design rule
 
 function ProfileForm({ account, onSave, onClose }) {
   const [form, setForm] = useState({
@@ -118,38 +117,45 @@ function ProfileForm({ account, onSave, onClose }) {
   )
 }
 
-function PasswordForm({ onClose }) {
+function PasswordForm({ onChangePassword, onClose }) {
   const [form, setForm] = useState({ current: '', next: '', confirm: '' })
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [failed, setFailed] = useState('')
 
   const set = (key) => (e) => {
     setSaved(false)
+    setFailed('')
     setForm((f) => ({ ...f, [key]: e.target.value }))
   }
 
-  const errors = {
-    current: !form.current && 'Enter your current password',
-    next:
-      (form.next.length < MIN_PASSWORD && `At least ${MIN_PASSWORD} characters`) ||
-      (form.next === form.current && 'Must be different from your current password'),
-    confirm: form.confirm !== form.next && "Passwords don't match",
-  }
+  const errors = validatePasswordChange(form)
   const valid = !Object.values(errors).some(Boolean)
   const err = (key) => tried && errors[key]
 
-  // Mock: nothing is stored until the auth API exists.
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
     if (!valid) return
-    setForm({ current: '', next: '', confirm: '' })
-    setTried(false)
-    setSaved(true)
+    setSaving(true)
+    setSaved(false)
+    setFailed('')
+    try {
+      await onChangePassword(form.current, form.next)
+      setForm({ current: '', next: '', confirm: '' })
+      setTried(false)
+      setSaved(true)
+    } catch (error) {
+      setFailed(error instanceof Error && error.message ? error.message : "Couldn't update your password.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <div className="form">
         <label className={err('current') ? 'is-invalid' : ''}>
           Current password
@@ -166,6 +172,7 @@ function PasswordForm({ onClose }) {
           <input type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
           {err('confirm') && <em>{errors.confirm}</em>}
         </label>
+        {failed && <p className="form__error" role="alert">{failed}</p>}
         {saved && (
           <p className="form__success">
             <CheckCircle2 size={16} /> Password changed.
@@ -173,14 +180,16 @@ function PasswordForm({ onClose }) {
         )}
       </div>
       <footer className="modal__foot">
-        <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
-        <button type="submit" className="btn btn--primary">Update password</button>
+        <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Close</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>
+          {saving ? 'Updating…' : 'Update password'}
+        </button>
       </footer>
     </form>
   )
 }
 
-export default function AccountModal({ account, initialTab = 'profile', onSave, onClose }) {
+export default function AccountModal({ account, initialTab = 'profile', onSave, onChangePassword, onClose }) {
   const [tab, setTab] = useState(initialTab)
   useEscapeKey(onClose)
 
@@ -221,7 +230,7 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
         </div>
 
         {tab === 'profile' && <ProfileForm account={account} onSave={onSave} onClose={onClose} />}
-        {tab === 'password' && <PasswordForm onClose={onClose} />}
+        {tab === 'password' && <PasswordForm onChangePassword={onChangePassword} onClose={onClose} />}
         {tab === 'appearance' && <AppearanceSettings onClose={onClose} />}
       </div>
     </div>
