@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
 import { fmtHour } from '../../admin/utils/time.js'
 import { daysBetween, fitDays, fmtRange, MAX_DAYS, MIN_DAYS, rangeProblem, startingDays } from '../../../utils/schedule.js'
 import { nextShift, SHIFT_COLORS, suggestRange } from '../utils/scheduleForm.js'
@@ -20,6 +21,12 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  function close() {
+    if (!saving) onClose()
+  }
+
+  useEscapeKey(close, !saving)
 
   const problem = rangeProblem(start, end, schedules, schedule?.id)
   const shiftProblem = shifts.length === 0 ? 'Add at least one shift.' : shifts.some((s) => !s.name.trim()) ? 'Every shift needs a name.' : ''
@@ -52,14 +59,14 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={close}>
       <form className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="schedform-title">
         <header className="modal__head">
           <div>
             <h2 id="schedform-title">{editing ? 'Dates and shifts' : 'New duty schedule'}</h2>
             <p>One schedule covers {MIN_DAYS} days up to a month ({MAX_DAYS} days).</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={close} disabled={saving} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -112,7 +119,7 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
         </div>
 
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={close} disabled={saving}>Cancel</button>
           <button type="submit" className="btn btn--primary" disabled={saving}>
             {saving ? 'Saving…' : editing ? 'Save changes' : 'Create schedule'}
           </button>

@@ -51,13 +51,11 @@ export default function AttendancePage() {
   const day = attendance[date] ?? {}
   const counts = useMemo(() => countStatuses(attendance, date, crew), [attendance, date, crew])
   const unmarked = useMemo(() => crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED), [attendance, date, crew])
-  // The filtered rows are picked when the filter is chosen, so someone changed to another status
-  // stays in view until the next click instead of vanishing mid roll call.
-  const filterKey = filter ? `${date}|${shift.id}|${filter}` : null
-  const [picked, setPicked] = useState({ key: null, ids: [] })
-  if (filterKey && picked.key !== filterKey) {
-    setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
-  }
+  // Keep a row edited during this roll call visible until the filter changes. Other rows
+  // follow current attendance, including records that arrive after a deep link opens.
+  const filterKey = filter ? date + "|" + shiftId + "|" + filter : null
+  const [retained, setRetained] = useState({ key: null, ids: [] })
+  if (retained.key !== filterKey) setRetained({ key: filterKey, ids: [] })
   const shiftIdx = shifts.findIndex((s) => s.id === shift.id)
   const prevShift = shiftIdx > 0 ? shifts[shiftIdx - 1] : null
   const nextShift = shiftIdx >= 0 && shiftIdx < shifts.length - 1 ? shifts[shiftIdx + 1] : null
@@ -69,12 +67,17 @@ export default function AttendancePage() {
       })),
     [shifts, personnel, onDay, attendance, date],
   )
-  const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
+  const shown = filter ? crew.filter((person) =>
+    statusOn(attendance, date, person.id) === filter
+    || (retained.key === filterKey && retained.ids.includes(person.id))) : crew
   const bannerError = actionError || attendanceError
 
   async function handleMark(change) {
     setActionError('')
     try {
+      if (filterKey && change.status && statusOn(attendance, date, change.personnelId) === filter) {
+        setRetained((current) => ({ ...current, ids: [...new Set([...current.ids, change.personnelId])] }))
+      }
       await markAttendance(change)
     } catch (err) {
       setActionError(err instanceof Error && err.message ? err.message : "Couldn't save attendance.")
