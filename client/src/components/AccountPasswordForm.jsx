@@ -3,19 +3,23 @@ import { CheckCircle2 } from 'lucide-react'
 import AccountField from './AccountField.jsx'
 import { MIN_PASSWORD, validatePasswordChange } from '../session/password.js'
 import { useSession } from '../session/useSession.js'
+import { changePasswordOnce, passwordLockKey, passwordSavedText } from '../utils/passwordChange.js'
+import { usePendingAction } from '../utils/usePendingAction.js'
 
 const empty = { current: '', next: '', confirm: '' }
 
 // `onChangePassword(current, next)` is the session's changePassword: Supabase Auth when it's
 // configured (checks the current password, then updates it), the mock otherwise. It throws with a
-// message to show when the change doesn't go through.
+// message to show when the change doesn't go through. A running change stays locked if the dialog
+// closes or switches tabs (utils/passwordChange.js), and a reopened form says so.
 export default function AccountPasswordForm({ onChangePassword, onClose, workspace }) {
-  const { isLiveAuth } = useSession()
+  const { account, isLiveAuth } = useSession()
+  const lockKey = passwordLockKey(account)
+  const { busy, error: failed, clearError } = usePendingAction(lockKey)
+  const saving = Boolean(busy)
   const [form, setForm] = useState(empty)
   const [tried, setTried] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [failed, setFailed] = useState('')
   const [revealed, setRevealed] = useState(false)
 
   // The rules come from session/password.js (shared with the session); the wording is this form's.
@@ -37,20 +41,14 @@ export default function AccountPasswordForm({ onChangePassword, onClose, workspa
       event.currentTarget.elements.namedItem(invalid)?.focus()
       return
     }
-    setSaving(true)
     setSaved(false)
-    setFailed('')
-    try {
-      await onChangePassword(form.current, form.next)
-      setForm(empty)
-      setRevealed(false)
-      setTried(false)
-      setSaved(true)
-    } catch (error) {
-      setFailed(error instanceof Error && error.message ? error.message : "Couldn't update your password.")
-    } finally {
-      setSaving(false)
-    }
+    // A failure keeps the fields and shows the provider's message (kept for a reopened form too).
+    const result = await changePasswordOnce(lockKey, onChangePassword, form.current, form.next)
+    if (!result.ok) return
+    setForm(empty)
+    setRevealed(false)
+    setTried(false)
+    setSaved(true)
   }
 
   function field(key, label, hint) {
@@ -60,7 +58,7 @@ export default function AccountPasswordForm({ onChangePassword, onClose, workspa
         error={tried && errors[key]} hint={hint}
         onChange={(event) => {
           setSaved(false)
-          setFailed('')
+          clearError()
           const { value } = event.target
           setForm((current) => ({ ...current, [key]: value }))
         }} />
@@ -87,14 +85,14 @@ export default function AccountPasswordForm({ onChangePassword, onClose, workspa
         {failed && <p className="form__error" role="alert">{failed}</p>}
         {saved && !workspace && (
           <p className="form__success" role="status">
-            <CheckCircle2 size={16} aria-hidden="true" /> Password changed.
+            <CheckCircle2 size={16} aria-hidden="true" /> {passwordSavedText(isLiveAuth)}
           </p>
         )}
       </div>
       <footer className="modal__foot">
-        {workspace && <div className="account-save-status" role="status">{saved && (isLiveAuth ? 'Password changed.' : 'Demo password check passed. Sign-in stays the same.')}</div>}
+        {workspace && <div className="account-save-status" role="status">{saved && passwordSavedText(isLiveAuth)}</div>}
         <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Close</button>
-        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</button>
+        <button type="submit" className="btn btn--primary" disabled={saving} aria-busy={saving}>{saving ? 'Updating…' : 'Update password'}</button>
       </footer>
     </form>
   )
