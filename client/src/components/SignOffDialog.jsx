@@ -13,7 +13,7 @@ import '../styles/routes.css'
 // file. Documents without a PDF are signed off in PULIS only.
 export default function SignOffDialog({ doc, onSign, onClose }) {
   useEscapeKey(onClose)
-  const { account, updateAccount } = useSession()
+  const { account, saveSignature } = useSession()
   const [redraw, setRedraw] = useState(!account.signature)
   const [drawn, setDrawn] = useState(null)
   const [remember, setRemember] = useState(true)
@@ -34,7 +34,20 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
         const blob = await stampSignature(doc.file.url, { signature, name: displayName(account), title: 'Chief of Police', date })
         file = new File([blob], signedName(doc.file.name), { type: 'application/pdf' })
       }
-      if (redraw && remember) updateAccount({ signature })
+      if (redraw && remember) {
+        try {
+          await saveSignature(signature)
+        } catch (saveErr) {
+          console.error(saveErr)
+          setError(
+            saveErr instanceof Error && saveErr.message
+              ? `Couldn't save your signature (${saveErr.message}). Try again, or uncheck saving it.`
+              : "Couldn't save your signature. Try again, or uncheck saving it.",
+          )
+          setBusy(false)
+          return
+        }
+      }
       await onSign(file)
     } catch (err) {
       console.error(err)

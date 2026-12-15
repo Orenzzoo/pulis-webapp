@@ -5,6 +5,7 @@ import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
 import { isInvalidCredentialsError, MIN_PASSWORD } from './password.js'
 import { buildSelfProfilePatch, mapProfileRow, toAuthEmail } from './profileMap.js'
+import { isValidSignatureDataUrl } from './signature.js'
 
 const KEY = 'pulis.userId'
 const PROFILE_SELECT =
@@ -36,7 +37,16 @@ async function fetchProfile(userId) {
     .maybeSingle()
   if (error) throw new Error(error.message)
   if (!data || !data.is_active) return null
-  return mapProfileRow(data)
+  const profile = mapProfileRow(data)
+  if (profile.dbRole === 'chief') {
+    const { data: sigRow } = await supabase
+      .from('user_signatures')
+      .select('signature_data')
+      .eq('user_id', userId)
+      .maybeSingle()
+    profile.signature = sigRow?.signature_data ?? null
+  }
+  return profile
 }
 
 export default function SessionProvider({ children }) {
@@ -128,6 +138,17 @@ export default function SessionProvider({ children }) {
           }
           setLiveAccount((prev) => (prev ? { ...prev, ...safeFields } : prev))
         },
+        async saveSignature(signatureData) {
+          if (!liveAccount) throw new Error('Your session expired. Sign in again.')
+          if (!isValidSignatureDataUrl(signatureData)) {
+            throw new Error('Draw a valid signature first.')
+          }
+          const { error } = await supabase.rpc('save_user_signature', {
+            p_signature_data: signatureData,
+          })
+          if (error) throw new Error(error.message)
+          setLiveAccount((prev) => (prev ? { ...prev, signature: signatureData } : prev))
+        },
         async completePasswordReset(newPassword) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
           const trimmed = (newPassword ?? '').trim()
@@ -217,6 +238,12 @@ export default function SessionProvider({ children }) {
         const { username: _lockedUsername, ...safeFields } = fields ?? {}
         void _lockedUsername
         setUsers((list) => list.map((u) => (u.id === userId ? { ...u, ...safeFields } : u)))
+      },
+      async saveSignature(signatureData) {
+        if (!isValidSignatureDataUrl(signatureData)) {
+          throw new Error('Draw a valid signature first.')
+        }
+        setUsers((list) => list.map((u) => (u.id === userId ? { ...u, signature: signatureData } : u)))
       },
       async completePasswordReset(newPassword) {
         const trimmed = (newPassword ?? '').trim()
