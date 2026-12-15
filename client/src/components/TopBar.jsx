@@ -1,91 +1,59 @@
-import { useMemo } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import logo from '../assets/pulis-logo-light.png' // white-text version for the dark bar
+import { Link } from 'react-router-dom'
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Shield, Sun } from 'lucide-react'
 import ProfileMenu from './ProfileMenu.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
 import { useNoExtraSearch } from '../search/useSearchItems.js'
 import { useSession } from '../session/useSession.js'
-import { useUnreadMessages } from '../messages/useMessages.js'
-import { useUnreadAnnouncements } from '../announcements/useAnnouncements.js'
-import AnnouncementBanner from './AnnouncementBanner.jsx'
-import { useRecords } from '../records/useRecords.js'
-import { useActivity } from '../records/useActivity.js'
-import { waitingFor } from '../utils/routes.js'
+import { useTheme } from '../theme/useTheme.js'
 
-// Shared by every role: logo on the left, links (icon + label, gold underline on the current page)
-// centred, search and the account menu on the right. `nav` items with `to` are built pages; the
-// rest show dimmed as "coming soon". `badge: 'messages'`, `'announcements'` or `'documents'`
-// (new since you last looked, plus anything waiting for your approval) shows that count on the item. Department roles also get the Chief's newest unread announcement as a strip below.
-// `useSearchExtras` is a hook from the role's layout returning items only that role can search.
-export default function TopBar({ nav, useSearchExtras = useNoExtraSearch, pendingTo = null, onNavigateTab }) {
+export default function TopBar({
+  nav, useSearchExtras = useNoExtraSearch, page, collapsed, drawerOpen, onToggleSidebar, onOpenDrawer,
+}) {
   const { account } = useSession()
-  const { documents } = useRecords()
-  const { fresh } = useActivity()
-  const documentsBadge = useMemo(() => {
-    const waiting = waitingFor(documents, account.department)
-    return new Set([...fresh.map((f) => f.id), ...waiting.map((d) => d.id)]).size
-  }, [documents, account.department, fresh])
-  const unread = {
-    messages: useUnreadMessages(),
-    announcements: useUnreadAnnouncements(),
-    documents: documentsBadge,
-  }
-
-  function handleNavClick(e, to, label) {
-    if (!onNavigateTab) return
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    e.preventDefault()
-    onNavigateTab(to, label)
-  }
+  const { dark, set } = useTheme()
+  const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
 
   return (
-    <>
-      <header className="topbar">
-        <div className="topbar__inner">
-          <Link
-            to={account.home}
-            className="topbar__brand"
-            aria-label="PULIS home"
-            onClick={(e) => handleNavClick(e, account.home, nav[0]?.label ?? '')}
-          >
-            <img src={logo} alt="PULIS" />
-          </Link>
-
-          <nav className="topbar__nav" aria-label="Main">
-            {nav.map(({ label, Icon, to, end, badge }) =>
-              to ? (
-                <NavLink
-                  key={label}
-                  to={to}
-                  end={end}
-                  onClick={(e) => handleNavClick(e, to, label)}
-                  className={({ isActive }) => {
-                    const active = pendingTo ? pendingTo === to : isActive
-                    return `topbar__link ${active ? 'is-active' : ''}`
-                  }}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  {label}
-                  {badge && unread[badge] > 0 && (
-                    <span className="topbar__badge" aria-label={`${unread[badge]} unread`}>{unread[badge]}</span>
-                  )}
-                </NavLink>
-              ) : (
-                <button key={label} className="topbar__link" disabled title={`${label} – coming soon`}>
-                  <Icon size={16} aria-hidden="true" />
-                  {label}
-                </button>
-              ),
-            )}
-          </nav>
-
-          <div className="topbar__tools">
-            <GlobalSearch nav={nav} useExtras={useSearchExtras} />
-            <ProfileMenu />
-          </div>
-        </div>
-      </header>
-      {account.role !== 'Chief' && <AnnouncementBanner />}
-    </>
+    <header className="shell-header">
+      <button
+        type="button"
+        className="shell-icon shell-header__collapse"
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-expanded={!collapsed}
+        onClick={onToggleSidebar}
+      >
+        <SidebarIcon size={18} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="shell-icon shell-header__drawer"
+        aria-label="Open navigation"
+        aria-expanded={drawerOpen}
+        aria-controls="shell-drawer"
+        onClick={onOpenDrawer}
+      >
+        <Menu size={18} aria-hidden="true" />
+      </button>
+      <Link to={account.home} className="shell-header__brand" aria-label="PULIS home">
+        <Shield size={16} strokeWidth={1.75} aria-hidden="true" />
+        <strong>PULIS</strong>
+      </Link>
+      <div className="shell-header__breadcrumb">
+        <span className="shell-header__workspace">{account.department}</span>
+        <span className="shell-header__page">{page}</span>
+      </div>
+      <div className="shell-header__tools">
+        <GlobalSearch nav={nav} useExtras={useSearchExtras} />
+        <button
+          type="button"
+          className="shell-icon shell-header__theme"
+          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+          onClick={() => set('mode', dark ? 'light' : 'dark')}
+        >
+          {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+        </button>
+        <ProfileMenu />
+      </div>
+    </header>
   )
 }

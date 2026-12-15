@@ -1,7 +1,26 @@
-import { Suspense, useCallback, useState, useTransition } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Suspense, useEffect, useMemo, useState, useTransition } from 'react'
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
+import AnnouncementBanner from './AnnouncementBanner.jsx'
+import ShellNavigation from './ShellNavigation.jsx'
 import TopBar from './TopBar.jsx'
+import { useUnreadMessages } from '../messages/useMessages.js'
+import { useUnreadAnnouncements } from '../announcements/useAnnouncements.js'
+import { useRecords } from '../records/useRecords.js'
+import { useActivity } from '../records/useActivity.js'
+import { useSession } from '../session/useSession.js'
+import { waitingFor } from '../utils/routes.js'
+import '../styles/shell.css'
+
+const SIDEBAR_KEY = 'pulis.sidebarCollapsed'
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
 
 function PageLoading({ label }) {
   return (
@@ -12,41 +31,86 @@ function PageLoading({ label }) {
   )
 }
 
-// Shared layout shell for every role: keeps TopBar mounted, moves the active tab highlight
-// immediately on click, and replaces the main content area with a centered loading screen
-// while a lazy-loaded page chunk is fetched.
+// Concept B shell for every role: header, grouped sidebar (a drawer below 1100px) and the page.
+// `notice` is the back-to-workspace line that Classic-only pages show when opened from the workspace.
 export default function RoleShell({ nav, useSearchExtras, notice }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const { account } = useSession()
+  const { documents } = useRecords()
+  const { fresh } = useActivity()
+  const documentsBadge = useMemo(() => {
+    const waiting = waitingFor(documents, account.department)
+    return new Set([...fresh.map((item) => item.id), ...waiting.map((item) => item.id)]).size
+  }, [documents, account.department, fresh])
+  const unread = {
+    messages: useUnreadMessages(),
+    announcements: useUnreadAnnouncements(),
+    documents: documentsBadge,
+  }
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [drawerKey, setDrawerKey] = useState(null)
   const [pending, setPending] = useState(null)
   const [isPending, startTransition] = useTransition()
+  const drawerOpen = drawerKey === location.key
+  const activePending = isPending ? pending : null
+  const active = nav.find(({ to, end }) => to && matchPath({ path: to, end: Boolean(end) }, location.pathname))
 
-  const navigateTab = useCallback((to, label) => {
+  useEffect(() => {
+    const desktop = matchMedia('(min-width: 1100px)')
+    const closeOnDesktop = (event) => { if (event.matches) setDrawerKey(null) }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
+
+  function toggleSidebar() {
+    const next = !collapsed
+    setCollapsed(next)
+    try {
+      localStorage.setItem(SIDEBAR_KEY, String(next))
+    } catch {
+      // Navigation still works when storage is unavailable.
+    }
+  }
+
+  function navigateTab(to, label) {
+    setDrawerKey(null)
     if (location.pathname === to && !location.search) return
     setPending({ to, label })
-    startTransition(() => {
-      navigate(to)
-    })
-  }, [location.pathname, location.search, navigate])
-
-  const activePending = isPending ? pending : null
+    startTransition(() => navigate(to))
+  }
 
   return (
-    <div className="admin">
+    <div className="admin app-shell" data-collapsed={collapsed}>
       <TopBar
         nav={nav}
         useSearchExtras={useSearchExtras}
-        pendingTo={activePending?.to ?? null}
-        onNavigateTab={navigateTab}
+        page={activePending?.label ?? active?.label}
+        collapsed={collapsed}
+        drawerOpen={drawerOpen}
+        onToggleSidebar={toggleSidebar}
+        onOpenDrawer={() => setDrawerKey(location.key)}
       />
-      {notice}
-      {activePending ? (
-        <PageLoading label={activePending.label} />
-      ) : (
-        <Suspense fallback={<PageLoading />}>
-          <Outlet />
-        </Suspense>
-      )}
+      <div className="shell-body">
+        <ShellNavigation
+          nav={nav}
+          department={account.department}
+          unread={unread}
+          pendingTo={activePending?.to}
+          drawerOpen={drawerOpen}
+          onClose={() => setDrawerKey(null)}
+          onNavigateTab={navigateTab}
+        />
+        <div className="shell-content">
+          {account.role !== 'Chief' && <AnnouncementBanner />}
+          {notice}
+          {activePending ? <PageLoading label={activePending.label} /> : (
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

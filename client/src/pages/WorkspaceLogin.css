@@ -11,6 +11,13 @@
   line-height: var(--workspace-leading);
 }
 
+.workspace-login :focus-visible {
+  outline: var(--workspace-focus-width) solid var(--workspace-focus);
+  outline-offset: var(--workspace-focus-offset);
+  box-shadow: none;
+}
+.workspace-login svg.lucide { stroke-width: var(--workspace-icon-stroke); }
+
 .signin { width: min(100%, 450px); }
 .signin__toolbar {
   display: flex;
@@ -107,4 +114,9 @@
   .workspace-login .signin__toolbar .workspace-appearance label > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .workspace-login .signin__toolbar .workspace-appearance legend { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .signin__brand, .signin__form, .signin__demo { padding-block: 16px; }
+}
+
+@media (forced-colors: active) {
+  .workspace-login { --workspace-focus: Highlight; --workspace-control-border: ButtonText; --workspace-selected-edge: Highlight; }
+  .workspace-login :focus-visible { outline-color: Highlight; }
 }

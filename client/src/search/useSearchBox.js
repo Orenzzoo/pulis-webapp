@@ -10,7 +10,7 @@ export function isSlashShortcut(event) {
 }
 
 // State and keyboard handling for a search box with a results list, used by the Classic top bar
-// and the workspace shells. `useItems(enabled)` is the caller's hook for what can be searched: it
+// search dialog and the workspace shells. `useItems(enabled)` is the caller's hook for what can be searched: it
 // is told whether the box is in use, so idle boxes skip building the haystacks. `onPick(item)`
 // opens a result.
 export function useSearchBox(useItems, onPick) {
@@ -68,6 +68,13 @@ export function useSearchBox(useItems, onPick) {
     document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' })
   }, [active, listId])
 
+  // Back to an idle box, e.g. when a search dialog closes.
+  function reset() {
+    setQuery('')
+    setOpen(false)
+    setActive(0)
+  }
+
   function pick(item) {
     onPick(item)
     setQuery('')
@@ -118,5 +125,5 @@ export function useSearchBox(useItems, onPick) {
     onKeyDown,
   }
 
-  return { query, boxRef, inputProps, panel: { listId, results, groups, active, setActive, pick, query, showing } }
+  return { query, boxRef, inputProps, reset, panel: { listId, results, groups, active, setActive, pick, query, showing } }
 }

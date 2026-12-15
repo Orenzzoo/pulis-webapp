@@ -1,14 +1,14 @@
 import { CalendarRange, ClipboardList, FileText, History, Mail, Megaphone, Siren } from 'lucide-react'
 
-// Operations destinations for the Classic top bar and the workspace sidebar. Kept out of the
+// Operations destinations for the Classic sidebar (grouped as in Concept B) and search. Kept out of the
 // layout so tests can check them.
 export const NAV = [
-  { label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
-  { label: 'Submitted reports', Icon: History, to: '/operations/reports' },
-  { label: 'Schedule', Icon: CalendarRange, to: '/operations/schedule' },
-  { label: 'Documents', Icon: FileText, to: '/operations/documents', badge: 'documents' },
-  { label: 'Messages', Icon: Mail, to: '/operations/messages', badge: 'messages' },
-  { label: 'Announcements', Icon: Megaphone, to: '/operations/announcements', badge: 'announcements' },
+  { group: 'Reports', label: 'Intervention report', Icon: Siren, to: '/operations', end: true },
+  { group: 'Reports', label: 'Submitted reports', Icon: History, to: '/operations/reports' },
+  { group: 'Personnel', label: 'Schedule', Icon: CalendarRange, to: '/operations/schedule' },
+  { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/operations/documents', badge: 'documents' },
+  { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/operations/messages', badge: 'messages' },
+  { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/operations/announcements', badge: 'announcements' },
 ]
 
 // Pages with no workspace version yet open the Classic page (`classic`), which shows a way back.

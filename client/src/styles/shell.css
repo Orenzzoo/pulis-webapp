@@ -1,0 +1,384 @@
+.app-shell {
+  --shell-header-height: 52px;
+  --shell-sidebar-width: 228px;
+  --shell-rail-width: 56px;
+  --shell-drawer-width: 272px;
+  --shell-header-surface: color-mix(in srgb, var(--bar, var(--surface)) 14%, var(--surface));
+}
+
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 var(--shell-header-height);
+  height: var(--shell-header-height);
+  padding: 0 var(--space-4);
+  background: var(--shell-header-surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: .87rem;
+}
+
+[data-glass] .shell-header,
+[data-glass] .shell-sidebar {
+  backdrop-filter: var(--glass-blur);
+}
+
+.shell-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: transparent;
+  transition: background var(--motion-control);
+}
+
+.shell-icon:hover {
+  background: var(--hover);
+}
+
+.shell-header__brand,
+.shell-header__tools,
+.shell-header__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shell-header__brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-header__brand svg {
+  color: var(--gold-text);
+  background: var(--gold-bg);
+  border-radius: var(--radius-sm);
+  box-sizing: content-box;
+  padding: 5px;
+}
+
+.shell-header__breadcrumb {
+  min-width: 0;
+  flex: 1;
+}
+
+.shell-header__breadcrumb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-header__breadcrumb span::before {
+  content: '/';
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  color: var(--faint);
+}
+
+.shell-header__workspace {
+  color: var(--muted);
+}
+
+.shell-header__page {
+  font-weight: 600;
+}
+
+.shell-header__tools {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.shell-header .profile__trigger {
+  color: var(--ink);
+}
+
+.shell-header .profile__trigger:hover {
+  background: var(--hover);
+}
+
+.shell-header .profile__trigger .avatar {
+  background: var(--gold-bg);
+  color: var(--gold-text);
+}
+
+/* Floating controls remain legible above translucent Glass surfaces. */
+.app-shell .shell-header .menu,
+.shell-drawer,
+.shell-search__dialog {
+  background: var(--floating-surface);
+  border-color: var(--floating-border);
+  color: var(--ink);
+  box-shadow: var(--concept-elevation);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.shell-header .menu {
+  animation: none;
+  max-width: calc(100vw - 24px);
+}
+
+.shell-header__drawer {
+  display: none;
+}
+
+.shell-body {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+.shell-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell-content > main:not(.route-loading) {
+  max-width: var(--concept-content-width);
+}
+
+.shell-sidebar {
+  position: sticky;
+  top: var(--shell-header-height);
+  align-self: flex-start;
+  display: flex;
+  flex: 0 0 var(--shell-sidebar-width);
+  flex-direction: column;
+  width: var(--shell-sidebar-width);
+  min-width: 0;
+  height: calc(100dvh - var(--shell-header-height));
+  padding: var(--space-2);
+  overflow: auto;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+
+[data-glass] .shell-sidebar {
+  background: color-mix(in srgb, var(--side) 60%, transparent);
+}
+
+.shell-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: .87rem;
+}
+
+.shell-nav__group {
+  margin: 10px 0 4px;
+  padding-inline: 9px;
+  color: var(--faint);
+  font-size: .74rem;
+  font-weight: 600;
+}
+
+.shell-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 9px;
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.shell-nav__link svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.shell-nav__link:hover {
+  background: var(--hover);
+}
+
+.shell-nav__link.is-active {
+  font-weight: 600;
+  background: var(--selected);
+}
+
+.shell-nav__link.is-active svg {
+  color: var(--accent-text);
+}
+
+.shell-nav__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-nav__count {
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 500 .72rem var(--font-mono);
+  text-align: center;
+}
+
+.shell-sidebar__department {
+  margin: auto 0 0;
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--faint);
+  font-size: .78rem;
+}
+
+.shell-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(var(--shell-drawer-width), 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+}
+
+:root:has(.shell-drawer:modal, .shell-search__dialog:modal) {
+  overflow: hidden;
+}
+
+.shell-drawer::backdrop,
+.shell-search__dialog::backdrop {
+  background: var(--scrim);
+}
+
+.shell-drawer__content {
+  min-height: 100%;
+  padding: var(--space-2);
+}
+
+.shell-drawer__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.shell-search__dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: min(74dvh, 640px);
+  margin: min(12dvh, 100px) auto auto;
+  padding: 0;
+  border: 1px solid var(--floating-border);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+}
+
+.shell-search__content {
+  padding: var(--space-2);
+}
+
+.shell-search__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--muted);
+}
+
+.shell-search__field input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.shell-search__trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 200px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.shell-search__trigger kbd {
+  margin-inline-start: auto;
+}
+
+.shell-search__dialog .gsearch__panel {
+  position: static;
+  width: auto;
+  max-height: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+  animation: none;
+}
+
+@media (min-width: 1100px) {
+  .shell-search__trigger { width: 300px; }
+}
+
+@media (min-width: 700px) {
+  .app-shell[data-collapsed='true'] .shell-sidebar { width: var(--shell-rail-width); flex-basis: var(--shell-rail-width); }
+  .app-shell[data-collapsed='true'] .shell-sidebar :is(.shell-nav__label, .shell-nav__group, .shell-sidebar__department) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .app-shell[data-collapsed='true'] .shell-sidebar .shell-nav__link { justify-content: center; padding: 0; position: relative; }
+  .app-shell[data-collapsed='true'] .shell-sidebar .shell-nav__count { position: absolute; top: 0; right: 0; }
+}
+
+@media (700px <= width < 1100px) {
+  .app-shell .shell-sidebar { width: var(--shell-rail-width); flex-basis: var(--shell-rail-width); }
+  .app-shell .shell-sidebar :is(.shell-nav__label, .shell-nav__group, .shell-sidebar__department) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .app-shell .shell-sidebar .shell-nav__link { justify-content: center; padding: 0; position: relative; }
+  .app-shell .shell-sidebar .shell-nav__count { position: absolute; top: 0; right: 0; }
+}
+
+@media (width < 1100px) {
+  .shell-header__collapse { display: none; }
+  .shell-header__drawer { display: inline-grid; }
+}
+
+@media (width < 700px) {
+  .shell-sidebar,
+  .shell-header__brand strong,
+  .shell-header__workspace,
+  .shell-header__theme,
+  .shell-search__trigger :is(span, kbd) { display: none; }
+
+  .shell-header { padding-inline: var(--space-2); }
+  .shell-header__tools { gap: var(--space-1); }
+  .shell-header__page::before { content: none; }
+  .shell-icon,
+  .shell-search__trigger,
+  .shell-header .profile__trigger { min-width: 40px; min-height: 40px; }
+  .shell-search__trigger { width: 40px; justify-content: center; background: transparent; border-color: transparent; }
+  .shell-drawer .shell-nav__link { min-height: 40px; }
+  .shell-search__dialog { inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .shell-search__field input { min-height: 40px; font-size: max(16px, 1rem); }
+}

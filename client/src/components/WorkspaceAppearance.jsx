@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
+import './WorkspaceAppearance.css'
 
 const appearances = [
   { value: 'system', label: 'System', Icon: Monitor },

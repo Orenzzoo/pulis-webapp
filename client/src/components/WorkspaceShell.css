@@ -11,9 +11,7 @@
   line-height: var(--workspace-leading);
 }
 
-.workspace :focus-visible,
-.workspace-login :focus-visible,
-.workspace-appearance label:has(input:focus-visible) {
+.workspace :focus-visible {
   outline: var(--workspace-focus-width) solid var(--workspace-focus);
   outline-offset: var(--workspace-focus-offset);
   box-shadow: none;
@@ -83,62 +81,6 @@
 .workspace-nav a[aria-current='page'] svg { color: currentColor; }
 
 .workspace-preferences { display: grid; gap: var(--space-8); margin-top: auto; padding-top: var(--space-12); border-top: 1px solid var(--border); }
-.workspace-appearance { min-width: 0; margin: 0; padding: 0 3px; border: 0; }
-
-.workspace-appearance legend {
-  margin: 0 0 5px;
-  padding: 0 5px;
-  color: var(--muted);
-  font-size: var(--workspace-text-meta);
-  line-height: var(--workspace-leading-meta);
-  font-weight: var(--workspace-weight-semibold);
-}
-
-.workspace-appearance-segments {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--workspace-control);
-}
-
-.workspace-appearance label {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: var(--workspace-control-height);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--ink-2);
-  font-size: var(--workspace-text-control);
-  line-height: var(--workspace-leading-control);
-  cursor: pointer;
-}
-
-.workspace-appearance label > svg { display: none; }
-.workspace-appearance label:hover { background: var(--workspace-hover); }
-.workspace-appearance label:active { background: var(--workspace-pressed); }
-
-.workspace-appearance label:has(input:checked) {
-  border-color: var(--workspace-control-border);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.workspace-appearance label:has(input:focus-visible) { outline-offset: -1px; z-index: 1; }
-
-.workspace-appearance input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 
 .workspace .profile__trigger {
   width: 100%;
@@ -265,34 +207,17 @@
 .workspace :is(.form__note, .form__hint, .form label small, .form label em) { font-size: var(--workspace-text-meta); line-height: var(--workspace-leading-meta); }
 .workspace :is(.form__error, .form__success) { font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
 .workspace .segmented button { min-height: var(--workspace-control-height); font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
-:is(.workspace, .workspace-login) svg.lucide { stroke-width: var(--workspace-icon-stroke); }
-.workspace :is(.btn, .menu__item) > svg, .workspace-appearance label > svg { width: var(--workspace-icon-size); height: var(--workspace-icon-size); flex: none; }
+.workspace svg.lucide { stroke-width: var(--workspace-icon-stroke); }
+.workspace :is(.btn, .menu__item) > svg { width: var(--workspace-icon-size); height: var(--workspace-icon-size); flex: none; }
 .workspace .modal__close > svg { width: var(--workspace-icon-action); height: var(--workspace-icon-action); }
-
-@media (max-width: 56rem) {
-  .workspace-login .workspace-appearance { padding: 0; }
-  .workspace-login .workspace-appearance label { min-width: var(--workspace-control-height); }
-  .workspace-login .workspace-appearance label > svg { display: block; }
-  .workspace-login .workspace-appearance :is(legend, label > span) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
 
 @media (max-width: 26rem) {
   .workspace .form__row { flex-wrap: wrap; }
 }
 
 @media (forced-colors: active) {
-  :is(.workspace, .workspace-login) { --workspace-focus: Highlight; --workspace-control-border: ButtonText; --workspace-selected-edge: Highlight; }
-  :is(.workspace, .workspace-login) :focus-visible,
-  .workspace-appearance label:has(input:focus-visible) { outline-color: Highlight; }
-  .workspace-appearance label:has(input:checked),
+  .workspace { --workspace-focus: Highlight; --workspace-control-border: ButtonText; --workspace-selected-edge: Highlight; }
+  .workspace :focus-visible { outline-color: Highlight; }
   .workspace-nav a[aria-current='page'] { border: 1px solid Highlight; }
 }
 

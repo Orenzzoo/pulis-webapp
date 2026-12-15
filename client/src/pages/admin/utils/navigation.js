@@ -1,16 +1,16 @@
 import { CalendarRange, ClipboardCheck, FileText, House, Inbox, LayoutGrid, Mail, Megaphone, ScrollText, Users } from 'lucide-react'
 
-// Admin destinations for the Classic top bar and the workspace sidebar. Kept out of the layout
+// Admin destinations for the Classic sidebar (grouped as in Concept B) and search. Kept out of the layout
 // so tests can check them.
 export const NAV = [
   { label: 'Home', Icon: House, to: '/admin', end: true },
-  { label: 'Attendance', Icon: ClipboardCheck, to: '/admin/attendance' },
-  { label: 'Schedule', Icon: CalendarRange, to: '/admin/schedule' },
-  { label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'documents' },
-  { label: 'Messages', Icon: Mail, to: '/admin/messages', badge: 'messages' },
-  { label: 'Announcements', Icon: Megaphone, to: '/admin/announcements', badge: 'announcements' },
-  { label: 'Accounts', Icon: Users, to: '/admin/accounts' },
-  { label: 'Audit log', Icon: ScrollText, to: '/admin/audit-log' },
+  { group: 'Personnel', label: 'Attendance', Icon: ClipboardCheck, to: '/admin/attendance' },
+  { group: 'Personnel', label: 'Schedule', Icon: CalendarRange, to: '/admin/schedule' },
+  { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/admin/documents', badge: 'documents' },
+  { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/admin/messages', badge: 'messages' },
+  { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/admin/announcements', badge: 'announcements' },
+  { group: 'Administration', label: 'Accounts', Icon: Users, to: '/admin/accounts' },
+  { group: 'Administration', label: 'Audit log', Icon: ScrollText, to: '/admin/audit-log' },
 ]
 
 // Pages with no workspace version yet open the Classic page (`classic`), which shows a way back.

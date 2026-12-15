@@ -13,13 +13,13 @@ import '../../styles/report-page.css'
 
 const NAV = [
   { label: 'Overview', Icon: LayoutDashboard, to: '/chief', end: true },
-  { label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
-  { label: 'Schedule', Icon: CalendarRange, to: '/chief/schedule' },
-  { label: 'Operations', Icon: Siren, to: '/chief/operations' },
-  { label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
-  { label: 'Messages', Icon: Mail, to: '/chief/messages', badge: 'messages' },
-  { label: 'Announcements', Icon: Megaphone, to: '/chief/announcements' },
-  { label: 'Audit log', Icon: ScrollText, to: '/chief/audit-log' },
+  { group: 'Station', label: 'Operations', Icon: Siren, to: '/chief/operations' },
+  { group: 'Station', label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
+  { group: 'Station', label: 'Schedule', Icon: CalendarRange, to: '/chief/schedule' },
+  { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
+  { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/chief/messages', badge: 'messages' },
+  { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/chief/announcements' },
+  { group: 'Oversight', label: 'Audit log', Icon: ScrollText, to: '/chief/audit-log' },
 ]
 
 // Chief of Police: sees the whole station, read-only. Reads the same stores the departments

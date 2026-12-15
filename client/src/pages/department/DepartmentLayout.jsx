@@ -13,10 +13,10 @@ import '../admin/Documents.css'
 export default function DepartmentLayout({ role, base, hasForms = false }) {
   const nav = useMemo(
     () => [
-      { label: 'Documents', Icon: FileText, to: base, end: true, badge: 'documents' },
-      ...(hasForms ? [{ label: 'Forms', Icon: FilePen, to: `${base}/forms` }] : []),
-      { label: 'Messages', Icon: Mail, to: `${base}/messages`, badge: 'messages' },
-      { label: 'Announcements', Icon: Megaphone, to: `${base}/announcements`, badge: 'announcements' },
+      { group: 'Records & communication', label: 'Documents', Icon: FileText, to: base, end: true, badge: 'documents' },
+      ...(hasForms ? [{ group: 'Records & communication', label: 'Forms', Icon: FilePen, to: `${base}/forms` }] : []),
+      { group: 'Records & communication', label: 'Messages', Icon: Mail, to: `${base}/messages`, badge: 'messages' },
+      { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: `${base}/announcements`, badge: 'announcements' },
     ],
     [base, hasForms],
   )

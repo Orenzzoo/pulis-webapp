@@ -18,11 +18,11 @@ import '../admin/Documents.css'
 import '../../styles/report-page.css'
 
 const NAV = [
-  { label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
-  { label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
-  { label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'documents' },
-  { label: 'Messages', Icon: Mail, to: '/pcr/messages', badge: 'messages' },
-  { label: 'Announcements', Icon: Megaphone, to: '/pcr/announcements', badge: 'announcements' },
+  { group: 'Reports', label: 'Daily report', Icon: ClipboardList, to: '/pcr', end: true },
+  { group: 'Reports', label: 'Submitted reports', Icon: History, to: '/pcr/reports' },
+  { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/pcr/documents', badge: 'documents' },
+  { group: 'Records & communication', label: 'Messages', Icon: Mail, to: '/pcr/messages', badge: 'messages' },
+  { group: 'Records & communication', label: 'Announcements', Icon: Megaphone, to: '/pcr/announcements', badge: 'announcements' },
 ]
 
 function pagePath(pathname) {
