@@ -116,17 +116,18 @@
 }
 
 .accounts__filter select {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 44px;
-  padding: 0 32px 0 12px;
+  height: auto;
+  padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7591' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-  background-size: 15px 15px;
+  background: var(--surface);
   color: var(--ink);
   font-size: 0.86rem;
   font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   outline: none;
   cursor: pointer;
 }

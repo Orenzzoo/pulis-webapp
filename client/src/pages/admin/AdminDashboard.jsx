@@ -55,7 +55,7 @@ function HomeSidePanels({ issues, documents, now }) {
 }
 
 function UnifiedAdminHome() {
-  const { schedules, attendance, personnel, requests, issues, documents, department } = useAdminStore()
+  const { schedules, attendance, attendanceError, personnel, requests, issues, documents, department } = useAdminStore()
   const now = useNow()
   // Read from the clock, not the store's load-time date, so the page rolls over at Manila midnight.
   const today = dayKey(now)
@@ -74,6 +74,8 @@ function UnifiedAdminHome() {
           <Link className="btn btn--primary" to={requestsPath + '&new=1'}><Plus size={16} aria-hidden="true" /> Log walk-in request</Link>
         </div>
       </header>
+      {/* Live mode only: without today's roll call the counts below would read as zeros. */}
+      {attendanceError && <p className="form__error" role="alert">Attendance couldn't be loaded, so the counts below may be out of date. {attendanceError}</p>}
       <HomeSummary rosterSize={personnel.length} shiftCount={shifts.length} onDutyNow={onDutyNow(schedules, attendance, now)} rollCall={rollCall} />
       <div className="home-grid">
         <div className="home-primary">

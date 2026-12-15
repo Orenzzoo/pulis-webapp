@@ -69,7 +69,7 @@ test('at 3 AM the selected batch is last night’s, and its counts and links use
   assert.match(shown, /Batch Charlie Mon, Dec 14 duty 3 personnel 2 on duty 0 not marked 1 absent 0 AWOL/)
   const links = hrefs(html)
   assert.ok(links.includes('/admin/attendance?date=2026-12-14&batch=charlie'), links.join(' '))
-  assert.ok(links.includes('/admin/schedule?date=2026-12-14&shift=charlie'), links.join(' '))
+  assert.ok(links.includes('/admin/schedule?id=s1&day=2026-12-14&date=2026-12-14&shift=charlie'), links.join(' '))
 })
 
 test('in the afternoon the batches are today’s, with today’s date in the links', async () => {
@@ -170,7 +170,7 @@ test('across a schedule change, last night’s batch keeps its own hours, roster
   assert.doesNotMatch(shown, /8PM – 4AM/)
   assert.match(shown, /Batch Charlie Mon, Dec 14 duty 3 personnel 2 on duty 0 not marked 1 absent 0 AWOL/)
   assert.ok(links.includes('/admin/attendance?date=2026-12-14&batch=charlie'))
-  assert.ok(links.includes('/admin/schedule?date=2026-12-14&shift=charlie'))
+  assert.ok(links.includes('/admin/schedule?id=A&day=2026-12-14&date=2026-12-14&shift=charlie'))
 })
 
 test('last night’s batch stays on until its own end, even after today’s copy of it would have ended', async () => {
@@ -187,4 +187,31 @@ test('when last night’s batch ends, the row switches to today’s hours, roste
   assert.match(shown, /Batch Charlie 8PM – 4AM · 2/)
   assert.match(shown, /Batch Alpha 7AM – 3PM · 2/)
   assert.ok(links.includes('/admin/attendance?date=2026-12-15&batch=alpha'))
+})
+
+test('"View shift" for last night’s batch opens last night’s period, day and crew on the schedule page', async () => {
+  const { links } = await renderHandover(manila('2026-12-15', 3))
+  const viewShift = links.find((href) => href.startsWith('/admin/schedule?'))
+  assert.equal(viewShift, '/admin/schedule?id=A&day=2026-12-14&date=2026-12-14&shift=charlie')
+
+  const SchedulePage = await load('/src/pages/schedule/SchedulePage.jsx')
+  const { ScheduleContext } = await load('/src/schedule/context.js')
+  const person = (id, name) => ({ id, name, rank: 'PCpl', unit: 'Mock Unit' })
+  const schedule = { schedules: handover, personnel: ['a1', 'n1', 'n2', 'n3', 'n4', 'n5'].map((id) => person(id, 'Mock ' + id.toUpperCase())), defaultShifts: [] }
+  const html = render(h(ScheduleContext.Provider, { value: schedule }, h(SchedulePage)), viewShift)
+  const dialog = text(html.slice(html.lastIndexOf('role="dialog"')))
+  // Schedule A's Charlie (10 PM–6 AM) with last night's crew, not schedule B's.
+  assert.match(dialog, /10PM/)
+  for (const id of ['N1', 'N2', 'N4']) assert.match(dialog, new RegExp('Mock ' + id))
+  assert.doesNotMatch(dialog, /Mock N3|Mock N5/)
+})
+
+test('a failed attendance load is shown on the Home instead of silent zeros', async () => {
+  const AdminDashboard = await load('/src/pages/admin/AdminDashboard.jsx')
+  const { AdminStoreContext } = await load('/src/pages/admin/store/context.js')
+  const store = { schedules, attendance: {}, attendanceError: 'Network error.', personnel: [], requests: [], issues: [], documents: [], department: 'Admin Dept' }
+  const html = render(h(AdminStoreContext.Provider, { value: store }, h(AdminDashboard)))
+  assert.match(html, /role="alert">Attendance couldn&#x27;t be loaded, so the counts below may be out of date\. Network error\./)
+  const ok = render(h(AdminStoreContext.Provider, { value: { ...store, attendanceError: '' } }, h(AdminDashboard)))
+  assert.doesNotMatch(ok, /couldn&#x27;t be loaded/)
 })

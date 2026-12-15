@@ -20,7 +20,17 @@ import {
   toggleLiveAccountStatus,
   updateLiveAccount,
 } from './liveAccountsApi.js'
+import {
+  loadLiveAttendanceAndIssues,
+  markAllLiveOnDuty,
+  markLiveAttendance,
+  watchAttendanceAndIssues,
+} from './liveAttendanceApi.js'
+import { mapAttendanceRows, mapPersonnelIssues } from './mapAttendance.js'
 import { mapAccountRow } from './mapAccountRow.js'
+
+const EMPTY_LIVE_ATTENDANCE = { key: null, statusRows: [], issueRows: [], error: '' }
+const ATTENDANCE_ROLES = new Set(['admin', 'chief'])
 
 const initialState = (roster) => ({
   personnel: roster,
@@ -61,12 +71,48 @@ export default function AdminStoreProvider({ children }) {
   const { account } = useSession()
   const accountId = account?.id ?? null
   const canManageAccounts = account?.role === 'Admin'
+  const canReadAttendance = Boolean(isSupabaseEnabled && accountId && ATTENDANCE_ROLES.has(account?.dbRole))
   const currentUser = displayName(account)
   const department = account.department
 
+  const [liveAttendanceData, setLiveAttendanceData] = useState(EMPTY_LIVE_ATTENDANCE)
   const [liveAccounts, setLiveAccounts] = useState({ key: null, list: [], error: '' })
   const [accountsTick, setAccountsTick] = useState(0)
   const liveAccountsKey = isSupabaseEnabled && canManageAccounts && accountId ? `${accountId}|${accountsTick}` : null
+
+  const refreshAttendance = useCallback(async () => {
+    if (!canReadAttendance) return EMPTY_LIVE_ATTENDANCE
+    const loaded = await loadLiveAttendanceAndIssues()
+    const next = { key: accountId, ...loaded, error: '' }
+    setLiveAttendanceData(next)
+    return next
+  }, [canReadAttendance, accountId])
+
+  useEffect(() => {
+    if (!canReadAttendance) return undefined
+    let alive = true
+    const run = () => {
+      loadLiveAttendanceAndIssues()
+        .then((loaded) => {
+          if (alive) setLiveAttendanceData({ key: accountId, ...loaded, error: '' })
+        })
+        .catch((err) => {
+          if (alive) {
+            setLiveAttendanceData((prev) => ({
+              ...prev,
+              key: accountId,
+              error: err instanceof Error && err.message ? err.message : "Couldn't load attendance.",
+            }))
+          }
+        })
+    }
+    run()
+    const stop = watchAttendanceAndIssues(run)
+    return () => {
+      alive = false
+      stop()
+    }
+  }, [canReadAttendance, accountId])
 
   useEffect(() => {
     if (!liveAccountsKey) return undefined
@@ -93,11 +139,13 @@ export default function AdminStoreProvider({ children }) {
   const accountsLoading = Boolean(liveAccountsKey && liveAccounts.key !== liveAccountsKey)
   const accountsError = isSupabaseEnabled && canManageAccounts ? liveAccounts.error : ''
 
+  const basePersonnel = isSupabaseEnabled ? roster : state.personnel
+
   // Keep a ref to latest accounts/personnel so `actions` stays referentially stable across edits.
-  const latestRef = useRef({ accounts, personnel: state.personnel })
+  const latestRef = useRef({ accounts, personnel: basePersonnel })
   useEffect(() => {
-    latestRef.current = { accounts, personnel: state.personnel }
-  }, [accounts, state.personnel])
+    latestRef.current = { accounts, personnel: basePersonnel }
+  }, [accounts, basePersonnel])
 
   const refreshAccounts = useCallback(async () => {
     if (!isSupabaseEnabled || !canManageAccounts || !accountId) return latestRef.current.accounts
@@ -114,20 +162,56 @@ export default function AdminStoreProvider({ children }) {
   // until they reload, which is fine for a mock store.
   const [today] = useState(dayKey)
 
+  const activeLiveAttendance = canReadAttendance && liveAttendanceData.key === accountId ? liveAttendanceData : EMPTY_LIVE_ATTENDANCE
+  const mappedLiveAttendance = useMemo(
+    () => mapAttendanceRows(activeLiveAttendance.statusRows, basePersonnel),
+    [activeLiveAttendance.statusRows, basePersonnel],
+  )
+  const mappedLiveIssues = useMemo(
+    () => mapPersonnelIssues(activeLiveAttendance.issueRows, today),
+    [activeLiveAttendance.issueRows, today],
+  )
+  const attendance = isSupabaseEnabled ? mappedLiveAttendance : state.attendance
+  const issues = isSupabaseEnabled ? mappedLiveIssues : state.issues
+  const attendanceError = canReadAttendance ? activeLiveAttendance.error : ''
+
   // Each person's `status` is today's attendance, so the dashboard, schedule and Chief view keep
   // reading p.status as before.
   const shifts = useMemo(() => shiftsOn(schedules, today), [schedules, today])
   const personnel = useMemo(() => {
     const onShift = assignmentsOn(schedules, today)
-    return state.personnel.map((p) => ({ ...p, shiftId: onShift[p.id] ?? null, status: statusOn(state.attendance, today, p.id) }))
-  }, [state.personnel, schedules, state.attendance, today])
+    return basePersonnel.map((p) => ({ ...p, shiftId: onShift[p.id] ?? null, status: statusOn(attendance, today, p.id) }))
+  }, [basePersonnel, schedules, attendance, today])
 
   const actions = useMemo(() => {
     const stamp = () => ({ by: currentUser, at: new Date().toISOString() })
     return {
-      markAttendance: (change) => dispatch({ type: 'attendance/mark', ...change, ...stamp() }),
-      markAllOnDuty: ({ date, personnelIds }) =>
-        dispatch({ type: 'attendance/markAll', date, personnelIds, status: 'on-duty', ...stamp() }),
+      async markAttendance(change) {
+        if (isSupabaseEnabled) {
+          const person = latestRef.current.personnel.find((p) => p.id === change.personnelId)
+          if (!person?.dbId) throw new Error('Personnel member not found.')
+          await markLiveAttendance({
+            date: change.date,
+            personnelDbId: person.dbId,
+            status: change.status,
+            note: change.note,
+          })
+          await refreshAttendance()
+          return
+        }
+        dispatch({ type: 'attendance/mark', ...change, ...stamp() })
+      },
+      async markAllOnDuty({ date, personnelIds }) {
+        if (isSupabaseEnabled) {
+          const idMap = new Map(latestRef.current.personnel.map((p) => [p.id, p.dbId]))
+          const uuids = (personnelIds ?? []).map((id) => idMap.get(id)).filter(Boolean)
+          if (uuids.length === 0) return
+          await markAllLiveOnDuty({ date, personnelDbIds: uuids })
+          await refreshAttendance()
+          return
+        }
+        dispatch({ type: 'attendance/markAll', date, personnelIds, status: 'on-duty', ...stamp() })
+      },
 
       refreshAccounts: reloadAccounts,
 
@@ -223,11 +307,14 @@ export default function AdminStoreProvider({ children }) {
         dispatch({ type: 'account/toggle-status', id, by: currentUser, at: nowLabel() })
       },
     }
-  }, [currentUser, accountId, refreshAccounts, reloadAccounts])
+  }, [currentUser, accountId, refreshAccounts, reloadAccounts, refreshAttendance])
 
   const value = useMemo(
     () => ({
       ...state,
+      attendance,
+      attendanceError,
+      issues,
       accounts,
       accountsLoading,
       accountsError,
@@ -240,7 +327,7 @@ export default function AdminStoreProvider({ children }) {
       department,
       ...actions,
     }),
-    [state, accounts, accountsLoading, accountsError, personnel, shifts, schedules, today, records, currentUser, department, actions],
+    [state, attendance, attendanceError, issues, accounts, accountsLoading, accountsError, personnel, shifts, schedules, today, records, currentUser, department, actions],
   )
   return <AdminStoreContext.Provider value={value}>{children}</AdminStoreContext.Provider>
 }

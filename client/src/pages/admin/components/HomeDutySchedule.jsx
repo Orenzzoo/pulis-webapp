@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import ScheduleTimeline from './ScheduleTimeline.jsx'
 import { countStatuses, dayKey, NOT_MARKED } from '../utils/attendance.js'
-import { activeShifts, dutyRows, fmtDutyDate, fmtStationTime } from '../utils/stationTime.js'
+import { activeShifts, dutyRows, fmtDutyDate, fmtStationTime, scheduleShiftPath } from '../utils/stationTime.js'
 
 // Today's batches. Every row carries its duty date (last night's for an overnight batch that has
 // not ended yet), and the timeline counts, crew summary and links all use that same date.
@@ -44,7 +44,7 @@ export default function HomeDutySchedule({ schedules, attendance, now }) {
               <span><b>{counts.awol}</b> AWOL</span>
             </div>
             <Link className="btn btn--ghost" to={'/admin/attendance?date=' + selected.date + '&batch=' + encodeURIComponent(selected.shift.id)}>Take roll call</Link>
-            <Link className="home-link" to={'/admin/schedule?date=' + selected.date + '&shift=' + encodeURIComponent(selected.shift.id)}>View shift <ArrowRight size={13} aria-hidden="true" /></Link>
+            <Link className="home-link" to={scheduleShiftPath(schedules, selected.date, selected.shift.id)}>View shift <ArrowRight size={13} aria-hidden="true" /></Link>
           </div>
         </>
       ) : <p className="home-empty">No duty schedule for today.</p>}

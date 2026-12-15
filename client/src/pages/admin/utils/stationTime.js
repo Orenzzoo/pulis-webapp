@@ -1,6 +1,6 @@
 // Station clock for the Admin Home. The station runs on Asia/Manila time, so every date, greeting,
 // "now" marker and duty-date on the dashboard is read in Manila, whatever time zone the browser is in.
-import { assignmentsOn, shiftsOn } from '../../../utils/schedule.js'
+import { assignmentsOn, scheduleOn, shiftsOn } from '../../../utils/schedule.js'
 import { addDays, dayKey, statusOn } from './attendance.js'
 
 export const STATION_TZ = 'Asia/Manila'
@@ -112,6 +112,15 @@ export function dutyRows(schedules, now) {
     if (!rows.includes(entry)) rows.push(entry)
   }
   return rows.map((row) => ({ ...row, crew: crewIds(schedules, row.date, row.shift.id) }))
+}
+
+// "View shift" for a duty row. The schedule page opens the period that covers today unless it is
+// given one, so last night's batch from an earlier period must name that period (id) or the page
+// would show the new period's batch and drop the date.
+export function scheduleShiftPath(schedules, date, shiftId) {
+  const id = scheduleOn(schedules, date)?.id
+  const query = new URLSearchParams({ ...(id && { id }), day: date, date, shift: shiftId })
+  return '/admin/schedule?' + query
 }
 
 // How a request's due date reads on the dashboards: overdue, due today (or urgent), or later.

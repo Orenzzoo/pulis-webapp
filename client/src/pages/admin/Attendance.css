@@ -34,6 +34,40 @@
   overflow: hidden;
 }
 
+.attendance__batchnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.attendance__batchcontrols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.attendance__batchcontrols .btn--icon {
+  padding: 0 8px;
+}
+
+.attendance__batchselect {
+  min-width: 220px;
+  max-width: min(360px, 100%);
+  flex: 0 1 300px;
+  font-weight: 600;
+}
+
+.attendance__batchcount {
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
 .attendance__toolbar {
   align-items: flex-start;
 }
@@ -93,6 +127,14 @@
   border-bottom: 1px solid var(--border);
   background: var(--warn-soft);
   color: var(--ink-2);
+}
+
+.attendance__error {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* ---------- Rows: person | status | note, "marked by" underneath ---------- */

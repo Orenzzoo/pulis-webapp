@@ -887,6 +887,14 @@ button.attention__row:hover {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.form select,
+.release select {
+  height: auto;
+  padding: 9px 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
 .release textarea {
   height: auto;
   padding: 10px 12px;
@@ -1054,12 +1062,20 @@ button.attention__row:hover {
 }
 
 .modal select {
-  height: 36px;
-  padding: 0 10px;
+  height: auto;
+  padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface);
   font-size: 0.85rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.modal .form select {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
 }
 
 .modal select:focus {
