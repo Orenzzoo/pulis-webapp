@@ -14,7 +14,7 @@ const AccountModal = lazy(() => import('./AccountModal.jsx'))
 
 export default function ProfileMenu({ embedded = false, compactAppearance }) {
   const navigate = useNavigate()
-  const { account, updateAccount, signOut: endSession } = useSession()
+  const { account, updateAccount, changePassword, signOut: endSession } = useSession()
   const shell = useContext(WorkspaceShellContext)
   const [open, setOpen] = useState(false)
   const [modalTab, setModalTab] = useState(null) // null | 'profile' | 'password' | 'appearance'
@@ -82,7 +82,8 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
   }
   const settings = modalTab && (
     <LazyModal onClose={closeSettings}>
-      <AccountModal account={account} initialTab={modalTab} onSave={updateAccount} onClose={closeSettings} />
+      <AccountModal account={account} initialTab={modalTab} onSave={updateAccount} onChangePassword={changePassword}
+        onClose={closeSettings} />
     </LazyModal>
   )
 

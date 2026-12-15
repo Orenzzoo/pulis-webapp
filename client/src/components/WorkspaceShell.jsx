@@ -27,7 +27,7 @@ export default function WorkspaceShell({ title, label, homeLabel, destinations, 
   const changeAppearance = (mode) => set('mode', mode)
   useWorkspaceView()
   const [settings, setSettings] = useState(null)
-  const { account, updateAccount } = useSession()
+  const { account, updateAccount, changePassword } = useSession()
   const shell = useRef(null)
   const pendingFocus = useRef(null)
   const location = useLocation()
@@ -95,7 +95,8 @@ export default function WorkspaceShell({ title, label, homeLabel, destinations, 
         {children}
         {settings && (
           <LazyModal onClose={closeAccountSettings}>
-            <AccountModal account={account} initialTab={settings.tab} workspace onSave={updateAccount} onClose={closeAccountSettings} />
+            <AccountModal account={account} initialTab={settings.tab} workspace onSave={updateAccount} onChangePassword={changePassword}
+              onClose={closeAccountSettings} />
           </LazyModal>
         )}
       </div>

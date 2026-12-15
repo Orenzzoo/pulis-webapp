@@ -8,7 +8,7 @@ import AppearanceSettings from './AppearanceSettings.jsx'
 import WorkspaceDialog from './WorkspaceDialog.jsx'
 import './AccountModal.css'
 
-export default function AccountModal({ account, initialTab = 'profile', onSave, onClose, workspace = false }) {
+export default function AccountModal({ account, initialTab = 'profile', onSave, onChangePassword, onClose, workspace = false }) {
   const [tab, setTab] = useState(initialTab)
   const titleId = useId()
   // The workspace dialog handles Escape itself (its cancel event).
@@ -37,7 +37,7 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
       </div>
 
       {tab === 'profile' && <AccountProfileForm account={account} onSave={onSave} onClose={onClose} workspace={workspace} />}
-      {tab === 'password' && <AccountPasswordForm onClose={onClose} workspace={workspace} />}
+      {tab === 'password' && <AccountPasswordForm onChangePassword={onChangePassword} onClose={onClose} workspace={workspace} />}
       {tab === 'appearance' && <AppearanceSettings onClose={onClose} workspace={workspace} />}
     </div>
   )
