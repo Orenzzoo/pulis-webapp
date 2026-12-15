@@ -52,8 +52,8 @@ export default function WorkspaceDailyReport() {
 
   useDialogFocusReturn(id, recentId, heading)
 
-  function submit(report) {
-    setSent(store.submitReport(report))
+  async function submit(report) {
+    setSent(await store.submitReport(report))
   }
 
   // Any edit to the new draft retires the confirmation for good.

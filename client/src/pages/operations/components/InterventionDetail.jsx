@@ -22,8 +22,11 @@ function LogOutForm({ item, onLogOut, onCancel, workspace }) {
   const dateInput = useRef(null)
   const timeInput = useRef(null)
 
-  function submit(event) {
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event) {
     event.preventDefault()
+    if (saving) return
     if (!date || !time) {
       setError('Enter the time the team got back.')
       const missingInput = date ? timeInput : dateInput
@@ -36,7 +39,15 @@ function LogOutForm({ item, onLogOut, onCancel, workspace }) {
       timeInput.current?.focus()
       return
     }
-    onLogOut(endAt, remarks.trim())
+    setError('')
+    setSaving(true)
+    try {
+      await onLogOut(endAt, remarks.trim())
+    } catch (err) {
+      setError(err?.message || 'Could not log out team.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -68,8 +79,8 @@ function LogOutForm({ item, onLogOut, onCancel, workspace }) {
       </label>
       {error && <p id={errorId} className="form__error" role="alert">{error}</p>}
       <div className="detail__actions">
-        <button type="button" className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn btn--primary">{workspace ? 'Confirm return' : 'Log out team'}</button>
+        <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={saving}>Cancel</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Saving return…' : workspace ? 'Confirm return' : 'Log out team'}</button>
       </div>
     </form>
   )
@@ -127,8 +138,8 @@ export default function InterventionDetail({ item, station, titleId, workspace, 
         <LogOutForm
           item={item}
           workspace={workspace}
-          onLogOut={(endAt, remarks) => {
-            onLogOut(endAt, remarks)
+          onLogOut={async (endAt, remarks) => {
+            await onLogOut(endAt, remarks)
             setLoggingOut(false)
             setMsg('out')
             setReturned(true)

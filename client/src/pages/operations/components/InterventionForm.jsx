@@ -10,6 +10,8 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
   const [tried, setTried] = useState(false)
   const [patrollerInputKey, setPatrollerInputKey] = useState(0)
   const formId = useId()
+  const [saving, setSaving] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const errors = validateForm(f)
   const err = (key) => tried && errors[key]
   const invalid = Object.values(errors).some(Boolean)
@@ -19,12 +21,17 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
   const sectorMessage = sectorError && <em id={sectorMessageId} className="form__error">{sectorError}</em>
 
   // Functional update so quick successive edits never overwrite each other.
-  const update = (patch) => onChange((cur) => ({ ...cur, ...patch }))
+  const update = (patch) => {
+    setSubmitError('')
+    onChange((cur) => ({ ...cur, ...patch }))
+  }
   const set = (key) => (e) => update({ [key]: e.target.value })
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
+    setSubmitError('')
     if (invalid) {
       // Jump to the first problem once the error styles have rendered.
       const formEl = e.currentTarget
@@ -33,9 +40,16 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       })
       return
     }
-    onSave(formToReport(f))
-    setTried(false)
-    setPatrollerInputKey((key) => key + 1)
+    setSaving(true)
+    try {
+      await onSave(formToReport(f))
+      setTried(false)
+      setPatrollerInputKey((key) => key + 1)
+    } catch (err) {
+      setSubmitError(err?.message || 'Could not log intervention.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   function field(key, label, input, hint, control = key) {
@@ -56,8 +70,8 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
   }
   const optional = (label) => <span>{label} <span className="form__opt">(optional)</span></span>
   const addSector = (label) => (
-    <AddSector className="sectorpick__add" label={label} sectors={sectors} onAdd={(sector) => {
-      onAddSector(sector)
+    <AddSector className="sectorpick__add" label={label} sectors={sectors} onAdd={async (sector) => {
+      await onAddSector(sector)
       update({ sector })
     }} />
   )
@@ -210,14 +224,16 @@ export default function InterventionForm({ value: f, onChange, sectors, activiti
       </section>
 
       <footer className="opsform__foot">
+        {submitError && <p className="form__error" role="alert">{submitError}</p>}
         {tried && invalid && <p className="form__error" role="alert">Fill in the highlighted fields.</p>}
         <span className="modal__spacer" />
-        <button type="button" className="btn btn--ghost" onClick={() => {
+        <button type="button" className="btn btn--ghost" disabled={saving} onClick={() => {
           setTried(false)
+          setSubmitError('')
           setPatrollerInputKey((key) => key + 1)
           onChange(blankForm(f.commander))
         }}>{workspace ? 'Clear form' : 'Clear'}</button>
-        <button type="submit" className="btn btn--primary">{workspace ? 'Log departure' : 'Log intervention'}</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Logging…' : workspace ? 'Log departure' : 'Log intervention'}</button>
       </footer>
     </form>
   )

@@ -23,6 +23,8 @@ export default function WorkspaceReportForm({ value: f, onChange, types, roster,
   const focusRemoved = useRef(null) // index of the activity just removed
   const addButton = useRef(null)
   const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const [rows, setRows] = useState(() => freshRows())
   const [focusRequest, setFocusRequest] = useState(0)
   const errors = validateReport(f)
@@ -56,12 +58,15 @@ export default function WorkspaceReportForm({ value: f, onChange, types, roster,
 
   function restart(report) {
     setTried(false)
+    setSubmitError('')
     setRows(freshRows(1, nextKey.current++))
     onReset(report)
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (saving) return
+    setSubmitError('')
     setTried(true)
     if (invalid) {
       const open = invalidActivities(errors)
@@ -69,8 +74,15 @@ export default function WorkspaceReportForm({ value: f, onChange, types, roster,
       setFocusRequest((n) => n + 1)
       return
     }
-    onSubmit(formToReport(f))
-    restart(blankReport(f.preparedBy.trim(), f.notedBy.trim()))
+    setSaving(true)
+    try {
+      await onSubmit(formToReport(f))
+      restart(blankReport(f.preparedBy.trim(), f.notedBy.trim()))
+    } catch (error) {
+      setSubmitError(error?.message || 'Could not submit PCR report.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   // After the render that shows the errors (and opens collapsed activities), go to the first one.
@@ -166,10 +178,11 @@ export default function WorkspaceReportForm({ value: f, onChange, types, roster,
       </section>
 
       <footer className="opsform__foot">
+        {submitError && <p className="form__error" role="alert">{submitError}</p>}
         {tried && invalid && <p className="form__error" role="alert">{errorSummary(errors)}</p>}
         <span className="modal__spacer" />
-        <button type="button" className="btn btn--ghost" onClick={() => restart(blankReport(f.preparedBy, f.notedBy))}>Clear</button>
-        <button type="submit" className="btn btn--primary">Submit report</button>
+        <button type="button" className="btn btn--ghost" disabled={saving} onClick={() => restart(blankReport(f.preparedBy, f.notedBy))}>Clear</button>
+        <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Submitting…' : 'Submit report'}</button>
       </footer>
     </form>
   )

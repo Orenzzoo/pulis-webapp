@@ -84,8 +84,8 @@ export default function WorkspaceReports({ readOnly = false }) {
     heading.current?.focus()
   }
 
-  function logReturn(itemId, endAt, remarks) {
-    store.logOutIntervention(itemId, endAt, remarks)
+  async function logReturn(itemId, endAt, remarks) {
+    await store.logOutIntervention(itemId, endAt, remarks)
     setFeedback(`Return recorded for ${itemId}.`)
   }
 

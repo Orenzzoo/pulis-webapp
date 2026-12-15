@@ -109,8 +109,8 @@ export default function InterventionsPage() {
     }
   }
 
-  function save(report) {
-    const item = store.logIntervention(report)
+  async function save(report) {
+    const item = await store.logIntervention(report)
     setLogged(item)
     setForm(blankForm(report.commander))
     if (workspace) requestAnimationFrame(() => confirmation.current?.focus())

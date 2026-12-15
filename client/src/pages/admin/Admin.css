@@ -137,6 +137,7 @@
   min-width: 0;
   border: none;
   outline: none;
+  box-shadow: none;
   background: none;
   color: var(--white);
   font-size: 0.84rem;

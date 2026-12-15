@@ -82,17 +82,17 @@ npm --prefix client run build
   through in order, with the Chief of Police optionally last. Each stop approves it or returns it
   to the sender with a reason; after the last approval it goes back to the sender to print.
 
-Each role's pages are listed in CLAUDE.md L52-62. All of it runs on mock data (see CLAUDE.md
-L31-35).
+Each role's pages are listed in CLAUDE.md, under Structure. What is live and what still runs on mock
+data: the table below.
 
 ## Where the project is
 
 | Part | State |
 |---|---|
-| Frontend (`client/`) | Documents, requests, paths, the Chief's memos and orders, and messages are live on Supabase when `client/.env` is set (`client/src/records/`, `client/src/messages/`); everything else, including duty schedules (`client/src/schedule/`), still runs on mock stores in memory. |
-| Database & storage (`supabase/`) | Live on dev Supabase: 24 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), and mock seed (`supabase/migrations/001–008`, `seed.sql`). |
+| Frontend (`client/`) | Documents, requests, paths, the Chief's memos and orders, messages, accounts and the audit log are live on Supabase when `client/.env` is set (`client/src/records/`, `client/src/messages/`). Announcements, operations, PCR, duty schedules (`client/src/schedule/`) and attendance still run on mock stores in memory (#19). |
+| Database & storage (`supabase/`) | Live on dev Supabase: 24 tables, RLS policies, private storage buckets (`documents`, `message-attachments`), the `manage-accounts` Edge Function, and mock seed (`supabase/migrations/001–010`, `seed.sql`). |
 | Login (`client/src/session/`) | Live Supabase Auth + `public.profiles` when `client/.env` is set; automatic mock fallback when absent. |
-| Deployment | Dev demo runs on Supabase Free (mock data only). Production hosting (offline station PC vs cloud) is still open (see `docs/TechDesign-PULIS-MVP.md` L33-44). |
+| Deployment | Staff use Vercel (`pulis-webapp.vercel.app`; not serving yet, its production branch and root folder still need setting). Dev Supabase holds mock data only. |
 
 Pages read and write through role and shared stores (`client/src/records/`, `messages/`,
 `pages/*/store/`). Auth is wired to Supabase; the remaining stores still run on mock data until

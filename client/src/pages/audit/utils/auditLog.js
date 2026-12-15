@@ -12,6 +12,8 @@ export const AUDIT_CATEGORIES = [
   { id: 'account', label: 'Accounts' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'announcement', label: 'Announcements' },
+  { id: 'operations', label: 'Operations' },
+  { id: 'pcr', label: 'PCR' },
   { id: 'message', label: 'Messages' },
 ]
 
@@ -42,6 +44,11 @@ export const ACTION_META = {
   'schedule.save': { label: 'Saved duty schedule', category: 'schedule', tone: 'info' },
   'schedule.delete': { label: 'Deleted duty schedule', category: 'schedule', tone: 'danger' },
   'announcement.post': { label: 'Posted announcement', category: 'announcement', tone: 'info' },
+  'announcement.read': { label: 'Read announcement', category: 'announcement', tone: 'ok' },
+  'sector.add': { label: 'Added ops sector', category: 'operations', tone: 'info' },
+  'intervention.log': { label: 'Logged intervention', category: 'operations', tone: 'info' },
+  'intervention.logout': { label: 'Logged out intervention', category: 'operations', tone: 'ok' },
+  'pcr.submit': { label: 'Submitted PCR report', category: 'pcr', tone: 'info' },
   'message.send': { label: 'Sent message', category: 'message', tone: 'neutral' },
 }
 
@@ -58,6 +65,9 @@ const ENTITY_LABELS = {
   duty_schedule: 'Schedule',
   schedule: 'Schedule',
   announcement: 'Announcement',
+  ops_sector: 'Ops sector',
+  ops_intervention: 'Intervention',
+  pcr_report: 'PCR report',
   message: 'Message',
   personnel: 'Personnel',
 }
@@ -86,6 +96,10 @@ const DETAIL_KEY_LABELS = {
   source: 'Recorded by',
   priority: 'Priority',
   range: 'Date range',
+  sector: 'Sector',
+  location: 'Location',
+  report_date: 'Report date',
+  activities: 'Activities',
 }
 
 const CATEGORY_IDS = new Set(AUDIT_CATEGORIES.map((c) => c.id))

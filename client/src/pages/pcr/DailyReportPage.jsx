@@ -44,9 +44,9 @@ function ClassicDailyReport() {
     if (typeof next !== 'function') setStart(next)
   }
 
-  function submit(report) {
+  async function submit(report) {
     const blank = blankReport(report.preparedBy, report.notedBy)
-    setSent(store.submitReport(report))
+    setSent(await store.submitReport(report))
     setForm(blank)
     setStart(blank)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -97,20 +97,24 @@ function ClassicDailyReport() {
                 View all <ArrowRight size={14} />
               </Link>
             </header>
-            <ul>
-              {recent.map((r) => (
-                <li key={r.id}>
-                  <button onClick={() => setParams({ id: r.id })}>
-                    <span className="teamlist__main">
-                      <strong>{longDate(r.date)}</strong>
-                      <small>{r.activities.map((a) => a.type).join(', ')}</small>
-                      <small>{r.id} · {r.preparedBy}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {recent.length === 0 ? (
+              <p className="teamlist__empty">No reports submitted yet.</p>
+            ) : (
+              <ul>
+                {recent.map((r) => (
+                  <li key={r.id}>
+                    <button onClick={() => setParams({ id: r.id })}>
+                      <span className="teamlist__main">
+                        <strong>{longDate(r.date)}</strong>
+                        <small>{r.activities.map((a) => a.type).join(', ')}</small>
+                        <small>{r.id} · {r.preparedBy}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </aside>
       </div>
