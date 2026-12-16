@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronRight,
   ClipboardList,
@@ -62,8 +62,17 @@ function Highlight({ text, query }) {
 // (personnel, forms, reports).
 export default function GlobalSearch({ nav, useExtras }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const [searchedOn, setSearchedOn] = useState(pathname)
+
+  // A new page starts with an empty box, so old text never sits over a page it doesn't belong to.
+  if (pathname !== searchedOn) {
+    setSearchedOn(pathname)
+    setQuery('')
+    setOpen(false)
+  }
   const [active, setActive] = useState(0)
   const deferredQuery = useDeferredValue(query)
   const searching = open || query.trim() !== ''
@@ -109,8 +118,9 @@ export default function GlobalSearch({ nav, useExtras }) {
   function onKeyDown(e) {
     if (e.key === 'Escape') {
       e.preventDefault()
-      if (showing) setOpen(false)
-      else if (query) setQuery('')
+      // One press closes the results and clears the box.
+      setOpen(false)
+      setQuery('')
     } else if (e.key === 'ArrowDown' && results.length) {
       e.preventDefault()
       setOpen(true)
