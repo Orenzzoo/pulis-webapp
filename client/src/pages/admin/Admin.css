@@ -393,6 +393,25 @@ button.attention__row:hover {
   white-space: nowrap;
 }
 
+/* issue rows: title with the filed date under it */
+.attention__item--stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.attention__item--stack > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention__sub {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .attention__from {
   font-size: 0.85rem;
   color: var(--ink-2);
