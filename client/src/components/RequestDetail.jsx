@@ -64,9 +64,9 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   return (
     <div className="release">
       <div className="release__modes" role="tablist">
-        <button role="tab" aria-selected={mode === 'existing'} onClick={pick('existing')}>From PULIS</button>
-        <button role="tab" aria-selected={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
-        <button role="tab" aria-selected={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
+        <button type="button" role="tab" aria-selected={mode === 'existing'} onClick={pick('existing')}>From PULIS</button>
+        <button type="button" role="tab" aria-selected={mode === 'upload'} onClick={pick('upload')}>Upload file</button>
+        <button type="button" role="tab" aria-selected={mode === 'physical'} onClick={pick('physical')}>Paper copy</button>
       </div>
 
       {mode === 'existing' && (
@@ -192,7 +192,7 @@ export default function RequestDetail({ request, documents, store, mine, onClose
           {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
           {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
-        <button className="modal__close" onClick={onClose} aria-label="Close details">
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
         </button>
       </header>

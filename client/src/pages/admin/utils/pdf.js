@@ -216,8 +216,11 @@ export async function renderFormPdf(template, values) {
       const centered = b.line !== false
       const name = clean(b.name).replace(/\s*\n\s*/g, ' ').toUpperCase() // one line, whatever was pasted
       if (name) {
-        const width = bold.widthOfTextAtSize(name, 12)
-        ctx.page.drawText(name, { x: centered ? mid - width / 2 : x, y: ctx.y + 4, size: 12, font: bold, color: INK })
+        const maxW = centered ? boxW : ctx.right - x
+        let size = 12
+        while (size > 8.5 && bold.widthOfTextAtSize(name, size) > maxW) size -= 0.5
+        const width = bold.widthOfTextAtSize(name, size)
+        ctx.page.drawText(name, { x: centered ? mid - width / 2 : x, y: ctx.y + 4, size, font: bold, color: INK })
       }
       if (b.line !== false) {
         ctx.page.drawLine({ start: { x, y: ctx.y + 1 }, end: { x: x + boxW, y: ctx.y + 1 }, thickness: 0.8, color: INK })

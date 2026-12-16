@@ -71,7 +71,7 @@ export default function TopBar({ nav, useSearchExtras = useNoExtraSearch, pendin
                   )}
                 </NavLink>
               ) : (
-                <button key={label} className="topbar__link" disabled title={`${label} – coming soon`}>
+                <button key={label} type="button" className="topbar__link" disabled title={`${label} – coming soon`}>
                   <Icon size={16} aria-hidden="true" />
                   {label}
                 </button>

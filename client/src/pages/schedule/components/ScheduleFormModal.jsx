@@ -26,7 +26,14 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
   const dialogRef = useModalFocus()
 
   const problem = rangeProblem(start, end, schedules, schedule?.id)
-  const shiftProblem = shifts.length === 0 ? 'Add at least one shift.' : shifts.some((s) => !s.name.trim()) ? 'Every shift needs a name.' : ''
+  const shiftProblem =
+    shifts.length === 0
+      ? 'Add at least one shift.'
+      : shifts.some((s) => !s.name.trim())
+        ? 'Every shift needs a name.'
+        : shifts.some((s) => s.start === s.end)
+          ? 'A shift cannot start and end at the same hour.'
+          : ''
 
   const setShift = (id, change) => setShifts((list) => list.map((s) => (s.id === id ? { ...s, ...change } : s)))
 

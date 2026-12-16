@@ -116,7 +116,6 @@ export default function Conversation({
 
   function openSearch() {
     setSearching(true)
-    setTimeout(() => searchInputRef.current?.focus(), 0)
   }
 
   function closeSearch() {
@@ -147,7 +146,7 @@ export default function Conversation({
   return (
     <section className="thread" aria-label={`Chat with ${dept}`}>
       <header className="thread__head">
-        <button className="thread__back" onClick={onBack} aria-label="Back to chats">
+        <button type="button" className="thread__back" onClick={onBack} aria-label="Back to chats">
           <ArrowLeft size={20} />
         </button>
         <DeptAvatar dept={dept} size={40} />

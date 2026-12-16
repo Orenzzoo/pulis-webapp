@@ -24,7 +24,7 @@ export default function ReportModal({ report, station, onClose }) {
             <h2 id="pcr-view-title">{longDate(report.date)}</h2>
             <p>{report.id} · submitted by {report.preparedBy} · {fmtWhen(report.submittedAt)}</p>
           </div>
-          <button className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </header>

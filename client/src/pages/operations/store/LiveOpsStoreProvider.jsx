@@ -21,7 +21,7 @@ export default function LiveOpsStoreProvider({ children }) {
   const { account } = useSession()
   const userId = account?.id ?? null
   const [data, setData] = useState(EMPTY)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState({ userId: null, text: '' })
   const latest = useRef(EMPTY)
 
   const refresh = useCallback(async () => {
@@ -48,7 +48,7 @@ export default function LiveOpsStoreProvider({ children }) {
           setData(next)
         })
         .catch((err) => {
-          if (alive) setNotice(err.message)
+          if (alive) setNotice({ userId, text: err?.message || "Couldn't load operations data." })
         })
     }
     run()
@@ -78,6 +78,7 @@ export default function LiveOpsStoreProvider({ children }) {
   }), [refresh])
 
   const active = data.userId === userId ? data : EMPTY
+  const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({
       interventions: active.interventions,
@@ -93,10 +94,10 @@ export default function LiveOpsStoreProvider({ children }) {
   return (
     <OpsStoreContext.Provider value={value}>
       {children}
-      {notice && (
+      {visibleNotice && (
         <div className="records-notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+          <span>{visibleNotice}</span>
+          <button type="button" onClick={() => setNotice({ userId: null, text: '' })} aria-label="Dismiss">
             <X size={16} />
           </button>
         </div>

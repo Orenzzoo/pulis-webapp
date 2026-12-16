@@ -26,7 +26,7 @@ export default function ImageViewer({ image, onClose }) {
         <a className="imgview__btn" href={image.url} download={image.name} aria-label="Download photo">
           <Download size={20} />
         </a>
-        <button ref={closeRef} className="imgview__btn" onClick={onClose} aria-label="Close photo">
+        <button ref={closeRef} type="button" className="imgview__btn" onClick={onClose} aria-label="Close photo">
           <X size={22} />
         </button>
       </header>

@@ -67,7 +67,7 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
           <h2>{doc.title}</h2>
           <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
         </div>
-        <button className="modal__close" onClick={onClose} aria-label="Close details">
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
         </button>
       </header>

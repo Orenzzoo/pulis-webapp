@@ -214,20 +214,20 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
               <p>{account.department} · {account.role}</p>
             </div>
           </div>
-          <button className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </header>
 
         <div className="account__tabs">
           <nav className="segmented" aria-label="Account sections">
-            <button className={tab === 'profile' ? 'is-active' : ''} onClick={() => setTab('profile')}>
+            <button type="button" className={tab === 'profile' ? 'is-active' : ''} onClick={() => setTab('profile')}>
               Profile
             </button>
-            <button className={tab === 'password' ? 'is-active' : ''} onClick={() => setTab('password')}>
+            <button type="button" className={tab === 'password' ? 'is-active' : ''} onClick={() => setTab('password')}>
               Password
             </button>
-            <button className={tab === 'appearance' ? 'is-active' : ''} onClick={() => setTab('appearance')}>
+            <button type="button" className={tab === 'appearance' ? 'is-active' : ''} onClick={() => setTab('appearance')}>
               Appearance
             </button>
           </nav>

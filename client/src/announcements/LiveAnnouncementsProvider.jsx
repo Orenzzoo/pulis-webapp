@@ -19,7 +19,7 @@ export default function LiveAnnouncementsProvider({ children }) {
   const userId = account?.id ?? null
   const mine = account?.department ?? ''
   const [data, setData] = useState(EMPTY)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState({ userId: null, text: '' })
   const latest = useRef(EMPTY)
   const reading = useRef(new Set())
 
@@ -47,7 +47,7 @@ export default function LiveAnnouncementsProvider({ children }) {
           setData(next)
         })
         .catch((err) => {
-          if (alive) setNotice(err.message)
+          if (alive) setNotice({ userId, text: err?.message || "Couldn't load announcements." })
         })
     }
     run()
@@ -77,23 +77,24 @@ export default function LiveAnnouncementsProvider({ children }) {
         await markAnnouncementRead(target.dbId)
         await refresh()
       } catch (err) {
-        setNotice(err.message)
+        setNotice({ userId, text: err?.message || "Couldn't mark announcement as read." })
       } finally {
         reading.current.delete(target.dbId)
       }
     },
-  }), [mine, refresh])
+  }), [mine, refresh, userId])
 
   const announcements = data.userId === userId ? data.announcements : EMPTY.announcements
+  const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(() => ({ announcements, mine, ...actions }), [announcements, mine, actions])
 
   return (
     <AnnouncementsContext.Provider value={value}>
       {children}
-      {notice && (
+      {visibleNotice && (
         <div className="records-notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+          <span>{visibleNotice}</span>
+          <button type="button" onClick={() => setNotice({ userId: null, text: '' })} aria-label="Dismiss">
             <X size={16} />
           </button>
         </div>

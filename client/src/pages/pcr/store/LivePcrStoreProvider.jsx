@@ -15,7 +15,7 @@ export default function LivePcrStoreProvider({ children }) {
   const { account } = useSession()
   const userId = account?.id ?? null
   const [data, setData] = useState(EMPTY)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState({ userId: null, text: '' })
 
   const refresh = useCallback(async () => {
     if (!userId) return EMPTY
@@ -35,7 +35,7 @@ export default function LivePcrStoreProvider({ children }) {
           setData({ userId, ...loaded })
         })
         .catch((err) => {
-          if (alive) setNotice(err.message)
+          if (alive) setNotice({ userId, text: err?.message || "Couldn't load PCR data." })
         })
     }
     run()
@@ -55,6 +55,7 @@ export default function LivePcrStoreProvider({ children }) {
   }), [refresh])
 
   const active = data.userId === userId ? data : EMPTY
+  const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({
       reports: active.reports,
@@ -69,10 +70,10 @@ export default function LivePcrStoreProvider({ children }) {
   return (
     <PcrStoreContext.Provider value={value}>
       {children}
-      {notice && (
+      {visibleNotice && (
         <div className="records-notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+          <span>{visibleNotice}</span>
+          <button type="button" onClick={() => setNotice({ userId: null, text: '' })} aria-label="Dismiss">
             <X size={16} />
           </button>
         </div>

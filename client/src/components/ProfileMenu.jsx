@@ -42,6 +42,7 @@ export default function ProfileMenu() {
   return (
     <div className="profile" ref={ref}>
       <button
+        type="button"
         className="profile__trigger"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
@@ -62,17 +63,17 @@ export default function ProfileMenu() {
               <small>{account.department} · {account.role}</small>
             </div>
           </div>
-          <button role="menuitem" className="menu__item" onClick={() => openModal('profile')}>
+          <button type="button" role="menuitem" className="menu__item" onClick={() => openModal('profile')}>
             <UserPen size={16} /> Edit account
           </button>
-          <button role="menuitem" className="menu__item" onClick={() => openModal('password')}>
+          <button type="button" role="menuitem" className="menu__item" onClick={() => openModal('password')}>
             <KeyRound size={16} /> Change password
           </button>
-          <button role="menuitem" className="menu__item" onClick={() => openModal('appearance')}>
+          <button type="button" role="menuitem" className="menu__item" onClick={() => openModal('appearance')}>
             <Palette size={16} /> Appearance
           </button>
           <div className="menu__sep" />
-          <button role="menuitem" className="menu__item menu__item--danger" onClick={signOut}>
+          <button type="button" role="menuitem" className="menu__item menu__item--danger" onClick={signOut}>
             <LogOut size={16} /> Sign out
           </button>
         </div>

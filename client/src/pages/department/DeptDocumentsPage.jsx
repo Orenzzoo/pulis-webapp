@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileInput, FilePlus2, FileText, Inbox, MailOpen, ScrollText, Search, Send, Stamp, Upload } from 'lucide-react'
 import ApprovalsTable from '../../components/ApprovalsTable.jsx'
@@ -9,8 +9,8 @@ import MyRequestDetail from '../../components/MyRequestDetail.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 import RequestDocumentModal from '../../components/RequestDocumentModal.jsx'
 import RequestsTable from '../../components/RequestsTable.jsx'
+import LazyModal from '../../components/LazyModal.jsx'
 import WhatsNew from '../../components/WhatsNew.jsx'
-import IssueDocumentModal from '../chief/components/IssueDocumentModal.jsx'
 import { useActivity, useSeenWhileOpen } from '../../records/useActivity.js'
 import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
@@ -21,6 +21,8 @@ import { isIssued } from '../../utils/issuances.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../utils/requests.js'
 import { waitingFor } from '../../utils/routes.js'
 import './DeptDocuments.css'
+
+const IssueDocumentModal = lazy(() => import('../chief/components/IssueDocumentModal.jsx'))
 
 // Documents page for every department role (Operations, PCR, …): upload your own files and
 // follow Admin's review, request documents from any department, and handle the requests
@@ -288,7 +290,9 @@ export default function DeptDocumentsPage({ stationWide = false }) {
       )}
 
       {stationWide && params.get('new') === 'issue' && (
-        <IssueDocumentModal departments={departments} docTypes={docTypes} onIssue={issue} onClose={() => go({})} />
+        <LazyModal onClose={() => go({})}>
+          <IssueDocumentModal departments={departments} docTypes={docTypes} onIssue={issue} onClose={() => go({})} />
+        </LazyModal>
       )}
       {!stationWide && params.get('new') === 'upload' && (
         <UploadDocumentModal department={mine} docTypes={docTypes} onUpload={upload} onClose={() => go({})} />

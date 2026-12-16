@@ -15,7 +15,7 @@ export default function LiveScheduleProvider({ children }) {
   const userId = account?.id ?? null
   const canRead = Boolean(userId && SCHEDULE_ROLES.has(account?.dbRole))
   const [data, setData] = useState(EMPTY)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState({ userId: null, text: '' })
   const latest = useRef(EMPTY)
 
   const refresh = useCallback(async () => {
@@ -42,7 +42,7 @@ export default function LiveScheduleProvider({ children }) {
           setData(next)
         })
         .catch((err) => {
-          if (alive) setNotice(err.message)
+          if (alive) setNotice({ userId, text: err?.message || "Couldn't load duty schedules." })
         })
     }
     run()
@@ -68,6 +68,7 @@ export default function LiveScheduleProvider({ children }) {
   }), [refresh])
 
   const active = canRead && data.userId === userId ? data : EMPTY
+  const visibleNotice = canRead && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({
       schedules: active.schedules,
@@ -81,10 +82,10 @@ export default function LiveScheduleProvider({ children }) {
   return (
     <ScheduleContext.Provider value={value}>
       {children}
-      {notice && (
+      {visibleNotice && (
         <div className="records-notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+          <span>{visibleNotice}</span>
+          <button type="button" onClick={() => setNotice({ userId: null, text: '' })} aria-label="Dismiss">
             <X size={16} />
           </button>
         </div>
