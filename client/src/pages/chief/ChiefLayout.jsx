@@ -4,6 +4,7 @@ import OpsStoreProvider from '../operations/store/OpsStoreProvider.jsx'
 import PcrStoreProvider from '../pcr/store/PcrStoreProvider.jsx'
 import RoleShell from '../../components/RoleShell.jsx'
 import { useChiefSearch } from './utils/useChiefSearch.js'
+import { useOpsBadges } from '../operations/utils/useOpsBadges.js'
 import RequireRole from '../../session/RequireRole.jsx'
 // Base styles (top bar, cards, tables, report pages) live with the admin pages for now.
 import '../admin/Admin.css'
@@ -13,7 +14,7 @@ import '../../styles/report-page.css'
 
 const NAV = [
   { label: 'Overview', Icon: LayoutDashboard, to: '/chief', end: true },
-  { group: 'Station', label: 'Operations', Icon: Siren, to: '/chief/operations' },
+  { group: 'Station', label: 'Operations', Icon: Siren, to: '/chief/operations', badge: 'interventions', badgeLabel: 'out now' },
   { group: 'Station', label: 'PCR', Icon: ClipboardList, to: '/chief/pcr' },
   { group: 'Station', label: 'Schedule', Icon: CalendarRange, to: '/chief/schedule' },
   { group: 'Records & communication', label: 'Documents', Icon: FileText, to: '/chief/documents', badge: 'documents' },
@@ -31,7 +32,7 @@ export default function ChiefLayout() {
       <AdminStoreProvider>
         <OpsStoreProvider>
           <PcrStoreProvider>
-            <RoleShell nav={NAV} useSearchExtras={useChiefSearch} />
+            <RoleShell nav={NAV} useSearchExtras={useChiefSearch} useBadgeExtras={useOpsBadges} />
           </PcrStoreProvider>
         </OpsStoreProvider>
       </AdminStoreProvider>

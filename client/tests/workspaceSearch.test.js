@@ -46,7 +46,7 @@ test('Admin searches every document and the requests asked of it', () => {
 })
 
 test('Operations finds its own documents and the ones on its path, never another department\'s', () => {
-  const items = itemsFor({ role: 'Operations', department: OPS }, searchNav(ops.WORKSPACE_NAV), OPS)
+  const items = itemsFor({ role: 'Operations', department: OPS }, ops.NAV, OPS)
   assert.deepEqual(keys(items, 'documents'), ['doc:DOC-1', 'doc:DOC-3'])
   assert.deepEqual(keys(items, 'requests'), ['req:REQ-1'])
   const everything = JSON.stringify(items)
@@ -59,7 +59,7 @@ test('Operations finds its own documents and the ones on its path, never another
 })
 
 test('a path document opens For our approval, an own upload opens Our uploads', () => {
-  const items = itemsFor({ role: 'Operations', department: OPS }, searchNav(ops.WORKSPACE_NAV), OPS)
+  const items = itemsFor({ role: 'Operations', department: OPS }, ops.NAV, OPS)
   const own = items.find((i) => i.key === 'doc:DOC-1')
   const routed = items.find((i) => i.key === 'doc:DOC-3')
   assert.equal(own.where[1], 'Our uploads')
@@ -74,7 +74,7 @@ test('PCR sees only what its own pages list', () => {
 })
 
 test('messages and announcements are limited to the role\'s own conversations and audience', () => {
-  const items = itemsFor({ role: 'Operations', department: OPS }, searchNav(ops.WORKSPACE_NAV), OPS)
+  const items = itemsFor({ role: 'Operations', department: OPS }, ops.NAV, OPS)
   assert.deepEqual(keys(items, 'announcements'), ['ann:A-1'])
   const messages = items.filter((i) => i.group === 'messages')
   assert.equal(messages.some((m) => m.title.includes('Private')), false)
@@ -87,13 +87,12 @@ test('the Chief searches station-wide, like the Chief pages', () => {
 })
 
 test('workspace pages keep the workspace layout in search results', () => {
-  assert.equal(searchTarget('/operations/reports?id=INT-1', ops.WORKSPACE_NAV).search, 'id=INT-1&layout=workspace')
   assert.equal(searchTarget('/pcr/reports?id=R-1', pcr.WORKSPACE_NAV).search, 'id=R-1&layout=workspace')
 })
 
 test('Concept B pages open without the layout, with from=workspace for the way back', () => {
-  const doc = searchTarget('/operations/documents?view=approvals&id=DOC-1', ops.WORKSPACE_NAV)
-  assert.equal(doc.pathname, '/operations/documents')
+  const doc = searchTarget('/pcr/documents?view=approvals&id=DOC-1', pcr.WORKSPACE_NAV)
+  assert.equal(doc.pathname, '/pcr/documents')
   const params = new URLSearchParams(doc.search)
   assert.equal(params.get('from'), 'workspace')
   assert.equal(params.get('id'), 'DOC-1')
@@ -101,7 +100,7 @@ test('Concept B pages open without the layout, with from=workspace for the way b
   assert.equal(params.has('layout'), false)
   assert.equal(cameFromWorkspace(params), true)
 
-  const chat = searchTarget('/operations/messages?with=Inves%20Dept', ops.WORKSPACE_NAV)
+  const chat = searchTarget('/pcr/messages?with=Inves%20Dept', pcr.WORKSPACE_NAV)
   assert.equal(new URLSearchParams(chat.search).get('with'), 'Inves Dept')
   assert.equal(new URLSearchParams(chat.search).get('from'), 'workspace')
   assert.equal(new URLSearchParams(searchTarget('/pcr/announcements', pcr.WORKSPACE_NAV).search).has('layout'), false)
@@ -110,9 +109,9 @@ test('Concept B pages open without the layout, with from=workspace for the way b
 test('the workspace nav feeds the shared search as labels', () => {
   assert.deepEqual(searchNav([{ title: 'Overview', to: '/admin' }, { title: 'Requests', to: '/admin/requests' }]),
     [{ label: 'Overview', to: '/admin' }, { label: 'Requests', to: '/admin/requests' }])
-  const pages = itemsFor({ role: 'Operations', department: OPS }, searchNav(ops.WORKSPACE_NAV), OPS).filter((i) => i.group === 'pages')
-  assert.ok(pages.some((p) => p.title === 'Schedule'))
-  assert.equal(groupResults(searchItems(pages, 'sched'))[0].id, 'pages')
+  const pages = itemsFor({ role: 'PCR', department: 'PCR Dept' }, searchNav(pcr.WORKSPACE_NAV), 'PCR Dept').filter((i) => i.group === 'pages')
+  assert.ok(pages.some((p) => p.title === 'Submitted reports'))
+  assert.equal(groupResults(searchItems(pages, 'submit'))[0].id, 'pages')
 })
 
 test('the result count is announced', () => {

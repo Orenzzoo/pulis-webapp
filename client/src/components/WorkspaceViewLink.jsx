@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { LayoutSwitchGuardContext } from './layoutSwitchGuard.js'
 import { workspaceSearch } from '../utils/workspaceNavigation.js'
 
-// The way out of the Operations and PCR Workspace pages, back to the same page in Concept B. Concept B
+// The way out of the PCR Workspace pages, back to the same page in Concept B. Concept B
 // offers no way in: the Workspace is kept only for legacy `?layout=workspace` links.
 export default function WorkspaceViewLink() {
   const { search, hash } = useLocation()

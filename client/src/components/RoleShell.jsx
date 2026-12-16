@@ -14,6 +14,8 @@ import { waitingFor } from '../utils/routes.js'
 import '../styles/shell.css'
 
 const SIDEBAR_KEY = 'pulis.sidebarCollapsed'
+const NO_BADGES = {}
+const useNoBadges = () => NO_BADGES
 
 function readCollapsed() {
   try {
@@ -34,7 +36,8 @@ function PageLoading({ label }) {
 
 // Concept B shell for every role: header, grouped sidebar (a drawer below 1100px) and the page.
 // `notice` is the back-to-workspace line that Classic-only pages show when opened from the workspace.
-export default function RoleShell({ nav, useSearchExtras, notice }) {
+// `useBadgeExtras` adds a role's own sidebar counts (Operations: teams out now), keyed like `badge`.
+export default function RoleShell({ nav, useSearchExtras, useBadgeExtras = useNoBadges, notice }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { account } = useSession()
@@ -55,6 +58,7 @@ export default function RoleShell({ nav, useSearchExtras, notice }) {
     announcements: useUnreadAnnouncements(),
     documents: documentsBadge,
     requests: requestsBadge,
+    ...useBadgeExtras(),
   }
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerKey, setDrawerKey] = useState(null)

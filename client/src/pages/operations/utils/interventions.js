@@ -1,5 +1,5 @@
 // Helpers for police intervention reports, including the text posted to the group chat.
-import { todayInput } from '../../../utils/date.js'
+import { MANILA_TZ, manilaDayKey, manilaInputToIso, manilaTimeInput, manilaWeekStartKey } from './manilaTime.js'
 
 export function isOngoing(item) {
   return !item.endAt
@@ -10,11 +10,11 @@ export function sectorLabel(item) {
 }
 
 const longDate = (iso) =>
-  new Date(iso).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })
+  new Date(iso).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: MANILA_TZ })
 
-// "01:10 PM", the way the group chat writes it
+// "01:10 PM", the way the group chat writes it, in station time
 const clock = (iso) =>
-  new Date(iso).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: true })
+  new Date(iso).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: MANILA_TZ })
 
 // "2 hr 15 min" / "35 min"
 export function fmtDuration(fromIso, toIso = new Date().toISOString()) {
@@ -83,21 +83,20 @@ export function matchesInterventionSearch(item, query) {
     .some((field) => field?.toLowerCase().includes(q))
 }
 
-// "2026-11-23" + "13:10" -> ISO
+// "2026-11-23" + "13:10", typed in station time -> ISO
 export function toIso(date, time) {
-  return new Date(`${date}T${time}`).toISOString()
+  return manilaInputToIso(date, time)
 }
 
 export function nowTimeInput() {
-  const d = new Date()
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return manilaTimeInput()
 }
 
 // ---------- Report form ----------
 
 export function blankForm(commander) {
   return {
-    date: todayInput(),
+    date: manilaDayKey(),
     time: nowTimeInput(),
     sector: '',
     subSector: '',
@@ -143,13 +142,18 @@ export function validateForm(f) {
   }
 }
 
-// range: 'out' (still out), 'today', 'week' (Monday to today) or 'all'
-export function inRange(item, range) {
-  if (range === 'all') return true
-  if (range === 'out') return isOngoing(item)
-  const start = new Date(item.startAt)
-  const now = new Date()
-  if (range === 'today') return isOngoing(item) || start.toDateString() === now.toDateString()
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
-  return isOngoing(item) || start >= monday
+// range: 'out' (still out), 'today', 'week' (Monday to today) or 'all'. Days are station days,
+// so the lists roll over at midnight in Manila. 'today' also keeps a team that went out
+// yesterday and came back today.
+export function inRange(item, range, now = new Date()) {
+  if (range === 'all' || isOngoing(item)) return true
+  if (range === 'out') return false
+  const start = manilaDayKey(item.startAt)
+  const end = manilaDayKey(item.endAt)
+  if (range === 'today') {
+    const today = manilaDayKey(now)
+    return start === today || end === today
+  }
+  const monday = manilaWeekStartKey(now)
+  return start >= monday || end >= monday
 }

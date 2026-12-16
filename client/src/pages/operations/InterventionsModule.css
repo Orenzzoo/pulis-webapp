@@ -1,0 +1,142 @@
+/* Concept B Interventions (InterventionsModule). The list and inspector come from
+   styles/record-module.css; this adds the rows' status, the team panel and the wider form panel. */
+
+/* ---------- List ---------- */
+.opsx-rows .recrow.is-out .recrow__dot { background: var(--ok); }
+.opsx-foot {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: .8rem;
+}
+
+/* ---------- Team panel ---------- */
+.opsx-detail .detail__head h2 { margin-bottom: 8px; }
+.opsx-time {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.opsx-time span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.opsx-time strong { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.opsx-time small { color: var(--muted); font-size: .82rem; }
+.opsx-next { display: grid; gap: 8px; }
+.opsx-next .btn { justify-self: start; }
+.opsx-next .form__error,
+.opsx-composer__foot .form__error { margin: 0; }
+.opsx-return { display: grid; gap: 12px; }
+.opsx-return h3 { margin: 0; font-size: .95rem; }
+.opsx-switch { align-self: flex-start; }
+
+/* ---------- Log departure: the inspector widens ---------- */
+@container recmod (min-width: 900px) {
+  .opsx-composing .recmod__ws { grid-template-columns: minmax(0, 1fr) 520px; }
+}
+.opsx-composer__intro { margin: 0; color: var(--muted); font-size: .84rem; }
+.recmod .opsx-form { gap: 20px; padding: 0; }
+.opsx-form fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.opsx-form legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: .92rem;
+  font-weight: 600;
+}
+.opsx-form legend span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: .74rem;
+}
+.opsx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.opsx-now { justify-self: start; }
+.form .opsx-sub { width: 88px; text-transform: uppercase; }
+.form .opsx-sub::placeholder { text-transform: none; }
+
+.opsx-sector { display: grid; gap: 6px; }
+.opsx-sector__row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.opsx-sector__options { display: flex; flex-wrap: wrap; gap: 8px; }
+.opsx-sector__options label { position: relative; display: block; }
+.opsx-sector__options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opsx-sector__options span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.opsx-sector__options label:hover span { border-color: var(--accent); }
+.opsx-sector__options input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--on-accent, #fff); }
+.opsx-sector__options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opsx-sector.is-invalid .opsx-sector__options span { border-color: var(--danger); }
+
+.opsx-composer__foot {
+  display: grid;
+  gap: 8px;
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: 12px var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.opsx-composer__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.opsx-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .86rem; }
+.opsx-confirm span { flex: 1 1 100%; font-weight: 500; }
+
+/* ---------- Tablet: the form is a wider sheet ---------- */
+@container recmod (min-width: 640px) and (max-width: 899px) {
+  .opsx-composing.has-sel .recmod__inspector { width: min(560px, 100vw); }
+}
+
+/* ---------- Phone: the panel is the page; the form's buttons stay in reach ---------- */
+@container recmod (max-width: 639px) {
+  .has-sel .opsx-composer { overflow: visible; }
+  .opsx-composer__foot { bottom: 0; }
+  .opsx-composer__buttons .btn,
+  .opsx-confirm .btn,
+  .opsx-next .btn,
+  .opsx-switch button { flex: 1; min-height: 44px; }
+  /* Every control in the panel is at least 44px tall on a phone. */
+  .opsx-detail .btn--sm,
+  .opsx-detail .msgbox header .btn,
+  .opsx-detail .chips input,
+  .recmod .opsx-detail input:not([type='radio']),
+  .recmod .opsx-detail select { min-height: 44px; }
+  .opsx-composer__buttons .modal__spacer { display: none; }
+  .opsx-next .btn { justify-self: stretch; }
+  .opsx-detail .detail__facts { grid-template-columns: 1fr; gap: 2px; }
+  .opsx-detail .detail__facts dd { margin-bottom: 8px; }
+  .recmod.opsx .recmod__scope { flex: 1 1 140px; }
+}

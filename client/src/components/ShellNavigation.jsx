@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 function Navigation({ nav, unread, pendingTo, onNavigateTab }) {
   return (
     <nav className="shell-nav" aria-label="Main">
-      {nav.map(({ label, Icon, to, end, badge, group }, index) => {
+      {nav.map(({ label, Icon, to, end, badge, badgeLabel = 'unread', group }, index) => {
         const count = unread[badge] ?? 0
         return (
           <div key={to ?? label}>
@@ -23,7 +23,7 @@ function Navigation({ nav, unread, pendingTo, onNavigateTab }) {
             >
               <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
               <span className="shell-nav__label">{label}</span>
-              {count > 0 && <span className="shell-nav__count" aria-label={`${count} unread`}>{count}</span>}
+              {count > 0 && <span className="shell-nav__count" aria-label={`${count} ${badgeLabel}`}>{count}</span>}
             </NavLink>
           </div>
         )

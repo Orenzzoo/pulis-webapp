@@ -15,8 +15,7 @@ const DocumentsPage = lazy(() => import('./pages/admin/DocumentsPage.jsx'))
 const AccountsPage = lazy(() => import('./pages/admin/AccountsPage.jsx'))
 const AttendancePage = lazy(() => import('./pages/admin/AttendancePage.jsx'))
 const OperationsLayout = lazy(() => import('./pages/operations/OperationsLayout.jsx'))
-const InterventionsPage = lazy(() => import('./pages/operations/InterventionsPage.jsx'))
-const OpsReportsPage = lazy(() => import('./pages/operations/ReportsPage.jsx'))
+const InterventionsModule = lazy(() => import('./pages/operations/InterventionsModule.jsx'))
 const PcrLayout = lazy(() => import('./pages/pcr/PcrLayout.jsx'))
 const DailyReportPage = lazy(() => import('./pages/pcr/DailyReportPage.jsx'))
 const PcrReportsPage = lazy(() => import('./pages/pcr/ReportsPage.jsx'))
@@ -50,8 +49,9 @@ export default function App() {
             <Route path="audit-log" element={<AuditLogPage />} />
           </Route>
           <Route path="/operations" element={<OperationsLayout />}>
-            <Route index element={<InterventionsPage />} />
-            <Route path="reports" element={<OpsReportsPage />} />
+            <Route index element={<InterventionsModule />} />
+            {/* Old Submitted reports links: OperationsLayout redirects them to Interventions. */}
+            <Route path="reports" element={null} />
             <Route path="schedule" element={<SchedulePage canEdit />} />
             <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage />} />
@@ -82,7 +82,7 @@ export default function App() {
             <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage stationWide />} />
             <Route path="schedule" element={<SchedulePage />} />
-            <Route path="operations" element={<OpsReportsPage readOnly />} />
+            <Route path="operations" element={<InterventionsModule readOnly />} />
             <Route path="pcr" element={<PcrReportsPage readOnly />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<ChiefAnnouncementsPage />} />

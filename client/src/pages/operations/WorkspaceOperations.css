@@ -37,14 +37,12 @@
   background: transparent;
   box-shadow: none;
 }
-.ops-editor-head { margin: 0 0 18px; }
-.ops-editor-head h2, .ops-activity > h2, .ops-workspace .msgbox h2 {
+.ops-workspace .msgbox h2 {
   margin: 0;
   font-size: var(--workspace-text-section);
   line-height: var(--workspace-leading-section);
   font-weight: var(--workspace-weight-semibold);
 }
-.ops-editor-head p { margin: 4px 0 0; color: var(--muted); font-size: var(--workspace-text); }
 .ops-workspace .opsform__title {
   padding: 12px 0 0;
   border-top: 1px solid var(--border);
@@ -67,48 +65,11 @@
 .ops-toolbar-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .ops-workspace nav.ops-section-nav { display: none; }
 
-.ops-sector-controls, .ops-sector-choices, .ops-sector-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: var(--space-4);
-}
-.ops-sector-controls { gap: var(--space-12); }
 .ops-sector-group, .ops-workspace .form .ops-subsector { display: grid; gap: var(--space-4); min-width: 0; }
 .ops-sector-group { max-width: 100%; }
 .ops-workspace .form__label { margin-bottom: var(--space-4); font-size: var(--workspace-text-control); line-height: var(--workspace-leading-control); }
 .ops-workspace .ops-sector-group .form__label { margin: 0; }
 .ops-sector-group .form__error { font-style: normal; }
-.ops-sector-options label { position: relative; cursor: pointer; }
-.ops-workspace .ops-sector-options input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ops-sector-options span {
-  display: grid;
-  min-width: 36px;
-  min-height: var(--workspace-field-height);
-  padding-inline: 6px;
-  place-items: center;
-  border: 1px solid var(--workspace-control-border);
-  border-radius: var(--radius-sm);
-  color: var(--ink-2);
-  background: var(--surface);
-}
-.ops-sector-options input:hover + span { background: var(--workspace-hover); }
-.ops-sector-options input:active + span { background: var(--workspace-pressed); }
-.ops-sector-options input:checked + span {
-  border-color: var(--workspace-selected-edge);
-  background: var(--blue-soft);
-  color: var(--workspace-selected-ink);
-}
-.ops-sector-options input:focus-visible + span { outline: 2px solid var(--workspace-focus); outline-offset: 2px; }
-.ops-sector-options[aria-invalid='true'] span { border-color: var(--danger); }
 .ops-subsector { flex: 0 1 11rem; }
 .ops-subsector input { text-transform: uppercase; }
 .ops-workspace .addsector {
@@ -162,7 +123,6 @@
 }
 .ops-workspace .ops__side .msgbox pre { max-height: none; overflow: visible; }
 
-.ops-activity > h2 { padding-bottom: 9px; border-bottom: 1px solid var(--border); }
 .ops-workspace .teamlist { padding: 0; }
 .ops-workspace .teamlist + .teamlist { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
 .ops-workspace .teamlist .card__title {
@@ -250,9 +210,4 @@
   .ops-workspace .form--grid { grid-template-columns: minmax(0, 1fr); }
   .ops-workspace .release .form__row { grid-template-columns: minmax(0, 1fr); }
   .ops-workspace .teamlist button { min-height: 44px; }
-}
-
-@media (forced-colors: active) {
-  .ops-sector-options input:checked + span { color: HighlightText; background: Highlight; forced-color-adjust: none; }
-  .ops-sector-options input:focus-visible + span { outline-color: Highlight; }
 }

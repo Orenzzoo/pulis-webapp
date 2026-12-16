@@ -5,8 +5,7 @@
 
 .workspace :is(.workspace-chrome-button, .workspace-icon-button, .workspace-original, .profile__trigger,
   .menu__item, .modal__close, .workspace-nav a, .workspace-appearance label,
-  .record-filters button, .segmented button, .teamlist button,
-  .ops-sector-options label > span) {
+  .record-filters button, .segmented button, .teamlist button) {
   transition: background-color var(--workspace-transition), color var(--workspace-transition),
     border-color var(--workspace-transition);
 }

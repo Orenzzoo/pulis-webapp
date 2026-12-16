@@ -27,9 +27,9 @@ export function retiredWorkspaceRedirect({ pathname, search, hash = '' }, retire
   return { pathname: page, search: workspaceSearch(params, false).toString(), hash }
 }
 
-// A legacy `?layout=workspace` link on a page with no Workspace version at all (every Admin page):
-// the same page without `layout`, every other parameter (repeated ones too) and the hash kept.
-// Null when the link has no `layout=workspace`.
+// A legacy `?layout=workspace` link on a page with no Workspace version at all (every Admin and
+// Operations page): the same page without `layout`, every other parameter (repeated ones too) and
+// the hash kept. Null when the link has no `layout=workspace`.
 export function withoutWorkspace({ pathname, search, hash = '' }) {
   const params = new URLSearchParams(search)
   if (!usesWorkspace(params)) return null
@@ -47,7 +47,7 @@ export function pageWorkspaceDestination(pathname, params) {
   return workspaceDestination(pathname, true, next)
 }
 
-// The workspace view needs a workspace shell (only the Operations and PCR layouts have one), is never
+// The workspace view needs a workspace shell (only the PCR layout has one), is never
 // the station-wide Chief view, and is switched on by the URL.
 export function showsWorkspace({ shell, params, stationWide = false }) {
   return Boolean(shell) && !stationWide && usesWorkspace(params)

@@ -10,7 +10,7 @@ import '../../styles/record-module.css'
 // Focus follows the record: opening one, by a click or a link straight to it (?id=), moves focus
 // to its heading; closing it returns focus to its row (`data-record-id`). The tablet sheet is
 // modal: Tab stays inside it, the list behind it is inert, Escape closes it (phones too).
-export default function RecordLayout({ head, banner, children, inspector, selectedId, onClose, empty, listLabel }) {
+export default function RecordLayout({ head, banner, children, inspector, selectedId, onClose, empty, listLabel, className }) {
   const page = useRef(null)
   const panel = useRef(null)
   // The record actually on screen: with live data the inspector can appear after the page does.
@@ -86,7 +86,7 @@ export default function RecordLayout({ head, banner, children, inspector, select
   }, [shownId, onClose])
 
   return (
-    <main className={`recmod${inspector ? ' has-sel' : ''}`} ref={page}>
+    <main className={`recmod${inspector ? ' has-sel' : ''}${className ? ` ${className}` : ''}`} ref={page}>
       <div className="recmod__wrap">
         {head}
         {banner}
