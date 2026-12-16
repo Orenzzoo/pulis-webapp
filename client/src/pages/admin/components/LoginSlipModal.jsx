@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { loginSlipText } from '../utils/accounts.js'
 
 // Shown right after creating an account or resetting a password so Admin can hand over the login.
@@ -9,6 +10,7 @@ export default function LoginSlipModal({ slip, onClose }) {
   const timerRef = useRef(null)
 
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
   async function copySlip() {
@@ -25,6 +27,7 @@ export default function LoginSlipModal({ slip, onClose }) {
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

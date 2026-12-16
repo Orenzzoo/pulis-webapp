@@ -2,14 +2,17 @@ import { X } from 'lucide-react'
 import MessageBox from '../../../components/MessageBox.jsx'
 import { fmtWhen } from '../../../utils/date.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { longDate, reportText } from '../utils/reports.js'
 
 // A submitted report, ready to copy into the group chat again.
 export default function ReportModal({ report, station, onClose }) {
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card pcr__view"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

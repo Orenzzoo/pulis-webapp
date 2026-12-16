@@ -26,6 +26,13 @@ export default class ErrorBoundary extends Component {
             <button type="button" className="error-fallback__btn" onClick={() => window.location.reload()}>
               Reload page
             </button>
+            <button
+              type="button"
+              className="error-fallback__btn error-fallback__btn--ghost"
+              onClick={() => window.location.assign('/')}
+            >
+              Go to sign in
+            </button>
           </div>
         </div>
       </main>

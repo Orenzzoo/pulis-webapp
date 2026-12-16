@@ -78,13 +78,37 @@ export function suggestUsername(firstName, lastName, accountsOrSet = []) {
   return candidate
 }
 
+const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+const LOWER = 'abcdefghijkmnopqrstuvwxyz'
+const DIGITS = '23456789'
+const SYMBOLS = '!@#$%&*'
+const ALL_CHARS = UPPER + LOWER + DIGITS + SYMBOLS
+
+function randomIndex(max) {
+  const buf = new Uint32Array(1)
+  const limit = Math.floor(0x100000000 / max) * max
+  let n
+  do {
+    crypto.getRandomValues(buf)
+    n = buf[0]
+  } while (n >= limit)
+  return n % max
+}
+
+// Cryptographically random 12-char temporary password avoiding lookalike glyphs (0/O, 1/l/I).
 export function generateTempPassword() {
-  const words = ['Pulis', 'Sjdm', 'Station', 'Duty', 'Badge', 'Sector']
-  const symbols = ['!', '#', '@', '$']
-  const w = words[Math.floor(Math.random() * words.length)]
-  const num = Math.floor(1000 + Math.random() * 9000)
-  const sym = symbols[Math.floor(Math.random() * symbols.length)]
-  return `${w}${num}${sym}Ph`
+  const chars = [
+    UPPER[randomIndex(UPPER.length)],
+    LOWER[randomIndex(LOWER.length)],
+    DIGITS[randomIndex(DIGITS.length)],
+    SYMBOLS[randomIndex(SYMBOLS.length)],
+  ]
+  while (chars.length < 12) chars.push(ALL_CHARS[randomIndex(ALL_CHARS.length)])
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomIndex(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
 }
 
 // Fast zero-array search check when the caller already normalized `q = query.trim().toLowerCase()`.

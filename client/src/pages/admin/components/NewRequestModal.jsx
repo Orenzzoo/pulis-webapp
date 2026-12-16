@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import { dateInputToIso, todayInput } from '../../../utils/date.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 
 export default function NewRequestModal({ departments, onCreate, onClose }) {
-  useEscapeKey(onClose)
   const [form, setForm] = useState({
     title: '',
     department: '',
@@ -16,6 +16,8 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
   // Saving can fail on the server (connection, file type); keep the form open and say why.
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState('')
+  useEscapeKey(sending ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -30,6 +32,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
 
   async function submit(e) {
     e.preventDefault()
+    if (sending) return
     setTried(true)
     if (!valid) return
     setSending(true)
@@ -43,7 +46,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
         urgent: form.urgent,
       })
     } catch (err) {
-      setFailed(err.message)
+      setFailed(err?.message || "Couldn't log the request. Try again.")
       setSending(false)
     }
   }
@@ -51,8 +54,9 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
   const err = (key) => (tried && missing[key] ? 'is-invalid' : '')
 
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={() => !sending && onClose()}>
       <form
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
@@ -65,7 +69,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
             <h2 id="new-request-title">Log a walk-in request</h2>
             <p>Someone asked the Admin Dept on paper, by phone or in person. Log it here so it's tracked.</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={sending} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -103,7 +107,7 @@ export default function NewRequestModal({ departments, onCreate, onClose }) {
 
         {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sending}>Cancel</button>
           <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Saving…' : 'Log walk-in request'}</button>
         </footer>
       </form>

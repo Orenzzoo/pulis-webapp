@@ -52,11 +52,16 @@ export default function AttendancePage() {
   const counts = useMemo(() => countStatuses(attendance, date, crew), [attendance, date, crew])
   const unmarked = useMemo(() => crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED), [attendance, date, crew])
   // The filtered rows are picked when the filter is chosen, so someone changed to another status
-  // stays in view until the next click instead of vanishing mid roll call.
+  // stays in view until the next click instead of vanishing mid roll call. If Live data finishes
+  // loading after an initial empty snapshot, re-sync once matches appear.
   const filterKey = filter ? `${date}|${shift.id}|${filter}` : null
+  const matchingIds = useMemo(
+    () => (filter ? crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) : []),
+    [filter, crew, attendance, date],
+  )
   const [picked, setPicked] = useState({ key: null, ids: [] })
-  if (filterKey && picked.key !== filterKey) {
-    setPicked({ key: filterKey, ids: crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) })
+  if (filterKey && (picked.key !== filterKey || (picked.ids.length === 0 && matchingIds.length > 0))) {
+    setPicked({ key: filterKey, ids: matchingIds })
   }
   const shiftIdx = shifts.findIndex((s) => s.id === shift.id)
   const prevShift = shiftIdx > 0 ? shifts[shiftIdx - 1] : null

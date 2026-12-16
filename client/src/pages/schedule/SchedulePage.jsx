@@ -10,6 +10,7 @@ import { dayKey } from '../admin/utils/attendance.js'
 import { fmtAgo } from '../../utils/date.js'
 import { copyCellToAll, daysBetween, fmtRange, scheduleOn, scheduleState, setBatch, setCell } from '../../utils/schedule.js'
 import { useEscapeKey } from '../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../utils/useModalFocus.js'
 import '../admin/Documents.css' // .viewtabs
 import './Schedule.css'
 
@@ -40,6 +41,7 @@ export default function SchedulePage({ canEdit = false }) {
   const todaySchedule = scheduleOn(schedules, today)
   const fallback = todaySchedule ?? schedules.find((s) => s.start > today) ?? schedules.at(-1)
   const schedule = schedules.find((s) => s.id === params.get('id')) ?? fallback
+  const deleteDialogRef = useModalFocus(Boolean(confirmDelete && schedule))
   const scheduleIdx = schedule ? schedules.findIndex((s) => s.id === schedule.id) : -1
   const prevSchedule = scheduleIdx > 0 ? schedules[scheduleIdx - 1] : null
   const nextSchedule = scheduleIdx >= 0 && scheduleIdx < schedules.length - 1 ? schedules[scheduleIdx + 1] : null
@@ -270,6 +272,7 @@ export default function SchedulePage({ canEdit = false }) {
       {confirmDelete && schedule && (
         <div className="modal" onMouseDown={closeDelete}>
           <div
+            ref={deleteDialogRef}
             className="modal__card schedule-confirm"
             onMouseDown={(e) => e.stopPropagation()}
             role="alertdialog"

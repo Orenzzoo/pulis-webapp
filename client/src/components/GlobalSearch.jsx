@@ -118,7 +118,7 @@ export default function GlobalSearch({ nav, useExtras }) {
     } else if (e.key === 'ArrowUp' && results.length) {
       e.preventDefault()
       setActive((i) => (i - 1 + results.length) % results.length)
-    } else if (e.key === 'Enter' && results[active]) {
+    } else if (e.key === 'Enter' && showing && results[active]) {
       e.preventDefault()
       pick(results[active])
     }

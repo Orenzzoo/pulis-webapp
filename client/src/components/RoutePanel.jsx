@@ -18,13 +18,30 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
   const chief = mine === CHIEF_STOP
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const myTurn = onApprove && isWaitingFor(doc, mine)
   const isSender = doc.department === mine
 
-  function sendBack() {
+  async function runAction(fn) {
+    if (busy || !fn) return
+    setBusy(true)
+    try {
+      await fn()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function sendBack() {
+    if (busy) return
     if (!reason.trim()) return setError('Say what needs fixing so the sender knows.')
-    onReturn(reason.trim())
-    setReturning(false)
+    setBusy(true)
+    try {
+      await onReturn(reason.trim())
+      setReturning(false)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -44,15 +61,15 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
       {myTurn && !returning && (
         <div className="detail__actions">
           {chief ? (
-            <button className="btn btn--primary" onClick={() => setSigning(true)}>
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setSigning(true)}>
               <PenLine size={15} /> Sign off
             </button>
           ) : (
-            <button className="btn btn--primary" onClick={onApprove}>
-              <Check size={15} /> Approve for {stopLabel(mine)}
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={() => runAction(onApprove)}>
+              <Check size={15} /> {busy ? 'Approving…' : `Approve for ${stopLabel(mine)}`}
             </button>
           )}
-          <button className="btn btn--ghost btn--ghost-danger" onClick={() => setReturning(true)}>
+          <button type="button" className="btn btn--ghost btn--ghost-danger" disabled={busy} onClick={() => setReturning(true)}>
             <CornerUpLeft size={15} /> Return to sender
           </button>
         </div>
@@ -66,8 +83,10 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
           </label>
           {error && <p className="form__error">{error}</p>}
           <div className="detail__actions">
-            <button className="btn btn--ghost" onClick={() => setReturning(false)}>Cancel</button>
-            <button className="btn btn--danger" onClick={sendBack}>Return to {doc.department}</button>
+            <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setReturning(false)}>Cancel</button>
+            <button type="button" className="btn btn--danger" disabled={busy} onClick={sendBack}>
+              {busy ? 'Returning…' : `Return to ${doc.department}`}
+            </button>
           </div>
         </div>
       )}
@@ -88,8 +107,8 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
       {isSender && doc.status === 'returned' && onResend && (
         <div className="detail__result detail__result--declined">
           <span><strong>Returned:</strong> {doc.declineReason}</span>
-          <button className="btn btn--primary btn--sm" onClick={onResend}>
-            <RotateCcw size={14} /> Fixed, resend from the start
+          <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => runAction(onResend)}>
+            <RotateCcw size={14} /> {busy ? 'Resending…' : 'Fixed, resend from the start'}
           </button>
         </div>
       )}
@@ -97,8 +116,8 @@ export default function RoutePanel({ doc, mine, onApprove, onSignOff, onReturn, 
       {isSender && doc.status === 'ready' && onPrinted && (
         <div className="detail__result route__ready">
           <span><strong>Approved by everyone.</strong> Print it, then mark it printed.</span>
-          <button className="btn btn--primary btn--sm" onClick={onPrinted}>
-            <Printer size={14} /> Mark as printed
+          <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => runAction(onPrinted)}>
+            <Printer size={14} /> {busy ? 'Saving…' : 'Mark as printed'}
           </button>
         </div>
       )}

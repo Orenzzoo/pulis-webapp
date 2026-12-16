@@ -72,7 +72,7 @@
 
 /* Accent buttons and pills keep white text in dark mode, so use a deeper accent there. */
 [data-theme='dark'] .btn--primary,
-[data-theme='dark'] .error-fallback__btn,
+[data-theme='dark'] .error-fallback__btn:not(.error-fallback__btn--ghost),
 [data-theme='dark'] .composer__send:not(:disabled),
 [data-theme='dark'] .convlist__badge,
 [data-theme='dark'] .deptchips__btn.is-active span,
@@ -89,7 +89,7 @@
 }
 
 [data-theme='dark'] .btn--primary:hover:not(:disabled),
-[data-theme='dark'] .error-fallback__btn:hover {
+[data-theme='dark'] .error-fallback__btn:not(.error-fallback__btn--ghost):hover {
   background: color-mix(in srgb, var(--blue) 58%, #000);
 }
 
@@ -200,6 +200,7 @@
 }
 
 [data-glass] .thread__body,
+[data-glass] .thread__typing,
 [data-glass] .messages__placeholder {
   background: transparent;
 }

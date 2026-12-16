@@ -6,7 +6,8 @@ export function validatePasswordChange({ current = '', next = '', confirm = '' }
     current: !current && 'Enter your current password',
     next:
       (trimmedNext.length < MIN_PASSWORD && `At least ${MIN_PASSWORD} characters`) ||
-      (trimmedNext === current && 'Must be different from your current password'),
+      (trimmedNext === current && 'Must be different from your current password') ||
+      (next !== trimmedNext && 'Password cannot start or end with spaces'),
     confirm: confirm !== next && "Passwords don't match",
   }
 }

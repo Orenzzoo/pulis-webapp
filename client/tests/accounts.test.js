@@ -9,7 +9,9 @@ import {
   ACCOUNT_DEPARTMENTS,
   buildAccountCounts,
   buildUsernameSet,
+  generateTempPassword,
   matchesAccountSearch,
+  MIN_TEMP_PASSWORD,
   sortAccounts,
   suggestUsername,
   validateAccountForm,
@@ -24,6 +26,20 @@ test('seeded active accounts align 1:1 with Home active personnel', () => {
 test('suggestUsername avoids duplicates', () => {
   const existing = [{ username: 'm.santos' }, { username: 'm.santos2' }]
   assert.equal(suggestUsername('Maria', 'Santos', existing), 'm.santos3')
+})
+
+test('generateTempPassword creates strong 12+ char passwords with mixed character classes', () => {
+  const seen = new Set()
+  for (let i = 0; i < 20; i++) {
+    const pw = generateTempPassword()
+    assert.ok(pw.length >= MIN_TEMP_PASSWORD)
+    assert.match(pw, /[A-Z]/)
+    assert.match(pw, /[a-z]/)
+    assert.match(pw, /[0-9]/)
+    assert.match(pw, /[!@#$%&*]/)
+    seen.add(pw)
+  }
+  assert.equal(seen.size, 20)
 })
 
 test('validateAccountForm requires separate email and phone plus valid fields', () => {

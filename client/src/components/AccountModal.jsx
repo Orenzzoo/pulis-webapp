@@ -3,6 +3,7 @@ import { CheckCircle2, X } from 'lucide-react'
 import { MIN_PASSWORD, validatePasswordChange } from '../session/password.js'
 import { initials, PNP_RANKS } from '../utils/account.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 import AppearanceSettings from './AppearanceSettings.jsx'
 
 function ProfileForm({ account, onSave, onClose }) {
@@ -24,17 +25,20 @@ function ProfileForm({ account, onSave, onClose }) {
     setForm((f) => ({ ...f, [key]: e.target.value }))
   }
 
+  const email = form.email.trim()
+  const mobile = form.mobile.trim()
   const errors = {
     firstName: !form.firstName.trim() && 'Required',
     lastName: !form.lastName.trim() && 'Required',
-    email: form.email && !/^\S+@\S+\.\S+$/.test(form.email) && 'Enter a valid email',
-    mobile: form.mobile && !/^(\+63|0)9\d{9}$/.test(form.mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX',
+    email: email && !/^\S+@\S+\.\S+$/.test(email) && 'Enter a valid email',
+    mobile: mobile && !/^(\+63|0)9\d{9}$/.test(mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX',
   }
   const valid = !Object.values(errors).some(Boolean)
   const err = (key) => tried && errors[key]
 
   async function submit(e) {
     e.preventDefault()
+    if (saving) return
     setTried(true)
     if (!valid) return
     setSaving(true)
@@ -108,7 +112,7 @@ function ProfileForm({ account, onSave, onClose }) {
         )}
       </div>
       <footer className="modal__foot">
-        <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
+        <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Close</button>
         <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
       </footer>
     </form>
@@ -190,10 +194,12 @@ function PasswordForm({ onChangePassword, onClose }) {
 export default function AccountModal({ account, initialTab = 'profile', onSave, onChangePassword, onClose }) {
   const [tab, setTab] = useState(initialTab)
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
 
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

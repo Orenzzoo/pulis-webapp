@@ -30,7 +30,7 @@ import { mapAttendanceRows, mapPersonnelIssues } from './mapAttendance.js'
 import { mapAccountRow } from './mapAccountRow.js'
 
 const EMPTY_LIVE_ATTENDANCE = { key: null, statusRows: [], issueRows: [], error: '' }
-const ATTENDANCE_ROLES = new Set(['admin', 'chief'])
+const ATTENDANCE_ROLES = new Set(['admin', 'chief', 'sysadmin'])
 
 const initialState = (roster) => ({
   personnel: roster,
@@ -68,12 +68,12 @@ export default function AdminStoreProvider({ children }) {
       scheduleOn(schedules, date) ? assignmentsOn(schedules, date)[p.id] : p.shiftId),
   }))
   const records = useRecords()
-  const { account } = useSession()
+  const { account, updateAccount: syncSessionAccount } = useSession()
   const accountId = account?.id ?? null
   const canManageAccounts = account?.role === 'Admin'
   const canReadAttendance = Boolean(isSupabaseEnabled && accountId && ATTENDANCE_ROLES.has(account?.dbRole))
   const currentUser = displayName(account)
-  const department = account.department
+  const department = account?.department ?? ''
 
   const [liveAttendanceData, setLiveAttendanceData] = useState(EMPTY_LIVE_ATTENDANCE)
   const [liveAccounts, setLiveAccounts] = useState({ key: null, list: [], error: '' })
@@ -259,31 +259,43 @@ export default function AdminStoreProvider({ children }) {
       },
 
       async updateAccount(id, fields) {
+        const target = latestRef.current.accounts.find((a) => a.id === id)
+        const isSelf = Boolean(target?.isSelf || (accountId && id === accountId))
+        const selfPatch = {
+          rank: fields.rank ?? '',
+          firstName: fields.firstName.trim(),
+          lastName: fields.lastName.trim(),
+          email: fields.email.trim(),
+          mobile: fields.mobile.trim(),
+        }
         if (isSupabaseEnabled) {
-          await updateLiveAccount(id, fields)
+          await updateLiveAccount(id, isSelf && target ? { ...fields, department: target.department } : fields)
           await refreshAccounts()
+          if (isSelf) await syncSessionAccount(selfPatch, { localOnly: true })
           return
         }
 
+        const nextDept = isSelf && target ? target.department : fields.department
         dispatch({
           type: 'account/update',
           id,
           by: currentUser,
           at: nowLabel(),
           fields: {
-            rank: fields.rank ?? '',
-            firstName: fields.firstName.trim(),
-            lastName: fields.lastName.trim(),
-            department: fields.department,
-            role: departmentRole(fields.department),
+            ...selfPatch,
+            department: nextDept,
+            role: departmentRole(nextDept),
             username: fields.username.trim().toLowerCase(),
-            email: fields.email.trim(),
-            mobile: fields.mobile.trim(),
           },
         })
+        if (isSelf) syncSessionAccount(selfPatch, { localOnly: true })
       },
 
       async resetAccountPassword(id, tempPassword) {
+        const target = latestRef.current.accounts.find((a) => a.id === id)
+        if (target?.isSelf || (accountId && id === accountId)) {
+          throw new Error('Use your profile menu to change your own password.')
+        }
         if (isSupabaseEnabled) {
           const res = await resetLiveAccountPassword(id, tempPassword)
           await refreshAccounts()
@@ -307,7 +319,7 @@ export default function AdminStoreProvider({ children }) {
         dispatch({ type: 'account/toggle-status', id, by: currentUser, at: nowLabel() })
       },
     }
-  }, [currentUser, accountId, refreshAccounts, reloadAccounts, refreshAttendance])
+  }, [currentUser, accountId, refreshAccounts, reloadAccounts, refreshAttendance, syncSessionAccount])
 
   const value = useMemo(
     () => ({

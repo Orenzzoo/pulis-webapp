@@ -33,10 +33,10 @@ export default function ProfileMenu() {
     setModalTab(tab)
   }
 
-  function signOut() {
+  async function signOut() {
     setOpen(false)
-    endSession()
-    navigate('/')
+    await endSession()
+    navigate('/', { replace: true })
   }
 
   return (

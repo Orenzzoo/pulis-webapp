@@ -18,11 +18,17 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   const [physical, setPhysical] = useState(false)
   const [error, setError] = useState('')
 
-  function submit() {
+  async function submit() {
     if (sending) return
     if (mode === 'existing') {
       if (!docId) return setError('Choose the document to release.')
-      return onRelease(docId)
+      setSending(true)
+      try {
+        await onRelease(docId)
+      } finally {
+        setSending(false)
+      }
+      return
     }
     if (mode === 'upload') {
       if (!file) return setError('Choose a file to upload.')
@@ -33,13 +39,21 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
       if (file.size > UPLOAD_MAX_BYTES) return setError('File is larger than 25 MB.')
       setError('')
       setSending(true)
-      return onUpload({ type, title: request.title, refNo: refNo.trim() }, file).catch((err) => {
+      try {
+        await onUpload({ type, title: request.title, refNo: refNo.trim() }, file)
+      } catch (err) {
         setError(err?.message || "Couldn't upload the file. Try again.")
         setSending(false)
-      })
+      }
+      return
     }
     if (!physical) return setError('Tick the box to confirm the paper copy was handed over.')
-    return onRelease(null)
+    setSending(true)
+    try {
+      await onRelease(null)
+    } finally {
+      setSending(false)
+    }
   }
 
   const pick = (m) => () => {
@@ -99,8 +113,10 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
 
       {error && <p className="form__error">{error}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--primary" onClick={submit} disabled={sending}>{sending ? 'Uploading…' : 'Release'}</button>
+        <button type="button" className="btn btn--ghost" disabled={sending} onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn--primary" onClick={submit} disabled={sending}>
+          {sending ? (mode === 'upload' ? 'Uploading…' : 'Releasing…') : 'Release'}
+        </button>
       </div>
     </div>
   )
@@ -109,10 +125,17 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
 function DeclineForm({ onDecline, onCancel }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  function submit() {
+  async function submit() {
+    if (saving) return
     if (!reason.trim()) return setError('Give a reason so the requester knows why.')
-    onDecline(reason.trim())
+    setSaving(true)
+    try {
+      await onDecline(reason.trim())
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -123,8 +146,10 @@ function DeclineForm({ onDecline, onCancel }) {
       </label>
       {error && <p className="form__error">{error}</p>}
       <div className="detail__actions">
-        <button className="btn btn--ghost" onClick={onCancel}>Cancel</button>
-        <button className="btn btn--danger" onClick={submit}>Decline request</button>
+        <button type="button" className="btn btn--ghost" disabled={saving} onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn--danger" disabled={saving} onClick={submit}>
+          {saving ? 'Declining…' : 'Decline request'}
+        </button>
       </div>
     </div>
   )
@@ -135,11 +160,22 @@ function DeclineForm({ onDecline, onCancel }) {
 // department; it can release one of its own documents (Admin: any document).
 export default function RequestDetail({ request, documents, store, mine, onClose }) {
   const [mode, setMode] = useState(null) // null | 'release' | 'decline'
+  const [starting, setStarting] = useState(false)
   const released = documents.find((d) => d.id === request.documentId)
   const overdue = isOverdue(request)
   const releasable = documents.filter(
     (d) => (d.status === 'approved' || d.status === 'released') && (mine === 'Admin Dept' || d.department === mine),
   )
+
+  async function start() {
+    if (starting) return
+    setStarting(true)
+    try {
+      await store.startRequest(request.id)
+    } finally {
+      setStarting(false)
+    }
+  }
 
   async function upload(fields, file) {
     await store.releaseWithFile(request.id, fields, file)
@@ -217,10 +253,12 @@ export default function RequestDetail({ request, documents, store, mine, onClose
       {isOpen(request) && mode === null && (
         <div className="detail__actions">
           {request.status === 'pending' && (
-            <button className="btn btn--ghost" onClick={() => store.startRequest(request.id)}>Start preparing</button>
+            <button type="button" className="btn btn--ghost" disabled={starting} onClick={start}>
+              {starting ? 'Starting…' : 'Start preparing'}
+            </button>
           )}
-          <button className="btn btn--primary" onClick={() => setMode('release')}>Release</button>
-          <button className="btn btn--ghost btn--ghost-danger" onClick={() => setMode('decline')}>Decline</button>
+          <button type="button" className="btn btn--primary" disabled={starting} onClick={() => setMode('release')}>Release</button>
+          <button type="button" className="btn btn--ghost btn--ghost-danger" disabled={starting} onClick={() => setMode('decline')}>Decline</button>
         </div>
       )}
 
@@ -229,8 +267,8 @@ export default function RequestDetail({ request, documents, store, mine, onClose
           request={request}
           documents={releasable}
           docTypes={store.docTypes}
-          onRelease={(docId) => {
-            store.releaseRequest(request.id, docId)
+          onRelease={async (docId) => {
+            await store.releaseRequest(request.id, docId)
             setMode(null)
           }}
           onUpload={upload}
@@ -240,8 +278,8 @@ export default function RequestDetail({ request, documents, store, mine, onClose
 
       {mode === 'decline' && (
         <DeclineForm
-          onDecline={(reason) => {
-            store.declineRequest(request.id, reason)
+          onDecline={async (reason) => {
+            await store.declineRequest(request.id, reason)
             setMode(null)
           }}
           onCancel={() => setMode(null)}

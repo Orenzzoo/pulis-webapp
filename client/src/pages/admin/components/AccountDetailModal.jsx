@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { isSupabaseEnabled } from '../../../lib/supabase.js'
 import { initials } from '../../../utils/account.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { loadLiveAccountHistory } from '../store/liveAccountsApi.js'
 import { accountName, departmentScope, generateTempPassword, MIN_TEMP_PASSWORD } from '../utils/accounts.js'
 
@@ -32,10 +33,16 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
         ].join('|')
       : null
 
+  const accountRef = useRef(account)
+  useEffect(() => {
+    accountRef.current = account
+  }, [account])
+
   useEffect(() => {
     if (!historyKey) return undefined
     let alive = true
-    loadLiveAccountHistory(account.id, account)
+    const current = accountRef.current
+    loadLiveAccountHistory(current.id, current)
       .then((items) => {
         if (alive) setLiveHistory({ key: historyKey, items, error: '' })
       })
@@ -51,7 +58,7 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
     return () => {
       alive = false
     }
-  }, [historyKey, account])
+  }, [historyKey])
 
   const historyReady = !historyKey || liveHistory.key === historyKey
   const historyLoading = Boolean(historyKey && !historyReady)
@@ -62,6 +69,7 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
       : (account.history ?? [])
 
   useEscapeKey(busy ? null : onClose)
+  const dialogRef = useModalFocus()
 
   function startReset() {
     setTempPass(generateTempPassword())
@@ -104,6 +112,7 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
   return (
     <div className="modal" onMouseDown={() => !busy && onClose()}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
@@ -226,7 +235,10 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
           {actionErr && !sub && <p className="form__error" role="alert">{actionErr}</p>}
 
           {account.isSelf && !sub && (
-            <p className="form__note">This is your own signed-in Admin account, so it cannot be disabled here.</p>
+            <p className="form__note">
+              This is your own signed-in Admin account, so it cannot be disabled or reset here. Use your profile menu to
+              change your password.
+            </p>
           )}
 
           <h3 className="detail__history-title">History</h3>
@@ -275,7 +287,12 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
               <button type="button" className="btn btn--ghost" disabled={Boolean(busy)} onClick={() => onEdit(account)}>
                 Edit info
               </button>
-              <button type="button" className="btn btn--primary" onClick={startReset} disabled={!active || Boolean(busy)}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={startReset}
+                disabled={!active || account.isSelf || Boolean(busy)}
+              >
                 Reset password
               </button>
             </div>

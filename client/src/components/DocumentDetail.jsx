@@ -34,12 +34,29 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const next = NEXT_STEP[doc.status]
 
-  function decline() {
+  async function advance() {
+    if (busy || !onAdvance) return
+    setBusy(true)
+    try {
+      await onAdvance()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function decline() {
+    if (busy) return
     if (!reason.trim()) return setError('Give a reason so the uploader knows what to fix.')
-    onDecline(reason.trim())
-    setDeclining(false)
+    setBusy(true)
+    try {
+      await onDecline(reason.trim())
+      setDeclining(false)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -159,10 +176,14 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
       {!routed && onAdvance && !declining && (next || canDecline(doc)) && (
         <div className="detail__actions">
           {next && (
-            <button className="btn btn--primary" onClick={onAdvance}>{next.label}</button>
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={advance}>
+              {busy ? 'Updating…' : next.label}
+            </button>
           )}
           {canDecline(doc) && (
-            <button className="btn btn--ghost btn--ghost-danger" onClick={() => setDeclining(true)}>Decline</button>
+            <button type="button" className="btn btn--ghost btn--ghost-danger" disabled={busy} onClick={() => setDeclining(true)}>
+              Decline
+            </button>
           )}
         </div>
       )}
@@ -175,8 +196,10 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
           </label>
           {error && <p className="form__error">{error}</p>}
           <div className="detail__actions">
-            <button className="btn btn--ghost" onClick={() => setDeclining(false)}>Cancel</button>
-            <button className="btn btn--danger" onClick={decline}>Decline document</button>
+            <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setDeclining(false)}>Cancel</button>
+            <button type="button" className="btn btn--danger" disabled={busy} onClick={decline}>
+              {busy ? 'Declining…' : 'Decline document'}
+            </button>
           </div>
         </div>
       )}

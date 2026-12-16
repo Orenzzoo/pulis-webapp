@@ -3,6 +3,7 @@ import { Download, FileUp, Loader2, X } from 'lucide-react'
 import FormField from './FormField.jsx'
 import { todayInput } from '../../../utils/date.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { loadFormTemplate } from '../data/formCatalog.js'
 import { blankValues, trimValues } from '../utils/forms.js'
 import { usePdfPreview } from '../utils/usePdfPreview.js'
@@ -13,7 +14,8 @@ import { usePdfPreview } from '../utils/usePdfPreview.js'
 export default function FormFillModal({ template, onSave, onClose, saveLabel = 'Save to documents' }) {
   const [loaded, setLoaded] = useState(() => (template.fields ? template : null))
   const [loadError, setLoadError] = useState('')
-  useEscapeKey(onClose)
+  useEscapeKey(!loaded ? onClose : null)
+  const loadingRef = useModalFocus(!loaded)
 
   useEffect(() => {
     if (template.fields) return undefined
@@ -35,6 +37,7 @@ export default function FormFillModal({ template, onSave, onClose, saveLabel = '
     return (
       <div className="modal" onMouseDown={onClose}>
         <div
+          ref={loadingRef}
           className="modal__card modal__card--split"
           onMouseDown={(e) => e.stopPropagation()}
           role="dialog"
@@ -70,6 +73,8 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   const [failed, setFailed] = useState('')
   const [pane, setPane] = useState('form') // phone only: which half is showing
   const preview = usePdfPreview(template, values)
+  useEscapeKey(busy ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const errors = {
     ...Object.fromEntries(
@@ -94,6 +99,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   }
 
   async function download() {
+    if (busy) return
     setBusy(true)
     setFailed('')
     try {
@@ -119,6 +125,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
 
   async function save(e) {
     e.preventDefault()
+    if (busy) return
     setBusy(true)
     setFailed('')
     try {
@@ -143,8 +150,9 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={() => !busy && onClose()}>
       <form
+        ref={dialogRef}
         className="modal__card modal__card--split"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={save}
@@ -158,7 +166,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
             <h2 id="form-fill-title">{template.name}</h2>
             <p>{template.description}</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={busy} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -212,7 +220,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
         </div>
 
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>Cancel</button>
           <span className="modal__spacer" />
           <button type="button" className="btn btn--ghost" onClick={download} disabled={busy}>
             <Download size={15} /> Download PDF

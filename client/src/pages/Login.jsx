@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, KeyRound, Lock, LogOut, User } from 'lucide-react'
 import { useSession } from '../session/useSession.js'
 import { useTheme } from '../theme/useTheme.js'
@@ -26,6 +26,10 @@ function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSi
       setError(`New password must be at least ${MIN_PASSWORD} characters.`)
       return
     }
+    if (nextPassword !== trimmed) {
+      setError('Password cannot start or end with spaces.')
+      return
+    }
     if (currentTempPassword && trimmed === currentTempPassword.trim()) {
       setError('Choose a new password different from your temporary password.')
       return
@@ -37,7 +41,7 @@ function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSi
     setError('')
     setSubmitting(true)
     try {
-      await onComplete(trimmed)
+      await onComplete(nextPassword)
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Unable to update your password.')
       setSubmitting(false)
@@ -134,7 +138,19 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const { account, signIn, signOut, completePasswordReset, isLiveAuth } = useSession()
+  const { account, loading, signIn, signOut, completePasswordReset, isLiveAuth } = useSession()
+
+  if (loading) {
+    return (
+      <main className="login" aria-busy="true">
+        <div className="login__overlay" />
+      </main>
+    )
+  }
+
+  if (account && !account.mustReset) {
+    return <Navigate to={account.home} replace />
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()

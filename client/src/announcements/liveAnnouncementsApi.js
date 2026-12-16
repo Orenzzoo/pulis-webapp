@@ -47,14 +47,25 @@ export async function markAnnouncementRead(announcementDbId) {
   check(await supabase.rpc('mark_announcement_read', { p_announcement_id: announcementDbId }))
 }
 
+// Debounce reloads so a multi-department announcement triggers one fetch, not one per audience row.
 export function watchAnnouncements(onChange) {
+  let timer = null
+  const trigger = () => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      onChange()
+    }, 150)
+  }
+
   const channel = supabase
     .channel('announcements')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, onChange)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcement_audiences' }, onChange)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcement_reads' }, onChange)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, trigger)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcement_audiences' }, trigger)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcement_reads' }, trigger)
     .subscribe()
   return () => {
+    if (timer) clearTimeout(timer)
     supabase.removeChannel(channel)
   }
 }

@@ -6,6 +6,7 @@ import { useSession } from '../session/useSession.js'
 import { displayName } from '../utils/account.js'
 import { isPdf, signedName, stampSignature } from '../utils/signPdf.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 import '../styles/routes.css'
 
 // The Chief signs off a document: uses the saved signature (or draws one, optionally saving it),
@@ -19,6 +20,7 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEscapeKey(busy ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const signature = redraw ? drawn : account.signature
   const pdf = isPdf(doc.file)
@@ -68,7 +70,7 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
 
   return createPortal(
     <div className="modal" onMouseDown={() => !busy && onClose()}>
-      <div className="modal__card signoff" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="signoff-title">
+      <div ref={dialogRef} className="modal__card signoff" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="signoff-title">
         <header className="modal__head">
           <div>
             <h2 id="signoff-title">Sign off</h2>

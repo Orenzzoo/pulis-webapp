@@ -11,6 +11,16 @@ const KEY = 'pulis.userId'
 const PROFILE_SELECT =
   'id, username, rank, first_name, last_name, email, mobile, role, is_active, must_reset, department_id, departments(name)'
 
+const SELF_EDITABLE_KEYS = ['rank', 'firstName', 'lastName', 'email', 'mobile']
+
+function pickSelfEditable(fields = {}) {
+  const next = {}
+  for (const k of SELF_EDITABLE_KEYS) {
+    if (fields[k] !== undefined) next[k] = fields[k]
+  }
+  return next
+}
+
 // Survive a page reload in mock dev; cleared when the tab closes. Storage can be blocked, so guard it.
 function readSaved() {
   try {
@@ -55,8 +65,9 @@ export default function SessionProvider({ children }) {
   const [userId, setUserId] = useState(readSaved)
   const [liveAccount, setLiveAccount] = useState(null)
   const [loading, setLoading] = useState(isSupabaseEnabled)
-  // Prevents onAuthStateChange('USER_UPDATED') from overwriting state before must_reset clears.
-  const resettingRef = useRef(false)
+  // Prevents onAuthStateChange('SIGNED_IN'/'USER_UPDATED') from duplicating signIn() or clobbering
+  // state while must_reset / password updates are in flight.
+  const authBusyRef = useRef(false)
 
   useEffect(() => {
     if (!isSupabaseEnabled) return undefined
@@ -83,7 +94,7 @@ export default function SessionProvider({ children }) {
 
     supabase.auth.getSession().then(({ data }) => hydrate(data.session))
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && resettingRef.current) return
+      if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && authBusyRef.current) return
       hydrate(session)
     })
 
@@ -104,40 +115,52 @@ export default function SessionProvider({ children }) {
           if (!email || !password) {
             throw new Error('Enter both your username and password.')
           }
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-          if (error) throw new Error('Invalid username or password.')
+          authBusyRef.current = true
+          try {
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+            if (error) throw new Error('Invalid username or password.')
 
-          const profile = await fetchProfile(data.user.id)
-          if (!profile) {
-            await supabase.auth.signOut()
-            throw new Error('This account is disabled or missing a profile.')
+            const profile = await fetchProfile(data.user.id)
+            if (!profile) {
+              await supabase.auth.signOut()
+              throw new Error('This account is disabled or missing a profile.')
+            }
+
+            Promise.resolve(
+              supabase
+                .from('profiles')
+                .update({ last_login_at: new Date().toISOString() })
+                .eq('id', data.user.id),
+            ).catch(() => {})
+            logAuditEvent('auth.login')
+
+            setLiveAccount(profile)
+            return profile
+          } finally {
+            authBusyRef.current = false
           }
-
-          supabase
-            .from('profiles')
-            .update({ last_login_at: new Date().toISOString() })
-            .eq('id', data.user.id)
-            .then(() => {})
-          logAuditEvent('auth.login')
-
-          setLiveAccount(profile)
-          return profile
         },
         async signOut() {
-          await logAuditEvent('auth.logout')
-          await supabase.auth.signOut()
-          setLiveAccount(null)
-        },
-        async updateAccount(fields) {
-          if (!liveAccount) return
-          const { username: _lockedUsername, ...safeFields } = fields ?? {}
-          void _lockedUsername
-          const patch = buildSelfProfilePatch(safeFields)
-          if (Object.keys(patch).length > 0) {
-            const { error } = await supabase.from('profiles').update(patch).eq('id', liveAccount.id)
-            if (error) throw new Error(error.message)
+          try {
+            await logAuditEvent('auth.logout')
+            await supabase.auth.signOut()
+          } finally {
+            setLiveAccount(null)
           }
-          setLiveAccount((prev) => (prev ? { ...prev, ...safeFields } : prev))
+        },
+        async updateAccount(fields, { localOnly = false } = {}) {
+          if (!liveAccount) return
+          const safeFields = pickSelfEditable(fields)
+          if (!localOnly) {
+            const patch = buildSelfProfilePatch(safeFields)
+            if (Object.keys(patch).length > 0) {
+              const { error } = await supabase.from('profiles').update(patch).eq('id', liveAccount.id)
+              if (error) throw new Error(error.message)
+            }
+          }
+          if (Object.keys(safeFields).length > 0) {
+            setLiveAccount((prev) => (prev ? { ...prev, ...safeFields } : prev))
+          }
         },
         async saveSignature(signatureData) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
@@ -152,13 +175,17 @@ export default function SessionProvider({ children }) {
         },
         async completePasswordReset(newPassword) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
-          const trimmed = (newPassword ?? '').trim()
+          const raw = newPassword ?? ''
+          const trimmed = raw.trim()
           if (trimmed.length < MIN_PASSWORD) {
             throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
           }
-          resettingRef.current = true
+          if (raw !== trimmed) {
+            throw new Error('Password cannot start or end with spaces.')
+          }
+          authBusyRef.current = true
           try {
-            const { error: authErr } = await supabase.auth.updateUser({ password: trimmed })
+            const { error: authErr } = await supabase.auth.updateUser({ password: raw })
             if (authErr) throw new Error(authErr.message)
 
             const { error: profileErr } = await supabase
@@ -176,25 +203,29 @@ export default function SessionProvider({ children }) {
             logAuditEvent('auth.password_changed')
             return updated
           } finally {
-            resettingRef.current = false
+            authBusyRef.current = false
           }
         },
         async changePassword(currentPassword, newPassword) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
           if (!currentPassword) throw new Error('Enter your current password.')
-          const trimmed = (newPassword ?? '').trim()
+          const raw = newPassword ?? ''
+          const trimmed = raw.trim()
           if (trimmed.length < MIN_PASSWORD) {
             throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
           }
           if (trimmed === currentPassword) {
             throw new Error('New password must be different from your current password.')
           }
+          if (raw !== trimmed) {
+            throw new Error('Password cannot start or end with spaces.')
+          }
 
           const { data: userData } = await supabase.auth.getUser()
           const authEmail = userData?.user?.email || toAuthEmail(liveAccount.username)
           if (!authEmail) throw new Error('Your session expired. Sign in again.')
 
-          resettingRef.current = true
+          authBusyRef.current = true
           try {
             const { error: verifyErr } = await supabase.auth.signInWithPassword({
               email: authEmail,
@@ -208,12 +239,12 @@ export default function SessionProvider({ children }) {
               )
             }
 
-            const { error: authErr } = await supabase.auth.updateUser({ password: trimmed })
+            const { error: authErr } = await supabase.auth.updateUser({ password: raw })
             if (authErr) throw new Error(authErr.message)
 
             logAuditEvent('auth.password_changed')
           } finally {
-            resettingRef.current = false
+            authBusyRef.current = false
           }
         },
       }
@@ -236,8 +267,8 @@ export default function SessionProvider({ children }) {
         save(null)
       },
       updateAccount(fields) {
-        const { username: _lockedUsername, ...safeFields } = fields ?? {}
-        void _lockedUsername
+        const safeFields = pickSelfEditable(fields)
+        if (Object.keys(safeFields).length === 0) return
         setUsers((list) => list.map((u) => (u.id === userId ? { ...u, ...safeFields } : u)))
       },
       async saveSignature(signatureData) {
@@ -247,9 +278,13 @@ export default function SessionProvider({ children }) {
         setUsers((list) => list.map((u) => (u.id === userId ? { ...u, signature: signatureData } : u)))
       },
       async completePasswordReset(newPassword) {
-        const trimmed = (newPassword ?? '').trim()
+        const raw = newPassword ?? ''
+        const trimmed = raw.trim()
         if (trimmed.length < MIN_PASSWORD) {
           throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
+        }
+        if (raw !== trimmed) {
+          throw new Error('Password cannot start or end with spaces.')
         }
         const current = users.find((u) => u.id === userId)
         if (!current) throw new Error('Your session expired. Sign in again.')
@@ -258,12 +293,16 @@ export default function SessionProvider({ children }) {
       },
       async changePassword(currentPassword, newPassword) {
         if (!currentPassword) throw new Error('Enter your current password.')
-        const trimmed = (newPassword ?? '').trim()
+        const raw = newPassword ?? ''
+        const trimmed = raw.trim()
         if (trimmed.length < MIN_PASSWORD) {
           throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`)
         }
         if (trimmed === currentPassword) {
           throw new Error('New password must be different from your current password.')
+        }
+        if (raw !== trimmed) {
+          throw new Error('Password cannot start or end with spaces.')
         }
         const current = users.find((u) => u.id === userId)
         if (!current) throw new Error('Your session expired. Sign in again.')

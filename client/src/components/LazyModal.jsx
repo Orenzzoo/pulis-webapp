@@ -1,6 +1,7 @@
 import { Component, Suspense } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 
 function ModalLoading({ onClose }) {
   useEscapeKey(onClose)
@@ -24,9 +25,11 @@ function ModalLoading({ onClose }) {
 
 function ModalLoadError({ onClose, onRetry }) {
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card modal__card--compact"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

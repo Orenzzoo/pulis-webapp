@@ -930,6 +930,12 @@ a.attachment:hover {
   background: var(--surface-2);
 }
 
+.thread__search:focus-within {
+  background: var(--surface);
+  border-bottom-color: var(--blue);
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+
 .thread__search-icon {
   flex-shrink: 0;
   color: var(--muted);

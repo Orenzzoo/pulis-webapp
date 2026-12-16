@@ -6,7 +6,7 @@ import { useSession } from '../session/useSession.js'
 import '../styles/records.css'
 
 const EMPTY = { userId: null, schedules: [], personnel: [], defaultShifts: [] }
-const SCHEDULE_ROLES = new Set(['operations', 'admin', 'chief'])
+const SCHEDULE_ROLES = new Set(['operations', 'admin', 'chief', 'sysadmin'])
 
 // Duty schedules and personnel roster from Supabase, kept live via Realtime.
 // Write actions throw on failure so forms keep user input and show the server message.

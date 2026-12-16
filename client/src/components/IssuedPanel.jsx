@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CheckCircle2, Circle } from 'lucide-react'
 import DeptAvatar from './DeptAvatar.jsx'
 import { fmtWhen } from '../utils/date.js'
@@ -7,7 +8,18 @@ import '../styles/issuances.css'
 // A memo or order the Chief issued: which departments got it and who has acknowledged it.
 // A department it was issued to acknowledges it here (`onAcknowledge`).
 export default function IssuedPanel({ doc, mine, onAcknowledge }) {
+  const [busy, setBusy] = useState(false)
   const pending = needsAcknowledging(doc, mine)
+
+  async function acknowledge() {
+    if (busy || !onAcknowledge) return
+    setBusy(true)
+    try {
+      await onAcknowledge()
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <section className="issued" aria-label="Issued to">
@@ -34,8 +46,8 @@ export default function IssuedPanel({ doc, mine, onAcknowledge }) {
       {pending && onAcknowledge && (
         <div className="issued__ack">
           <p>Read it, then let the Chief know {mine} has received it.</p>
-          <button className="btn btn--primary" onClick={onAcknowledge}>
-            <CheckCircle2 size={16} /> Acknowledge receipt
+          <button type="button" className="btn btn--primary" disabled={busy} onClick={acknowledge}>
+            <CheckCircle2 size={16} /> {busy ? 'Acknowledging…' : 'Acknowledge receipt'}
           </button>
         </div>
       )}

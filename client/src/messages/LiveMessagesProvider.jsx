@@ -28,8 +28,10 @@ export default function LiveMessagesProvider({ children }) {
   const sender = account ? displayName(account) : ''
   const [data, setData] = useState(EMPTY)
   const [typing, setTyping] = useState({ userId: null, byDept: EMPTY_TYPING })
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState({ userId: null, text: '' })
   const latest = useRef(EMPTY)
+  const activeUserRef = useRef(userId)
+  const showNotice = useCallback((text) => setNotice({ userId, text }), [userId])
   const docs = useRef(documents)
   const reading = useRef(new Set()) // conversations with a mark-read call in flight
   const seededFor = useRef(null) // suppresses alerts on initial load for a signed-in user
@@ -67,6 +69,7 @@ export default function LiveMessagesProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    activeUserRef.current = userId
     if (!userId) {
       seededFor.current = null
       latest.current = EMPTY
@@ -77,8 +80,11 @@ export default function LiveMessagesProvider({ children }) {
   }, [userId])
 
   const refresh = useCallback(async () => {
+    if (!userId) return
     const prev = latest.current
-    const next = { userId, threads: await loadThreads() }
+    const threads = await loadThreads()
+    if (activeUserRef.current !== userId) return
+    const next = { userId, threads }
     latest.current = next
     setData(next)
     if (seededFor.current === userId && prev.userId === userId) {
@@ -94,17 +100,23 @@ export default function LiveMessagesProvider({ children }) {
 
   useEffect(() => {
     if (!userId) return undefined
+    let alive = true
     let timer = null
     const timers = typingTimers.current
     const sentAt = typingSentAt.current
-    const load = () => refresh().catch((err) => setNotice(err.message))
+    const load = () => {
+      if (!alive) return
+      refresh().catch((err) => {
+        if (alive) showNotice(err?.message || "Couldn't load messages.")
+      })
+    }
     // A message with attachments and the sender's read mark arrive together; reload once.
     const soon = () => {
       clearTimeout(timer)
       timer = setTimeout(load, 300)
     }
     const onTyping = (payload) => {
-      if (!payload || payload.to !== mine || !payload.from || payload.from === mine) return
+      if (!alive || !payload || payload.to !== mine || !payload.from || payload.from === mine) return
       if (!payload.typing) {
         clearTypingDept(payload.from)
         return
@@ -122,6 +134,7 @@ export default function LiveMessagesProvider({ children }) {
     watcherRef.current = watcher
     const reload = setInterval(load, RELOAD_MS)
     return () => {
+      alive = false
       watcher.stop()
       watcherRef.current = null
       sentAt.clear()
@@ -130,7 +143,7 @@ export default function LiveMessagesProvider({ children }) {
       clearTimeout(timer)
       clearInterval(reload)
     }
-  }, [userId, mine, refresh, clearTypingDept])
+  }, [userId, mine, refresh, clearTypingDept, showNotice])
 
   const setTypingStatus = useCallback((toDept, isTyping) => {
     const watcher = watcherRef.current
@@ -169,15 +182,18 @@ export default function LiveMessagesProvider({ children }) {
       reading.current.add(key)
       markThreadRead(otherDept)
         .then(refresh)
-        .catch((err) => setNotice(err.message))
+        .catch((err) => {
+          if (activeUserRef.current === userId) showNotice(err?.message || "Couldn't mark messages as read.")
+        })
         .finally(() => reading.current.delete(key))
     },
     setTyping: setTypingStatus,
-  }), [departmentId, mine, refresh, setTypingStatus])
+  }), [departmentId, mine, refresh, setTypingStatus, showNotice, userId])
 
   // After sign-out (or before the first load) show nothing from the previous account.
   const threads = data.userId === userId ? data.threads : EMPTY.threads
   const typingByDept = typing.userId === userId ? typing.byDept : EMPTY_TYPING
+  const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({ threads, mine, ...actions, typingByDept, alertsEnabled, notificationPermission, toggleAlerts }),
     [threads, mine, actions, typingByDept, alertsEnabled, notificationPermission, toggleAlerts],
@@ -187,10 +203,10 @@ export default function LiveMessagesProvider({ children }) {
     <MessagesContext.Provider value={value}>
       {children}
       <MessageToast toast={toast} onOpen={openChat} onDismiss={dismissToast} />
-      {notice && (
+      {visibleNotice && (
         <div className="records-notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+          <span>{visibleNotice}</span>
+          <button type="button" onClick={() => setNotice({ userId: null, text: '' })} aria-label="Dismiss">
             <X size={16} />
           </button>
         </div>
