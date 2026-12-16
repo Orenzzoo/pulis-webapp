@@ -12,7 +12,7 @@ import UploadDocumentModal from '../../components/UploadDocumentModal.jsx'
 import { useAdminStore } from './store/useAdminStore.js'
 import { useActivity, useSeenWhileOpen } from '../../records/useActivity.js'
 import { docOrigin, partyOf } from '../../utils/activity.js'
-import { DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
+import { DOC_TABS, inDocTab, matchesDocSearch } from '../../utils/documents.js'
 import { askedOf, isOpen, sentBy } from '../../utils/requests.js'
 import { waitingFor } from '../../utils/routes.js'
 import './Requests.css' // shared toolbar, table, status pill and detail panel styles
@@ -60,9 +60,8 @@ export default function DocumentsPage() {
       const inScope =
         !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
       if (!inScope || !matchesDocSearch(d, query)) continue
-      countsByStatus.all += 1
-      countsByStatus[d.status] = (countsByStatus[d.status] ?? 0) + 1
-      if (tab === 'all' || d.status === tab) filtered.push(d)
+      for (const t of DOC_TABS) if (inDocTab(d, t.id)) countsByStatus[t.id] = (countsByStatus[t.id] ?? 0) + 1
+      if (inDocTab(d, tab)) filtered.push(d)
     }
     filtered.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
     return { counts: countsByStatus, shown: filtered }

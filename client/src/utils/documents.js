@@ -19,8 +19,18 @@ export const DOC_TABS = [
   { id: 'approved', label: 'Approved' },
   { id: 'released', label: 'Released' },
   { id: 'declined', label: 'Declined' },
-  { id: 'on_route', label: 'On route' },
+  { id: 'on_path', label: 'On a path' },
 ]
+
+// Statuses a document can only reach by being sent along a path (utils/routes.js).
+const ON_PATH = new Set(['on_route', 'returned', 'ready', 'printed'])
+
+// Whether a document belongs under a status tab. "On a path" gathers every routed status.
+export function inDocTab(doc, tab) {
+  if (tab === 'all') return true
+  if (tab === 'on_path') return ON_PATH.has(doc.status)
+  return doc.status === tab
+}
 
 // The one forward action each status allows. Declining is separate (see canDecline).
 export const NEXT_STEP = {

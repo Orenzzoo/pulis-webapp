@@ -16,7 +16,7 @@ import { useRecords } from '../../records/useRecords.js'
 import { useSession } from '../../session/useSession.js'
 import { displayName } from '../../utils/account.js'
 import { docOrigin, partyOf, receivedBy } from '../../utils/activity.js'
-import { DOC_TABS, matchesDocSearch } from '../../utils/documents.js'
+import { DOC_TABS, inDocTab, matchesDocSearch } from '../../utils/documents.js'
 import { isIssued } from '../../utils/issuances.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, REQUEST_TABS, sentBy } from '../../utils/requests.js'
 import { waitingFor } from '../../utils/routes.js'
@@ -75,9 +75,8 @@ export default function DeptDocumentsPage({ stationWide = false }) {
     const list = []
     for (const d of docList) {
       if (!matchesDocSearch(d, query)) continue
-      counts.all += 1
-      counts[d.status] = (counts[d.status] ?? 0) + 1
-      if (docTab === 'all' || d.status === docTab) list.push(d)
+      for (const t of DOC_TABS) if (inDocTab(d, t.id)) counts[t.id] = (counts[t.id] ?? 0) + 1
+      if (inDocTab(d, docTab)) list.push(d)
     }
     list.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
     return { docCounts: counts, docsShown: list }
