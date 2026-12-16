@@ -17,7 +17,9 @@ const DEPT_TO_DB_ROLE = {
 }
 
 export function dbRoleForDepartment(deptName) {
-  return DEPT_TO_DB_ROLE[deptName] ?? 'admin'
+  const role = DEPT_TO_DB_ROLE[deptName]
+  if (!role) throw new Error(`Unknown department: ${deptName || '(none)'}`)
+  return role
 }
 
 // Normalizes a public.profiles row (joined with departments and personnel) into the Accounts UI shape.

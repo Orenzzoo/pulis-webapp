@@ -54,10 +54,10 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
     else setModalTab(tab)
   }
 
-  function signOut() {
+  async function signOut() {
     setOpen(false)
-    endSession()
-    navigate('/')
+    await endSession()
+    navigate('/', { replace: true })
   }
 
   function navigateMenu(event) {

@@ -1,5 +1,6 @@
 import { ShieldCheck, X } from 'lucide-react'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import {
   actionInfo,
   detailEntries,
@@ -11,6 +12,7 @@ import {
 // Read-only detail modal for a single audit log entry. Append-only: no edit or delete actions.
 export default function AuditDetailModal({ entry, onClose }) {
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
 
   const meta = actionInfo(entry.action)
   const details = detailEntries(entry.detail)
@@ -19,6 +21,7 @@ export default function AuditDetailModal({ entry, onClose }) {
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

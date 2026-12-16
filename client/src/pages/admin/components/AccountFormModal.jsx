@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import {
   ACCOUNT_DEPARTMENTS,
   accountName,
@@ -33,6 +34,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   const [failed, setFailed] = useState('')
 
   useEscapeKey(saving ? null : onClose)
+  const dialogRef = useModalFocus()
 
   // Build O(1) username lookup Set once instead of scanning accounts on every keystroke.
   const usernameSet = useMemo(
@@ -76,6 +78,7 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
   return (
     <div className="modal" onMouseDown={() => !saving && onClose()}>
       <form
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
@@ -138,7 +141,11 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
 
             <label className={err('department') ? 'is-invalid' : ''}>
               Department
-              <select value={form.department} onChange={(e) => updateField('department', e.target.value)}>
+              <select
+                value={form.department}
+                disabled={Boolean(account?.isSelf) || saving}
+                onChange={(e) => updateField('department', e.target.value)}
+              >
                 <option value="">Choose a department…</option>
                 {ACCOUNT_DEPARTMENTS.map((d) => (
                   <option key={d.name} value={d.name}>
@@ -148,6 +155,8 @@ export default function AccountFormModal({ account = null, accounts, onSave, onC
               </select>
               {err('department') ? (
                 <em>{errors.department}</em>
+              ) : account?.isSelf ? (
+                <small>Your own department and role are locked here so you don't lose Admin access.</small>
               ) : (
                 <small>
                   {dept

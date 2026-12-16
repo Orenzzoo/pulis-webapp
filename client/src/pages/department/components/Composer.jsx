@@ -56,8 +56,10 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
     const files = [...e.target.files]
     e.target.value = '' // let the same file be picked again after removing it
     const bad = files.find((f) => !ALLOWED.some((ext) => f.name.toLowerCase().endsWith(ext)))
+    const empty = files.find((f) => f.size === 0)
     const big = files.find((f) => f.size > UPLOAD_MAX_BYTES)
     if (bad) return setError(`${bad.name} is not a PDF, JPG, PNG or Word file.`)
+    if (empty) return setError(`${empty.name} is empty.`)
     if (big) return setError(`${big.name} is larger than 25 MB.`)
     setError('')
     // Photos get a thumbnail URL for the chip; it's released when removed or sent.
@@ -85,6 +87,7 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
     e.preventDefault()
     if (!canSend) return
     setSending(true)
+    setMenuOpen(false)
     setError('')
     onTyping?.(false)
     try {
@@ -94,7 +97,7 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
       setText('')
       setAttachments([])
     } catch (err) {
-      setError(err.message)
+      setError(err?.message || "Couldn't send the message. Try again.")
     } finally {
       setSending(false)
     }
@@ -116,7 +119,7 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
                   <img className="composer__thumb" src={a.preview} alt="" />
                 ) : a.kind === 'file' ? <Paperclip size={14} /> : <FileText size={14} />}
                 <span>{a.kind === 'file' ? `${a.file.name} · ${fmtSize(a.file.size)}` : a.doc.title}</span>
-                <button type="button" onClick={() => removeAt(i)} aria-label="Remove attachment">
+                <button type="button" disabled={sending} onClick={() => removeAt(i)} aria-label="Remove attachment">
                   <X size={14} />
                 </button>
               </li>
@@ -130,6 +133,7 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
             <button
               type="button"
               className={`composer__plus ${menuOpen ? 'is-open' : ''}`}
+              disabled={sending}
               onClick={() => setMenuOpen((o) => !o)}
               aria-label="Attach"
               aria-expanded={menuOpen}
@@ -155,6 +159,7 @@ export default function Composer({ dept, attachable, typeLabel, onTyping, onSend
           <textarea
             rows={1}
             value={text}
+            disabled={sending}
             onChange={(e) => {
               const next = e.target.value
               setText(next)

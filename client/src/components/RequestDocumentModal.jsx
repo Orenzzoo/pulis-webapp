@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { dateInputToIso, todayInput } from '../utils/date.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 
 // A department asks another department for a document. That department prepares it and
 // releases it back. `choices`: the departments that can be asked (not this one, not the Chief).
 export default function RequestDocumentModal({ department, requester, choices, onCreate, onClose }) {
-  useEscapeKey(onClose)
   const [form, setForm] = useState({
     to: choices.includes('Admin Dept') ? 'Admin Dept' : '',
     title: '',
@@ -20,6 +20,8 @@ export default function RequestDocumentModal({ department, requester, choices, o
   // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
   const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
+  useEscapeKey(sending ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -34,6 +36,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
 
   async function submit(e) {
     e.preventDefault()
+    if (sending) return
     setTried(true)
     if (!valid) return
     if (inFlight.current) return
@@ -51,7 +54,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
         urgent: form.urgent,
       })
     } catch (err) {
-      setFailed(err.message)
+      setFailed(err?.message || "Couldn't send the request. Try again.")
       setSending(false)
       inFlight.current = false
     }
@@ -59,6 +62,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
 
   const card = (
       <form
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
@@ -72,7 +76,7 @@ export default function RequestDocumentModal({ department, requester, choices, o
             <h2 id="request-doc-title">Request a document</h2>
             <p>The department you ask prepares it and releases it back to {department}.</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={sending} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -113,13 +117,13 @@ export default function RequestDocumentModal({ department, requester, choices, o
 
         {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sending}>Cancel</button>
           <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
         </footer>
       </form>
   )
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={() => !sending && onClose()}>
       {card}
     </div>
   )

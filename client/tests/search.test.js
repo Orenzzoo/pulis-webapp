@@ -60,13 +60,18 @@ test('requests link to the tab they are in, and departments only see their own',
 })
 
 test('a person opens on their batch in Attendance', () => {
-  const [item] = personnelItems(
-    [{ id: 'P-1001', rank: 'PCpl', name: 'Juan Dela Cruz', unit: 'Operations Dept', shiftId: 'alpha' }],
+  const [item, offDuty] = personnelItems(
+    [
+      { id: 'P-1001', rank: 'PCpl', name: 'Juan Dela Cruz', unit: 'Operations Dept', shiftId: 'alpha' },
+      { id: 'P-1002', rank: 'Pat', name: 'Ana Santos', unit: 'PCR Dept', shiftId: null },
+    ],
     [{ id: 'alpha', name: 'Batch Alpha' }],
     '/admin/attendance',
   )
   assert.deepEqual(item.where, ['Attendance', 'Batch Alpha'])
   assert.equal(item.to, '/admin/attendance?batch=alpha&person=P-1001')
+  assert.deepEqual(offDuty.where, ['Attendance', 'No batch'])
+  assert.equal(offDuty.to, '/admin/attendance?person=P-1002')
 })
 
 test('every word must match, title matches come first, grouped in a fixed order', () => {

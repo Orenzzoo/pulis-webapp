@@ -43,13 +43,24 @@ export async function submitPcrReport(fields) {
   )
 }
 
+// Debounce reloads so a multi-activity report submission triggers one fetch, not N+1.
 export function watchPcr(onChange) {
+  let timer = null
+  const trigger = () => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      onChange()
+    }, 150)
+  }
+
   const channel = supabase
     .channel('pcr')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'pcr_reports' }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'pcr_report_activities' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pcr_reports' }, trigger)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pcr_report_activities' }, trigger)
     .subscribe()
   return () => {
+    if (timer) clearTimeout(timer)
     supabase.removeChannel(channel)
   }
 }

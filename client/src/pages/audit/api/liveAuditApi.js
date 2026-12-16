@@ -1,5 +1,11 @@
 import { supabase } from '../../../lib/supabase.js'
-import { dateBoundsManila, mapAuditRow, PAGE_SIZE, SYSTEM_USER_ID } from '../utils/auditLog.js'
+import {
+  categoryActionPrefixes,
+  dateBoundsManila,
+  mapAuditRow,
+  PAGE_SIZE,
+  SYSTEM_USER_ID,
+} from '../utils/auditLog.js'
 
 const AUDIT_SELECT =
   'id, user_id, action, entity, entity_id, detail, ip, created_at, profiles(id, rank, first_name, last_name, username, is_active, departments(name))'
@@ -27,7 +33,11 @@ export async function loadAuditLog({
   else if (userId) q = q.eq('user_id', userId)
 
   if (action) q = q.eq('action', action)
-  else if (category && category !== 'all') q = q.like('action', `${category}.%`)
+  else if (category && category !== 'all') {
+    const prefixes = categoryActionPrefixes(category)
+    if (prefixes.length === 1) q = q.like('action', `${prefixes[0]}%`)
+    else if (prefixes.length > 1) q = q.or(prefixes.map((p) => `action.like.${p}%`).join(','))
+  }
 
   if (startIso) q = q.gte('created_at', startIso)
   if (endIso) q = q.lte('created_at', endIso)

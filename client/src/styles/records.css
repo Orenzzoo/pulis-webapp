@@ -11,7 +11,7 @@
   padding: 10px 10px 10px 16px;
   border: 1px solid var(--danger-border);
   border-radius: var(--radius);
-  background: var(--danger-soft);
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface-solid));
   color: var(--danger);
   font-size: 0.9rem;
   box-shadow: var(--shadow);

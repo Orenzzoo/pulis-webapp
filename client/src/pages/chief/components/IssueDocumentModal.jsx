@@ -4,7 +4,11 @@ import FormFillModal from '../../admin/components/FormFillModal.jsx'
 import { useAdminStore } from '../../admin/store/useAdminStore.js'
 import { fmtSize, UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../../../utils/documents.js'
 import { ISSUE_TYPES } from '../../../utils/issuances.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import '../../../styles/issuances.css'
+
+const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
 // The Chief issues a memo or an order to departments. The file is either a signed copy the Chief
 // uploads or one made from the station's Memorandum form; it goes out released, and each
@@ -22,6 +26,8 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
   // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
   const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
+  useEscapeKey(!filling && !sending ? onClose : null)
+  const dialogRef = useModalFocus(!filling)
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
   const all = to.length === departments.length
@@ -40,8 +46,13 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
     setFilling(null)
   }
 
+  const fileBadType = file && !ALLOWED_EXTS.some((ext) => file.name.toLowerCase().endsWith(ext))
   const errors = {
-    file: (!file && 'Upload the signed file or fill out the form') || (file.size > UPLOAD_MAX_BYTES && 'File is larger than 25 MB'),
+    file:
+      (!file && 'Upload the signed file or fill out the form') ||
+      (fileBadType && 'File must be a PDF, JPG, PNG or Word file') ||
+      (file.size === 0 && 'The selected file is empty') ||
+      (file.size > UPLOAD_MAX_BYTES && 'File is larger than 25 MB'),
     title: !form.title.trim() && 'Required',
     to: to.length === 0 && 'Pick at least one department',
   }
@@ -49,6 +60,7 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
 
   async function submit(e) {
     e.preventDefault()
+    if (sending) return
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
     if (inFlight.current) return
@@ -59,7 +71,7 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
       // Keep the station's department order, not the order they were ticked.
       await onIssue({ ...form, title: form.title.trim(), refNo: form.refNo.trim(), notes: form.notes.trim() }, file, departments.filter((d) => to.includes(d)))
     } catch (error) {
-      setFailed(error.message)
+      setFailed(error?.message || "Couldn't issue the document. Try again.")
       setSending(false)
       inFlight.current = false
     }
@@ -68,14 +80,14 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
   if (filling) return <FormFillModal template={filling} saveLabel="Use this memo" onSave={takeFilledForm} onClose={() => setFilling(null)} />
 
   return (
-    <div className="modal" onMouseDown={onClose}>
-      <form className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="issue-title">
+    <div className="modal" onMouseDown={() => !sending && onClose()}>
+      <form ref={dialogRef} className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="issue-title">
         <header className="modal__head">
           <div>
             <h2 id="issue-title">Issue a memo or order</h2>
             <p>It goes out released to the departments you pick. Each one acknowledges it.</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={sending} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -146,7 +158,7 @@ export default function IssueDocumentModal({ departments, docTypes, onIssue, onC
 
         {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sending}>Cancel</button>
           <button type="submit" className="btn btn--primary" disabled={sending}>
             {sending ? 'Issuing…' : `Issue to ${all ? 'all departments' : `${to.length} department${to.length === 1 ? '' : 's'}`}`}
           </button>

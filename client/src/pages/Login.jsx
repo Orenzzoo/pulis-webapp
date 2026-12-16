@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, KeyRound, Lock, LogOut, User } from 'lucide-react'
+import { MIN_PASSWORD, newPasswordProblem } from '../session/password.js'
 import { useSession } from '../session/useSession.js'
 import { useTheme } from '../theme/useTheme.js'
 import { displayName } from '../utils/account.js'
@@ -9,7 +10,12 @@ import logo from '../assets/pulis-logo.png'
 import logoLight from '../assets/pulis-logo-light.png'
 import './Login.css'
 
-const MIN_PASSWORD = 10
+// The first-login form's wording for the shared rules in session/password.js.
+const RESET_WORDING = {
+  short: `New password must be at least ${MIN_PASSWORD} characters.`,
+  same: 'Choose a new password different from your temporary password.',
+  spaces: 'Password cannot start or end with spaces.',
+}
 
 function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSignOut }) {
   const [nextPassword, setNextPassword] = useState('')
@@ -22,13 +28,9 @@ function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSi
   async function handleReset(e) {
     e.preventDefault()
     if (submitting) return
-    const trimmed = nextPassword.trim()
-    if (trimmed.length < MIN_PASSWORD) {
-      setError(`New password must be at least ${MIN_PASSWORD} characters.`)
-      return
-    }
-    if (currentTempPassword && trimmed === currentTempPassword.trim()) {
-      setError('Choose a new password different from your temporary password.')
+    const problem = newPasswordProblem(nextPassword, currentTempPassword?.trim() ?? '')
+    if (problem) {
+      setError(RESET_WORDING[problem])
       return
     }
     if (nextPassword !== confirmPassword) {
@@ -38,7 +40,7 @@ function ForcePasswordResetForm({ account, currentTempPassword, onComplete, onSi
     setError('')
     setSubmitting(true)
     try {
-      await onComplete(trimmed)
+      await onComplete(nextPassword)
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Unable to update your password.')
       setSubmitting(false)
@@ -138,7 +140,19 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const { account, signIn, signOut, completePasswordReset, isLiveAuth } = useSession()
+  const { account, loading, signIn, signOut, completePasswordReset, isLiveAuth } = useSession()
+
+  if (loading) {
+    return (
+      <main className="login" aria-busy="true">
+        <div className="login__overlay" />
+      </main>
+    )
+  }
+
+  if (account && !account.mustReset) {
+    return <Navigate to={account.home} replace />
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()

@@ -19,7 +19,7 @@ export default function FormsPage({ forms, base }) {
 
   async function save(fields, file) {
     const doc = await addDocument(fields, file)
-    navigate(`${base}?id=${doc.id}`)
+    navigate(doc?.id ? `${base}?id=${doc.id}` : base)
   }
 
   return (

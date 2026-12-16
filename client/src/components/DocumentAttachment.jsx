@@ -6,7 +6,8 @@ import WorkspaceDialog from './WorkspaceDialog.jsx'
 import './WorkspaceDocumentDialogs.css'
 
 // A file the browser can't preview inline (a live storage link, a .docx) gets an Open link
-// instead, so nothing the old View link opened is lost.
+// instead, so nothing the old View link opened is lost. A live file whose signed link didn't load
+// has no url: it says so instead of offering links that go nowhere.
 export default function DocumentAttachment({ file, onView, onDownload }) {
   const [previewing, setPreviewing] = useState(false)
   const previewButton = useRef(null)
@@ -26,7 +27,7 @@ export default function DocumentAttachment({ file, onView, onDownload }) {
             <FileText size={18} aria-hidden="true" />
             <div><strong>{file.name}</strong><small>{fmtSize(file.size)}</small></div>
           </div>
-          <div className="document-attachment__actions">
+          {file.url ? <div className="document-attachment__actions">
             {documentPreviewKind(file) && (
               <button type="button" className="btn btn--ghost" ref={previewButton} onClick={() => { onView?.(); setPreviewing(true) }}>
                 <Eye size={15} aria-hidden="true" /> Preview
@@ -40,7 +41,7 @@ export default function DocumentAttachment({ file, onView, onDownload }) {
             <a className="btn btn--ghost" href={file.url} onClick={onDownload} download={file.name}>
               <Download size={15} aria-hidden="true" /> Download
             </a>
-          </div>
+          </div> : <p className="form__note">File link unavailable. Reload the page to try again.</p>}
         </>
       ) : <div className="document-attachment__file"><FileText size={18} aria-hidden="true" /><small>No file attached to this sample record.</small></div>}
       {previewing && (

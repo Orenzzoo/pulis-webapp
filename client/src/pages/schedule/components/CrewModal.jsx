@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { fmtHour } from '../../admin/utils/time.js'
 import { batchMembers, fmtDay, weekday } from '../../../utils/schedule.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 
 // Who is on one shift on one day, or (without `date`) a batch's members for the whole schedule.
 // Read-only for Admin and the Chief; Operations ticks people on or off. For one day it can also
@@ -14,6 +16,8 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  useEscapeKey(saving ? null : onClose)
+  const dialogRef = useModalFocus()
   // Who was in it when the window opened, listed first. Kept fixed so rows don't jump while ticking.
   const [startIds] = useState(ids)
   const otherShift = (id) =>
@@ -41,8 +45,8 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
-      <div className="modal__card" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="crew-title">
+    <div className="modal" onMouseDown={() => !saving && onClose()}>
+      <div ref={dialogRef} className="modal__card" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="crew-title">
         <header className="modal__head" style={{ '--shift': shift.color }}>
           <div>
             <h2 id="crew-title">{shift.name} · {whole ? 'whole schedule' : `${weekday(date)} ${fmtDay(date)}`}</h2>
@@ -51,7 +55,7 @@ export default function CrewModal({ schedule, date, shift, personnel, canEdit, o
               {whole && canEdit && ' · people you add join every day; people you keep keep their days off'}
             </p>
           </div>
-          <button className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={saving} aria-label="Close">
             <X size={20} />
           </button>
         </header>

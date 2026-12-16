@@ -28,16 +28,20 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
     setForm((current) => ({ ...current, [key]: value }))
   }
 
+  // Checked as saved: surrounding spaces are trimmed off before saving.
+  const email = form.email.trim()
+  const mobile = form.mobile.trim()
   const errors = {
     firstName: !form.firstName.trim() && 'Enter a first name.',
     lastName: !form.lastName.trim() && 'Enter a last name.',
-    email: form.email && (emailMismatch || !/^\S+@\S+\.\S+$/.test(form.email)) && 'Enter an email address in the form name@example.com.',
-    mobile: form.mobile && !/^(\+63|0)9\d{9}$/.test(form.mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX.',
+    email: email && (emailMismatch || !/^\S+@\S+\.\S+$/.test(email)) && 'Enter an email address in the form name@example.com.',
+    mobile: mobile && !/^(\+63|0)9\d{9}$/.test(mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX.',
   }
   const invalid = Object.keys(errors).find((key) => errors[key])
 
   async function submit(event) {
     event.preventDefault()
+    if (saving) return
     setTried(true)
     if (invalid) {
       event.currentTarget.elements.namedItem(invalid)?.focus()
@@ -126,7 +130,7 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
       </div>
       <footer className="modal__foot">
         {workspace && <div className="account-save-status" role="status">{saved && (isLiveAuth ? 'Profile updated.' : 'Demo profile updated.')}</div>}
-        <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>
+        <button type="button" className="btn btn--ghost" onClick={onClose} disabled={saving}>Close</button>
         <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
       </footer>
     </form>

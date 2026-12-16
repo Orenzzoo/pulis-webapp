@@ -1,30 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { loginSlipText } from '../utils/accounts.js'
 
 // Shown right after creating an account or resetting a password so Admin can hand over the login.
 export default function LoginSlipModal({ slip, onClose }) {
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState('')
   const timerRef = useRef(null)
 
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
   async function copySlip() {
+    setCopyError('')
     try {
       await navigator.clipboard.writeText(loginSlipText(slip))
       setCopied(true)
       clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => setCopied(false), 1800)
     } catch {
-      // clipboard can be blocked in non-HTTPS contexts
+      setCopied(false)
+      setCopyError("Couldn't copy automatically in this browser. Select and copy the credentials above.")
     }
   }
 
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
@@ -54,8 +60,9 @@ export default function LoginSlipModal({ slip, onClose }) {
               <code>{slip.password}</code>
             </div>
             <p className="slip__note">
-              They can sign in to PULIS right away and change this password anytime under their profile menu.
+              They can sign in to PULIS right away — on first login they will set a personal password, and can also update it anytime under their profile menu.
             </p>
+            {copyError && <p className="form__error" role="alert">{copyError}</p>}
           </div>
         </div>
 

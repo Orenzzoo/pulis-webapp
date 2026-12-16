@@ -48,6 +48,7 @@ export default function ConversationList({
         {shown.map(({ dept, last, unread }) => (
           <li key={dept}>
             <button
+              type="button"
               className={`convlist__item ${dept === selected ? 'is-selected' : ''} ${unread ? 'is-unread' : ''}`}
               onClick={() => onPick(dept)}
               aria-current={dept === selected ? 'true' : undefined}

@@ -101,8 +101,13 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
 
   const signedNote = () => doc.originalFile && (
     <>
-      Signed by the Chief ·{' '}
-      <a href={doc.originalFile.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })} target="_blank" rel="noreferrer">unsigned original</a>
+      Signed by the Chief
+      {doc.originalFile.url && (
+        <>
+          {' · '}
+          <a href={doc.originalFile.url} onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })} target="_blank" rel="noreferrer">unsigned original</a>
+        </>
+      )}
     </>
   )
 
@@ -128,7 +133,7 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
           <h2 ref={heading}>{doc.title}</h2>
           <span className={`status status--${doc.status}`}>{DOC_STATUS[doc.status]}</span>
         </div>
-        <button className="modal__close" onClick={onClose} aria-label="Close details">
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
         </button>
       </header>

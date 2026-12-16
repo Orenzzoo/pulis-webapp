@@ -72,6 +72,7 @@
 
 /* Accent buttons and pills keep white text in dark mode, so use a deeper accent there. */
 [data-theme='dark'] .btn--primary,
+[data-theme='dark'] .error-fallback__btn:not(.error-fallback__btn--ghost),
 [data-theme='dark'] .composer__send:not(:disabled),
 [data-theme='dark'] .convlist__badge,
 [data-theme='dark'] .deptchips__btn.is-active span,
@@ -85,6 +86,29 @@
 [data-theme='dark'] .scorecard__scale button.is-active,
 [data-theme='dark'] .addsector__row button:first-of-type {
   background: color-mix(in srgb, var(--blue) 70%, #000);
+}
+
+[data-theme='dark'] .btn--primary:hover:not(:disabled),
+[data-theme='dark'] .error-fallback__btn:not(.error-fallback__btn--ghost):hover {
+  background: color-mix(in srgb, var(--blue) 58%, #000);
+}
+
+[data-theme='dark'] .btn--primary:disabled:hover {
+  background: color-mix(in srgb, var(--blue) 70%, #000);
+}
+
+[data-theme='dark'] .btn--danger {
+  background: color-mix(in srgb, var(--danger) 64%, #000);
+}
+
+[data-theme='dark'] .btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 54%, #000);
+  filter: none;
+}
+
+[data-theme='dark'] .btn--danger:disabled:hover {
+  background: color-mix(in srgb, var(--danger) 64%, #000);
+  filter: none;
 }
 
 /* ---------- Glass (frosted, iOS-style) ---------- */
@@ -176,6 +200,7 @@
 }
 
 [data-glass]:not([data-view='workspace']) .thread__body,
+[data-glass]:not([data-view='workspace']) .thread__typing,
 [data-glass]:not([data-view='workspace']) .messages__placeholder {
   background: transparent;
 }

@@ -170,7 +170,7 @@ export function personnelItems(personnel, shifts, attendancePath) {
       title: `${p.rank} ${p.name}`,
       meta: `${p.id} · ${p.unit}`,
       where: ['Attendance', shift?.name ?? 'No batch'],
-      to: withQuery(attendancePath, { batch: p.shiftId, person: p.id }),
+      to: withQuery(attendancePath, { ...(p.shiftId && { batch: p.shiftId }), person: p.id }),
       text: haystack(p.id, p.rank, p.name, p.unit, shift?.name),
     }
   })

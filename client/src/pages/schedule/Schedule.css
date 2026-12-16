@@ -29,9 +29,10 @@
 }
 
 .schednav__select {
-  min-width: 240px;
+  min-width: 0;
   max-width: min(440px, 100%);
-  flex: 0 1 360px;
+  flex: 1 1 240px;
+  padding-right: 28px;
   font-weight: 600;
 }
 

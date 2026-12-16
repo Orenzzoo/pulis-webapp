@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { displayName, initials } from '../utils/account.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 import AccountPasswordForm from './AccountPasswordForm.jsx'
 import AccountProfileForm from './AccountProfileForm.jsx'
 import AppearanceSettings from './AppearanceSettings.jsx'
@@ -13,8 +14,10 @@ export default function AccountModal({ account, initialTab = 'profile', onSave, 
   const titleId = useId()
   // The workspace dialog handles Escape itself (its cancel event).
   useEscapeKey(onClose, !workspace)
+  // The plain modal traps Tab and gives focus back on close; the workspace dialog is native and does both.
+  const dialogRef = useModalFocus(!workspace)
   const card = (
-    <div className={`modal__card account-modal${workspace ? ' account-settings' : ''}`}
+    <div ref={workspace ? undefined : dialogRef} className={`modal__card account-modal${workspace ? ' account-settings' : ''}`}
       onMouseDown={(event) => event.stopPropagation()} role={workspace ? undefined : 'dialog'}
       aria-modal={workspace ? undefined : 'true'} aria-labelledby={workspace ? undefined : titleId}>
       <header className="modal__head">

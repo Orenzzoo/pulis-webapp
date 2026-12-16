@@ -3,11 +3,11 @@ import { FileUp, X } from 'lucide-react'
 import RoutePicker from './RoutePicker.jsx'
 import { fmtSize, UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../utils/documents.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 
 const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
 export default function UploadDocumentModal({ department, docTypes, onUpload, onClose }) {
-  useEscapeKey(onClose)
   const [form, setForm] = useState({ title: '', type: docTypes[0]?.id ?? '', refNo: '', notes: '' })
   const [file, setFile] = useState(null)
   const [routing, setRouting] = useState(false)
@@ -18,6 +18,8 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
   // Blocks a second submit before the button re-renders as disabled (a double click or Enter).
   const inFlight = useRef(false)
   const [failed, setFailed] = useState('')
+  useEscapeKey(sending ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -35,6 +37,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     file:
       (!file && 'Choose a file to upload') ||
       (fileBadType && 'File must be a PDF, JPG, PNG or Word file') ||
+      (file.size === 0 && 'The selected file is empty') ||
       (file.size > UPLOAD_MAX_BYTES && 'File is larger than 25 MB'),
     title: !form.title.trim() && 'Required',
     path: routing && path.length === 0 && 'Add at least one department, or pick Admin review',
@@ -44,6 +47,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
 
   async function submit(e) {
     e.preventDefault()
+    if (sending) return
     setTried(true)
     if (!valid) return
     if (inFlight.current) return
@@ -53,7 +57,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
     try {
       await onUpload({ ...form, title: form.title.trim(), refNo: form.refNo.trim(), notes: form.notes.trim(), path: routing ? path : [] }, file)
     } catch (err) {
-      setFailed(err.message)
+      setFailed(err?.message || "Couldn't upload the document. Try again.")
       setSending(false)
       inFlight.current = false
     }
@@ -61,6 +65,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
 
   const card = (
       <form
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
@@ -79,7 +84,7 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
                   : `It goes to Admin for review under ${department}.`}
             </p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={sending} aria-label="Close">
             <X size={20} />
           </button>
         </header>
@@ -137,13 +142,13 @@ export default function UploadDocumentModal({ department, docTypes, onUpload, on
 
         {failed && <p className="form__error modal__failed" role="alert">{failed}</p>}
         <footer className="modal__foot">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sending}>Cancel</button>
           <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? 'Uploading…' : routing ? 'Upload and send' : 'Upload'}</button>
         </footer>
       </form>
   )
   return (
-    <div className="modal" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={() => !sending && onClose()}>
       {card}
     </div>
   )

@@ -28,11 +28,16 @@ function check({ data, error }) {
   return data
 }
 
+const SIGN_BATCH = 100
+
 async function signedUrls(paths) {
   const urls = new Map()
-  if (paths.length === 0) return urls
-  const data = check(await supabase.storage.from(BUCKET).createSignedUrls(paths, URL_TTL))
-  for (const item of data) if (item.signedUrl) urls.set(item.path, item.signedUrl)
+  const unique = [...new Set(paths)]
+  for (let i = 0; i < unique.length; i += SIGN_BATCH) {
+    const chunk = unique.slice(i, i + SIGN_BATCH)
+    const data = check(await supabase.storage.from(BUCKET).createSignedUrls(chunk, URL_TTL))
+    for (const item of data) if (item.signedUrl) urls.set(item.path, item.signedUrl)
+  }
   return urls
 }
 

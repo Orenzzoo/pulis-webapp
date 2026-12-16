@@ -413,7 +413,7 @@
     position: fixed;
     inset: auto 0 0 auto;
     top: 60px;
-    z-index: 30;
+    z-index: 15;
     width: min(440px, 100%);
     max-height: none;
     border-radius: 0;
@@ -479,6 +479,11 @@
     width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .segmented::-webkit-scrollbar {
+    display: none;
   }
 
   .segmented button {

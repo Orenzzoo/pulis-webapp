@@ -18,8 +18,11 @@ export function signedName(name) {
 }
 
 export async function stampSignature(pdfUrl, { signature, name, title, date }) {
+  if (!pdfUrl) throw new Error('PDF file link is unavailable.')
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
-  const bytes = await fetch(pdfUrl).then((r) => r.arrayBuffer())
+  const res = await fetch(pdfUrl)
+  if (!res.ok) throw new Error(`Could not load PDF (HTTP ${res.status}).`)
+  const bytes = await res.arrayBuffer()
   const pdf = await PDFDocument.load(bytes)
   const page = pdf.getPages().at(-1)
   const { width } = page.getSize()
@@ -27,6 +30,16 @@ export async function stampSignature(pdfUrl, { signature, name, title, date }) {
   const regular = await pdf.embedFont(StandardFonts.Helvetica)
   const navy = rgb(...NAVY)
   const blue = rgb(...BLUE)
+  // Standard PDF fonts only support WinAnsi characters; swap unsupported chars so stamping never throws.
+  const supported = new Set(bold.getCharacterSet())
+  const swaps = { '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '\r': '', '\n': ' ' }
+  const clean = (s) =>
+    [...String(s ?? '')]
+      .map((ch) => swaps[ch] ?? (supported.has(ch.codePointAt(0)) ? ch : '?'))
+      .join('')
+  const safeDate = clean(date)
+  const safeName = clean(name).toUpperCase()
+  const safeTitle = clean(title)
 
   // Box: 210 × 118 pt, 36 pt from the right and bottom edges.
   const w = 210
@@ -35,7 +48,7 @@ export async function stampSignature(pdfUrl, { signature, name, title, date }) {
   const y = 36
   page.drawRectangle({ x, y, width: w, height: h, borderColor: blue, borderWidth: 1.4, color: rgb(1, 1, 1), opacity: 0.92 })
   page.drawText('APPROVED', { x: x + 10, y: y + h - 18, size: 10, font: bold, color: blue })
-  page.drawText(date, { x: x + w - 10 - regular.widthOfTextAtSize(date, 8), y: y + h - 17, size: 8, font: regular, color: navy })
+  page.drawText(safeDate, { x: x + w - 10 - regular.widthOfTextAtSize(safeDate, 8), y: y + h - 17, size: 8, font: regular, color: navy })
 
   if (signature) {
     const png = await pdf.embedPng(signature)
@@ -47,10 +60,13 @@ export async function stampSignature(pdfUrl, { signature, name, title, date }) {
   }
 
   page.drawLine({ start: { x: x + 14, y: y + 36 }, end: { x: x + w - 14, y: y + 36 }, thickness: 0.6, color: navy })
-  const center = (text, font, size, ty) =>
+  const center = (text, font, maxSize, ty) => {
+    let size = maxSize
+    while (size > 6.5 && font.widthOfTextAtSize(text, size) > w - 20) size -= 0.5
     page.drawText(text, { x: x + (w - font.widthOfTextAtSize(text, size)) / 2, y: ty, size, font, color: navy })
-  center(name.toUpperCase(), bold, 9, y + 22)
-  center(title, regular, 8, y + 10)
+  }
+  center(safeName, bold, 9, y + 22)
+  center(safeTitle, regular, 8, y + 10)
 
   const out = await pdf.save()
   return new Blob([out], { type: 'application/pdf' })

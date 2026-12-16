@@ -36,6 +36,13 @@ test('validatePasswordChange requires current password, 10+ non-space chars, a d
     confirm: 'NewPass5678!',
   })
   assert.deepEqual(ok, { current: false, next: false, confirm: false })
+
+  const padded = validatePasswordChange({
+    current: 'OldPass1234!',
+    next: ' NewPass5678! ',
+    confirm: ' NewPass5678! ',
+  })
+  assert.equal(padded.next, 'Password cannot start or end with spaces')
 })
 
 test('isInvalidCredentialsError recognizes Supabase Auth wrong-password errors only', () => {

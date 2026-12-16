@@ -24,13 +24,16 @@ function check({ data, error }) {
   return data
 }
 
+const SIGN_BATCH = 100
+
 // Every conversation the signed-in department is in; row-level security does the filtering.
 export async function loadThreads() {
   const rows = check(await supabase.from('message_threads').select(THREAD_SELECT))
-  const paths = filePaths(rows)
+  const unique = [...new Set(filePaths(rows))]
   const urls = new Map()
-  if (paths.length) {
-    const signed = check(await supabase.storage.from(BUCKET).createSignedUrls(paths, URL_TTL))
+  for (let i = 0; i < unique.length; i += SIGN_BATCH) {
+    const chunk = unique.slice(i, i + SIGN_BATCH)
+    const signed = check(await supabase.storage.from(BUCKET).createSignedUrls(chunk, URL_TTL))
     for (const item of signed) if (item.signedUrl) urls.set(item.path, item.signedUrl)
   }
   return mapThreads(rows, urls)

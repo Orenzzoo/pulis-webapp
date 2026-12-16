@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 import { fmtHour } from '../../admin/utils/time.js'
 import { daysBetween, fitDays, fmtRange, MAX_DAYS, MIN_DAYS, rangeProblem, startingDays } from '../../../utils/schedule.js'
+import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { nextShift, SHIFT_COLORS, suggestRange } from '../utils/scheduleForm.js'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
@@ -20,9 +22,18 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  useEscapeKey(saving ? null : onClose)
+  const dialogRef = useModalFocus()
 
   const problem = rangeProblem(start, end, schedules, schedule?.id)
-  const shiftProblem = shifts.length === 0 ? 'Add at least one shift.' : shifts.some((s) => !s.name.trim()) ? 'Every shift needs a name.' : ''
+  const shiftProblem =
+    shifts.length === 0
+      ? 'Add at least one shift.'
+      : shifts.some((s) => !s.name.trim())
+        ? 'Every shift needs a name.'
+        : shifts.some((s) => s.start === s.end)
+          ? 'A shift cannot start and end at the same hour.'
+          : ''
 
   const setShift = (id, change) => setShifts((list) => list.map((s) => (s.id === id ? { ...s, ...change } : s)))
 
@@ -52,14 +63,14 @@ export default function ScheduleFormModal({ schedule, schedules, defaultShifts =
   }
 
   return (
-    <div className="modal" onMouseDown={onClose}>
-      <form className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="schedform-title">
+    <div className="modal" onMouseDown={() => !saving && onClose()}>
+      <form ref={dialogRef} className="modal__card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="schedform-title">
         <header className="modal__head">
           <div>
             <h2 id="schedform-title">{editing ? 'Dates and shifts' : 'New duty schedule'}</h2>
             <p>One schedule covers {MIN_DAYS} days up to a month ({MAX_DAYS} days).</p>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal__close" onClick={onClose} disabled={saving} aria-label="Close">
             <X size={20} />
           </button>
         </header>

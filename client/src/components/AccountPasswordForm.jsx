@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import AccountField from './AccountField.jsx'
-import { MIN_PASSWORD, validatePasswordChange } from '../session/password.js'
+import { MIN_PASSWORD, newPasswordProblem, validatePasswordChange } from '../session/password.js'
 import { useSession } from '../session/useSession.js'
 import { changePasswordOnce, passwordLockKey, passwordSavedText } from '../utils/passwordChange.js'
 import { usePendingAction } from '../utils/usePendingAction.js'
 
 const empty = { current: '', next: '', confirm: '' }
+const NEXT_WORDING = {
+  short: `Use at least ${MIN_PASSWORD} characters.`,
+  same: 'Choose a password that differs from your current password.',
+  spaces: 'Password cannot start or end with spaces.',
+}
 
 // `onChangePassword(current, next)` is the session's changePassword: Supabase Auth when it's
 // configured (checks the current password, then updates it), the mock otherwise. It throws with a
@@ -26,9 +31,7 @@ export default function AccountPasswordForm({ onChangePassword, onClose, workspa
   const check = validatePasswordChange(form)
   const errors = {
     current: check.current && 'Enter your current password.',
-    next: check.next && (form.next.trim().length < MIN_PASSWORD
-      ? `Use at least ${MIN_PASSWORD} characters.`
-      : 'Choose a password that differs from your current password.'),
+    next: check.next && NEXT_WORDING[newPasswordProblem(form.next, form.current)],
     confirm: check.confirm && 'Enter the same new password in both fields.',
   }
   const invalid = Object.keys(errors).find((key) => errors[key])

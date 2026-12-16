@@ -22,7 +22,8 @@ export function toAuthEmail(input) {
 
 export function mapProfileRow(row) {
   if (!row) return null
-  const meta = ROLE_META[row.role] ?? ROLE_META.admin
+  const meta = ROLE_META[row.role]
+  if (!meta) return null
   return {
     id: row.id,
     username: row.username,

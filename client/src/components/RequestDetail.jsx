@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
 import { logAuditEvent } from '../lib/audit.js'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../utils/documents.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
 import { usePendingAction, useRecordForm } from '../utils/usePendingAction.js'
+
+const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
 // Release form: attach an existing document, upload a new one, or mark released physically.
 // Each way of releasing is a store action; while it runs the form is locked, and if it fails the
@@ -23,6 +26,12 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
     if (sending) return
     if (mode === 'existing' && !docId) return setError('Choose the document to release.')
     if (mode === 'upload' && !file) return setError('Choose a file to upload.')
+    if (mode === 'upload') {
+      // Same file rules as every other upload (utils/documents.js), checked before anything is sent.
+      if (!ALLOWED_EXTS.some((ext) => file.name.toLowerCase().endsWith(ext))) return setError('File must be a PDF, JPG, PNG or Word file.')
+      if (file.size === 0) return setError('The selected file is empty.')
+      if (file.size > UPLOAD_MAX_BYTES) return setError('File is larger than 25 MB.')
+    }
     if (mode === 'physical' && !physical) return setError('Tick the box to confirm the paper copy was handed over.')
     setError('')
     return run(mode, () => (mode === 'upload'
@@ -38,9 +47,9 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   return (
     <div className="release">
       <div className="release__modes" role="group" aria-label="Release method">
-        <button aria-pressed={mode === 'existing'} onClick={pick('existing')} disabled={sending} autoFocus>From PULIS</button>
-        <button aria-pressed={mode === 'upload'} onClick={pick('upload')} disabled={sending}>Upload file</button>
-        <button aria-pressed={mode === 'physical'} onClick={pick('physical')} disabled={sending}>Paper copy</button>
+        <button type="button" aria-pressed={mode === 'existing'} onClick={pick('existing')} disabled={sending} autoFocus>From PULIS</button>
+        <button type="button" aria-pressed={mode === 'upload'} onClick={pick('upload')} disabled={sending}>Upload file</button>
+        <button type="button" aria-pressed={mode === 'physical'} onClick={pick('physical')} disabled={sending}>Paper copy</button>
       </div>
 
       {mode === 'existing' && (
@@ -58,8 +67,8 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
       {mode === 'upload' && (
         <>
           <label>
-            File (PDF, image or Word)
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" onChange={(e) => setFile(e.target.files[0] ?? null)} />
+            File (PDF, image or Word, up to 25 MB)
+            <input type="file" accept={UPLOAD_ACCEPT} onChange={(e) => { setFile(e.target.files[0] ?? null); setError('') }} />
           </label>
           <div className="form__row">
             <label>
@@ -167,7 +176,7 @@ export default function RequestDetail({ request, documents, store, mine, onClose
           {request.urgent && isOpen(request) && <span className="tag tag--warn">Urgent</span>}
           {overdue && <span className="tag tag--danger">Overdue</span>}
         </div>
-        <button className="modal__close" onClick={onClose} aria-label="Close details">
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Close details">
           <X size={20} />
         </button>
       </header>
@@ -183,7 +192,7 @@ export default function RequestDetail({ request, documents, store, mine, onClose
                 <strong>{released.title}</strong>
                 <small>{released.refNo || released.id}</small>
               </span>
-              {released.file && (
+              {released.file?.url ? (
                 <a
                   className="btn btn--ghost"
                   href={released.file.url}
@@ -192,7 +201,9 @@ export default function RequestDetail({ request, documents, store, mine, onClose
                 >
                   <Download size={14} aria-hidden="true" /> Download
                 </a>
-              )}
+              ) : released.file ? (
+                <small>File link unavailable</small>
+              ) : null}
             </>
           ) : (
             <span>Released as a paper copy.</span>

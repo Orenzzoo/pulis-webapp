@@ -295,15 +295,48 @@ export default function AuditLogPage() {
             <p>Loading audit log…</p>
           </div>
         ) : shown.length === 0 ? (
-          <div className="empty">
-            <ScrollText size={28} />
-            <p>{hasFilters ? 'No audit entries match these filters.' : 'No audit events recorded yet.'}</p>
-            {hasFilters && (
-              <button type="button" className="btn btn--ghost btn--sm" onClick={clearFilters}>
-                Show all entries
-              </button>
+          <>
+            <div className="empty">
+              <ScrollText size={28} />
+              <p>
+                {liveFilteredNote && totalPages > 1
+                  ? `No matches on page ${currentPage}. Try another page or reset filters.`
+                  : hasFilters
+                    ? 'No audit entries match these filters.'
+                    : 'No audit events recorded yet.'}
+              </p>
+              {hasFilters && (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={clearFilters}>
+                  Show all entries
+                </button>
+              )}
+            </div>
+            {totalPages > 1 && (
+              <div className="audit__foot">
+                <span>
+                  Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({total} events{liveFilteredNote})
+                </span>
+                <nav className="audit__pages" aria-label="Audit log pages">
+                  <button
+                    type="button"
+                    className="audit__pagebtn"
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    ← Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="audit__pagebtn"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    Next →
+                  </button>
+                </nav>
+              </div>
             )}
-          </div>
+          </>
         ) : (
           <AuditTable
             entries={shown}

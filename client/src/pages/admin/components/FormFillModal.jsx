@@ -4,6 +4,7 @@ import FormField from './FormField.jsx'
 import { todayInput } from '../../../utils/date.js'
 import { usePendingAction } from '../../../utils/usePendingAction.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 import { loadFormTemplate } from '../data/formCatalog.js'
 import { blankValues, trimValues } from '../utils/forms.js'
 import { usePdfPreview } from '../utils/usePdfPreview.js'
@@ -19,6 +20,8 @@ export default function FormFillModal({ template, onSave, onClose, saveLabel = '
   const [loaded, setLoaded] = useState(() => (template.fields ? template : null))
   const [loadError, setLoadError] = useState('')
   useEscapeKey(onClose)
+  // Tab stays inside the window while the form loads, and in the editor once it has (see below).
+  const loadingRef = useModalFocus(!loaded)
 
   useEffect(() => {
     if (template.fields) return undefined
@@ -40,6 +43,7 @@ export default function FormFillModal({ template, onSave, onClose, saveLabel = '
     return (
       <Frame onClose={onClose}>
         <div
+          ref={loadingRef}
           className="modal__card modal__card--split"
           onMouseDown={(e) => e.stopPropagation()}
           role="dialog"
@@ -81,6 +85,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   const preview = usePdfPreview(template, values)
   const mounted = useRef(false)
   const formRef = useRef(null)
+  const dialogRef = useModalFocus()
 
   useEffect(() => {
     mounted.current = true
@@ -113,6 +118,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   }
 
   async function download() {
+    if (busy) return
     setBusy(true)
     setFailed('')
     try {
@@ -189,7 +195,7 @@ function FormFillEditor({ template, onSave, onClose, saveLabel }) {
   return (
     <Frame onClose={onClose}>
       <form
-        ref={formRef}
+        ref={(element) => { formRef.current = element; dialogRef.current = element }}
         className="modal__card modal__card--split"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={save}

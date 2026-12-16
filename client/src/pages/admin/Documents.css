@@ -505,6 +505,12 @@
 }
 
 @media (max-width: 760px) {
+  .viewtabs {
+    padding-right: 24px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+
   .toolbar__filters,
   .documents .search,
   .select {
@@ -596,7 +602,7 @@
   to { transform: rotate(360deg); }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .formsplit {
     grid-template-columns: minmax(0, 1fr);
   }

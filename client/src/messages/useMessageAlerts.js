@@ -32,10 +32,17 @@ export function useMessageAlerts(account) {
   const [isOpening, startTransition] = useTransition()
   const locationRef = useRef(location)
   const timerRef = useRef(null)
+  const promptedRef = useRef(false)
+
+  const userKey = account?.id ?? account?.username ?? account?.home ?? null
 
   useEffect(() => {
     locationRef.current = location
   }, [location])
+
+  useEffect(() => {
+    clearTimeout(timerRef.current)
+  }, [userKey])
 
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
@@ -60,7 +67,9 @@ export function useMessageAlerts(account) {
 
   const toggleAlerts = useCallback(async () => {
     // When alerts are on and OS permission has not been asked yet, the first click asks permission.
-    if (alertsEnabled && permission === 'default') {
+    // Remember the prompt so dismissing it never traps the user unable to mute alerts.
+    if (alertsEnabled && permission === 'default' && !promptedRef.current) {
+      promptedRef.current = true
       const nextPerm = await requestNotificationPermission()
       setPermission(nextPerm)
       return
@@ -69,6 +78,7 @@ export function useMessageAlerts(account) {
     setAlertsEnabled(next)
     writeAlertsEnabled(next)
     if (next && permission === 'default') {
+      promptedRef.current = true
       const nextPerm = await requestNotificationPermission()
       setPermission(nextPerm)
     }
@@ -94,15 +104,20 @@ export function useMessageAlerts(account) {
 
     const shownDesktop = inBackground && Boolean(showDesktopNotification(latest.from, () => openChat(latest.from)))
     if (!inBackground || !shownDesktop) {
-      setToast({ id: latest.id, from: latest.from, count: alertable.length })
+      setToast({ id: latest.id, from: latest.from, count: alertable.length, userKey })
       clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => setToast(null), TOAST_MS)
     }
-  }, [alertsEnabled, home, openChat])
+  }, [alertsEnabled, home, openChat, userKey])
 
-  const activeToast = isOpening && openingDept
-    ? { id: `opening-${openingDept}`, from: openingDept, opening: true }
-    : toast
+  // Scope any active toast to the current signed-in user so alerts never leak across sign-out or account switch.
+  const activeToast = !userKey
+    ? null
+    : isOpening && openingDept
+      ? { id: `opening-${openingDept}`, from: openingDept, opening: true }
+      : toast?.userKey === userKey
+        ? toast
+        : null
 
   return {
     alertsEnabled,

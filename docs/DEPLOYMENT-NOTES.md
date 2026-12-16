@@ -28,3 +28,15 @@ in 010. Apply 015 after them.
   Nothing is signed. Unticking it signs off normally.
 
 Mock mode (no `client/.env`) keeps the signature in memory for the tab and needs no migration.
+
+## develop fa693c2 (Catuz, 2026-12-16): no new migration
+
+These three commits change client code only. They add one optional setting to `.env.example`
+and `client/.env.example`:
+
+- `VITE_ACCOUNTS_FUNCTION`: the name of the Edge Function behind Admin's account management.
+  Leave it empty to use `manage-accounts`, the function from `supabase/functions/manage-accounts`
+  (added in #15). Set it only if that function is deployed under another name.
+
+`.env.example` also drops the old Route B settings (`DATABASE_URL`, `SESSION_SECRET`, `PORT`,
+`STORAGE_DIR`). Nothing in the client reads them.

@@ -4,7 +4,6 @@ import { CheckCircle2, FilePen, FileText, Send, Upload } from 'lucide-react'
 import DocumentDetail from '../DocumentDetail.jsx'
 import LazyModal from '../LazyModal.jsx'
 import UploadDocumentModal from '../UploadDocumentModal.jsx'
-import IssueDocumentModal from '../../pages/chief/components/IssueDocumentModal.jsx'
 import FormsView from '../../pages/admin/components/FormsView.jsx'
 import RecordLayout from './RecordLayout.jsx'
 import { EmptyList, NewSinceBanner, PageHead, RecordToolbar, SectionTabs } from './RecordParts.jsx'
@@ -22,6 +21,8 @@ import '../../pages/admin/Requests.css'
 import '../../pages/admin/Documents.css'
 
 const FormFillModal = lazy(() => import('../../pages/admin/components/FormFillModal.jsx'))
+// Only the Chief issues memos: load the dialog and its form filler when it opens.
+const IssueDocumentModal = lazy(() => import('../../pages/chief/components/IssueDocumentModal.jsx'))
 
 const LABELS = {
   admin: { documents: 'All documents', approvals: 'For our approval', forms: 'Forms' },
@@ -234,7 +235,9 @@ export default function DocumentsModule({ kind, admin = null }) {
 
       {uploading && <UploadDocumentModal department={mine} docTypes={docTypes} onUpload={upload} onClose={close} />}
       {kind === 'chief' && params.get('new') === 'issue' && (
-        <IssueDocumentModal departments={departments} docTypes={docTypes} onIssue={issue} onClose={close} />
+        <LazyModal onClose={close}>
+          <IssueDocumentModal departments={departments} docTypes={docTypes} onIssue={issue} onClose={close} />
+        </LazyModal>
       )}
       {template && (
         <LazyModal onClose={() => go({}, 'forms')}>

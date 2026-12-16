@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { FileText, Search, X } from 'lucide-react'
 import { DOC_STATUS, matchesDocSearch } from '../../../utils/documents.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { useModalFocus } from '../../../utils/useModalFocus.js'
 
 // Pick one of the documents this department may share (see attachableDocuments).
 export default function AttachDocumentModal({ documents, typeLabel, onPick, onClose }) {
   useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
   const [query, setQuery] = useState('')
   const shown = documents
     .filter((d) => matchesDocSearch(d, query))
@@ -14,6 +16,7 @@ export default function AttachDocumentModal({ documents, typeLabel, onPick, onCl
   return (
     <div className="modal" onMouseDown={onClose}>
       <div
+        ref={dialogRef}
         className="modal__card"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"

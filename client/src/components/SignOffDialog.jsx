@@ -7,13 +7,13 @@ import { displayName } from '../utils/account.js'
 import { isPdf, signedName, stampSignature } from '../utils/signPdf.js'
 import { usePendingAction } from '../utils/usePendingAction.js'
 import { useEscapeKey } from '../utils/useEscapeKey.js'
+import { useModalFocus } from '../utils/useModalFocus.js'
 import '../styles/routes.css'
 
 // The Chief signs off a document: uses the saved signature (or draws one, optionally saving it),
 // stamps "APPROVED" with signature, name, title and date onto the PDF, and hands back the signed
 // file. Documents without a PDF are signed off in PULIS only.
 export default function SignOffDialog({ doc, onSign, onClose }) {
-  useEscapeKey(onClose)
   const { account, saveSignature } = useSession()
   const [redraw, setRedraw] = useState(!account.signature)
   const [drawn, setDrawn] = useState(null)
@@ -23,13 +23,20 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
   // or reopening the inspector, still shows it signing and can't start a second sign-off.
   const { busy: locked, error: failed, run, clearError } = usePendingAction(`document:${doc.id}`)
   const busy = Boolean(locked)
+  // Closing mid-sign is safe (the lock keeps running and shows on reopen), so Escape, the backdrop
+  // and Close stay available. The focus trap and its return to the trigger come from useModalFocus.
+  useEscapeKey(onClose)
+  const dialogRef = useModalFocus()
 
   const signature = redraw ? drawn : account.signature
   const pdf = isPdf(doc.file)
+  // A live PDF whose signed link failed to load can't be stamped; say so instead of failing later.
+  const missingPdfUrl = pdf && !doc.file?.url
 
   function sign() {
     if (busy) return
     if (!signature) return setError('Draw your signature first.')
+    if (missingPdfUrl) return
     setError('')
     // Success closes the dialog (the document moves on). A failure the store reports in its own
     // notice leaves it open: the Chief can try again without drawing the signature again.
@@ -62,7 +69,7 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
 
   return createPortal(
     <div className="modal" onMouseDown={onClose}>
-      <div className="modal__card signoff" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="signoff-title">
+      <div ref={dialogRef} className="modal__card signoff" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="signoff-title">
         <header className="modal__head">
           <div>
             <h2 id="signoff-title">Sign off</h2>
@@ -97,12 +104,17 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
               ? `"APPROVED", your signature, ${displayName(account)}, Chief of Police and today's date go on the last page of ${doc.file.name}. Then it goes back to ${doc.department} to print.`
               : `This record has no PDF attached, so PULIS records your sign-off without stamping a file. Then it goes back to ${doc.department}.`}
           </p>
+          {missingPdfUrl && (
+            <p className="form__error" role="alert">
+              The PDF file link isn't available right now. Reload the page and try again.
+            </p>
+          )}
           {(error || failed) && <p className="form__error" role="alert">{error || failed}</p>}
         </div>
 
         <footer className="modal__foot">
           <button type="button" className="btn btn--ghost" onClick={() => { clearError(); onClose() }}>Cancel</button>
-          <button type="button" className="btn btn--primary" onClick={sign} disabled={busy || !signature}>
+          <button type="button" className="btn btn--primary" onClick={sign} disabled={busy || !signature || missingPdfUrl}>
             <PenLine size={15} /> {locked === 'sign' ? 'Signing…' : 'Sign off'}
           </button>
         </footer>

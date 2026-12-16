@@ -18,7 +18,11 @@ function read(userId) {
   }
   if (!state?.since) {
     state = { since: new Date().toISOString(), items: {} }
-    localStorage.setItem(key(userId), JSON.stringify(state))
+    try {
+      localStorage.setItem(key(userId), JSON.stringify(state))
+    } catch {
+      // storage blocked or full: keep in-memory cache so Documents still renders
+    }
   }
   cache.set(userId, state)
   return state
@@ -26,7 +30,11 @@ function read(userId) {
 
 function write(userId, state) {
   cache.set(userId, state)
-  localStorage.setItem(key(userId), JSON.stringify(state))
+  try {
+    localStorage.setItem(key(userId), JSON.stringify(state))
+  } catch {
+    // storage blocked or full: keep in-memory cache working
+  }
   listeners.forEach((fn) => fn())
 }
 

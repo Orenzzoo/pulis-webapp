@@ -6,6 +6,7 @@ import { Eraser } from 'lucide-react'
 export default function SignaturePad({ onChange }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
+  const moved = useRef(false)
   const [empty, setEmpty] = useState(true)
 
   // Draw at the screen's pixel density so the signature isn't blurry on the PDF, and re-sync if
@@ -53,6 +54,7 @@ export default function SignaturePad({ onChange }) {
     e.preventDefault()
     canvasRef.current.setPointerCapture(e.pointerId)
     drawing.current = true
+    moved.current = false
     const ctx = canvasRef.current.getContext('2d')
     ctx.beginPath()
     ctx.moveTo(...point(e))
@@ -60,6 +62,7 @@ export default function SignaturePad({ onChange }) {
 
   function move(e) {
     if (!drawing.current) return
+    moved.current = true
     const ctx = canvasRef.current.getContext('2d')
     ctx.lineTo(...point(e))
     ctx.stroke()
@@ -68,6 +71,7 @@ export default function SignaturePad({ onChange }) {
   function end() {
     if (!drawing.current) return
     drawing.current = false
+    if (!moved.current) return
     setEmpty(false)
     onChange(canvasRef.current.toDataURL('image/png'))
   }
@@ -87,6 +91,7 @@ export default function SignaturePad({ onChange }) {
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={end}
+        onPointerCancel={end}
         onPointerLeave={end}
         aria-label="Signature pad: draw your signature"
         role="img"
