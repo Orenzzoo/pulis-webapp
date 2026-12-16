@@ -108,7 +108,7 @@ test('summarizeDetail and detailEntries produce readable summaries without raw J
     entityId: 'DOC-552',
     detail: { code: 'DOC-552', title: 'Memo 22-118', from: 'approved', to: 'released', source: 'client' },
   }
-  assert.equal(summarizeDetail(entry), 'DOC-552 · Memo 22-118 · approved → released')
+  assert.equal(summarizeDetail(entry), 'DOC-552 · Memo 22-118 · Approved → Released')
   assert.equal(isClientReported(entry), true)
 
   const rows = detailEntries(entry.detail)
