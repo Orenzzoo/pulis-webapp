@@ -3,6 +3,7 @@ import test from 'node:test'
 import { MOCK_AUDIT_LOG } from '../src/pages/audit/data/mockAuditLog.js'
 import {
   actionInfo,
+  categoryActionPrefixes,
   dateBoundsManila,
   detailEntries,
   filterAuditEntries,
@@ -85,6 +86,19 @@ test('actionInfo maps known actions and gracefully formats unknown future action
   assert.equal(unknown.label, 'Archive batch')
   assert.equal(unknown.category, 'document')
   assert.equal(unknown.tone, 'neutral')
+})
+
+test('categoryActionPrefixes includes cross-prefix actions for live audit queries', () => {
+  assert.deepEqual(categoryActionPrefixes('all'), [])
+  assert.deepEqual(categoryActionPrefixes(''), [])
+  const ops = categoryActionPrefixes('operations')
+  assert.ok(ops.includes('operations.'))
+  assert.ok(ops.includes('sector.'))
+  assert.ok(ops.includes('intervention.'))
+  const acct = categoryActionPrefixes('account')
+  assert.ok(acct.includes('account.'))
+  assert.ok(acct.includes('profile.'))
+  assert.deepEqual(categoryActionPrefixes('document'), ['document.'])
 })
 
 test('summarizeDetail and detailEntries produce readable summaries without raw JSON', () => {

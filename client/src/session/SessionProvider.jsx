@@ -38,6 +38,7 @@ async function fetchProfile(userId) {
   if (error) throw new Error(error.message)
   if (!data || !data.is_active) return null
   const profile = mapProfileRow(data)
+  if (!profile) return null
   if (profile.dbRole === 'chief') {
     const { data: sigRow } = await supabase
       .from('user_signatures')

@@ -127,18 +127,16 @@ export default function LiveRecordsProvider({ children }) {
 
       approveStop: (id) => run('approve_stop', { p_id: docId(id) }),
       // The Chief's sign-off, with the signature-stamped PDF when the document is a PDF.
+      // Throws on failure so SignOffDialog stays open and shows the error.
       async signOff(id, signedFile) {
-        try {
-          const signed = signedFile ? await uploadFile(departmentId, signedFile) : null
-          await run('approve_stop', {
-            p_id: docId(id),
-            p_signed_path: signed,
-            p_signed_name: signedFile?.name ?? null,
-            p_signed_size: signedFile?.size ?? null,
-          })
-        } catch (err) {
-          setNotice(err.message)
-        }
+        const signed = signedFile ? await uploadFile(departmentId, signedFile) : null
+        await call('approve_stop', {
+          p_id: docId(id),
+          p_signed_path: signed,
+          p_signed_name: signedFile?.name ?? null,
+          p_signed_size: signedFile?.size ?? null,
+        })
+        await refresh().catch((err) => setNotice(err.message))
       },
       returnDocument: (id, reason) => run('return_document', { p_id: docId(id), p_reason: reason }),
       resendDocument: (id) => run('resend_document', { p_id: docId(id) }),

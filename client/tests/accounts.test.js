@@ -179,6 +179,8 @@ test('dbRoleForDepartment maps every UI department to a valid profiles.role code
   for (const dept of ACCOUNT_DEPARTMENTS) {
     assert.ok(validCodes.has(dbRoleForDepartment(dept.name)), `unexpected role for ${dept.name}`)
   }
+  assert.throws(() => dbRoleForDepartment('Unknown Dept'), /Unknown department/)
+  assert.throws(() => dbRoleForDepartment(''), /Unknown department/)
   const profile = mapProfileRow({ id: 'u-9', username: 'new.user', role: 'inves', must_reset: true, departments: { name: 'Inves Dept' } })
   assert.equal(profile.mustReset, true)
   assert.equal(profile.home, '/inves')

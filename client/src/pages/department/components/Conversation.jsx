@@ -24,6 +24,17 @@ function Photo({ image, onView }) {
 }
 
 function Attachment({ item, documents, typeLabel, onView }) {
+  if (item.kind === 'file' && !item.url) {
+    return (
+      <span className="attachment is-missing">
+        <span className="attachment__icon"><Paperclip size={18} /></span>
+        <span className="attachment__text">
+          <strong>{item.name || 'Attachment'}</strong>
+          <small>File link unavailable</small>
+        </span>
+      </span>
+    )
+  }
   if (item.kind === 'file' && isImage(item)) return <Photo image={item} onView={onView} />
   if (item.kind === 'file') {
     return (
@@ -40,7 +51,7 @@ function Attachment({ item, documents, typeLabel, onView }) {
   const doc = documents.find((d) => d.id === item.documentId)
   if (!doc) return <span className="attachment is-missing">{item.documentId ?? 'This document'} is no longer available</span>
   // A PULIS document that is a photo shows the picture with its title underneath.
-  if (doc.file && isImage(doc.file)) {
+  if (doc.file?.url && isImage(doc.file)) {
     return (
       <span className="photo-doc">
         <Photo image={{ ...doc.file, name: doc.title }} onView={onView} />
@@ -57,8 +68,8 @@ function Attachment({ item, documents, typeLabel, onView }) {
       </span>
     </>
   )
-  // Mock documents have no file yet; real ones open through the secure download route later.
-  return doc.file
+  // Mock documents have no file yet; live files with a missing signed URL stay non-clickable.
+  return doc.file?.url
     ? <a className="attachment" href={doc.file.url} target="_blank" rel="noreferrer">{body}</a>
     : <span className="attachment">{body}</span>
 }

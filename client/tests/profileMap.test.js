@@ -65,3 +65,9 @@ test('buildSelfProfilePatch keeps editable profile fields and omits locked colum
   assert.equal('role' in patch, false)
   assert.deepEqual(buildSelfProfilePatch({ username: 'only.locked' }), {})
 })
+
+test('mapProfileRow fails closed (returns null) for unknown or missing role codes', () => {
+  assert.equal(mapProfileRow({ id: 'u-x', username: 'mystery', role: 'unknown_role' }), null)
+  assert.equal(mapProfileRow({ id: 'u-y', username: 'no.role', role: '' }), null)
+  assert.equal(mapProfileRow({ id: 'u-z', username: 'null.role', role: null }), null)
+})

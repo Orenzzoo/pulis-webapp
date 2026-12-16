@@ -98,38 +98,49 @@ export default function DocumentDetail({ doc, typeLabel, onAdvance, onDecline, o
                 {fmtSize(doc.file.size)}
                 {doc.originalFile && (
                   <>
-                    {' · Signed by the Chief · '}
-                    <a
-                      href={doc.originalFile.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })}
-                    >
-                      unsigned original
-                    </a>
+                    {' · Signed by the Chief'}
+                    {doc.originalFile.url && (
+                      <>
+                        {' · '}
+                        <a
+                          href={doc.originalFile.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId, { original: true })}
+                        >
+                          unsigned original
+                        </a>
+                      </>
+                    )}
                   </>
                 )}
               </small>
             </span>
-            <a
-              className="btn btn--ghost btn--sm"
-              href={doc.file.url}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId)}
-            >
-              <ExternalLink size={14} /> View
-            </a>
-            <a
-              className="btn btn--ghost btn--sm"
-              href={doc.file.url}
-              download={doc.file.name}
-              aria-label="Download"
-              title="Download"
-              onClick={() => doc.dbId && logAuditEvent('document.download', doc.dbId)}
-            >
-              <Download size={14} />
-            </a>
+            {doc.file.url ? (
+              <>
+                <a
+                  className="btn btn--ghost btn--sm"
+                  href={doc.file.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => doc.dbId && logAuditEvent('document.view', doc.dbId)}
+                >
+                  <ExternalLink size={14} /> View
+                </a>
+                <a
+                  className="btn btn--ghost btn--sm"
+                  href={doc.file.url}
+                  download={doc.file.name}
+                  aria-label="Download"
+                  title="Download"
+                  onClick={() => doc.dbId && logAuditEvent('document.download', doc.dbId)}
+                >
+                  <Download size={14} />
+                </a>
+              </>
+            ) : (
+              <small>File link unavailable</small>
+            )}
           </>
         ) : (
           <span>

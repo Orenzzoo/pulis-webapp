@@ -138,6 +138,19 @@ export function actionInfo(action) {
   }
 }
 
+// Action prefixes that belong to a UI category, used by live Supabase queries so categories
+// whose action names use different prefixes (e.g. operations -> sector.*, intervention.*) match.
+export function categoryActionPrefixes(category) {
+  if (!category || category === 'all') return []
+  const prefixes = new Set([`${category}.`])
+  for (const [action, meta] of Object.entries(ACTION_META)) {
+    if (meta.category === category && action.includes('.')) {
+      prefixes.add(`${action.slice(0, action.indexOf('.') + 1)}`)
+    }
+  }
+  return [...prefixes]
+}
+
 export function formatEntity(entity) {
   const key = String(entity ?? '').trim().toLowerCase()
   return ENTITY_LABELS[key] ?? humanizeToken(entity)

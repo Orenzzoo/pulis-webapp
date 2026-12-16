@@ -74,7 +74,7 @@ export default function MyRequestDetail({ request, documents, onClose }) {
                 <strong>{released.title}</strong>
                 <small>{released.refNo || released.id}</small>
               </span>
-              {released.file ? (
+              {released.file?.url ? (
                 <>
                   <a
                     className="btn btn--ghost btn--sm"
@@ -96,6 +96,8 @@ export default function MyRequestDetail({ request, documents, onClose }) {
                     <Download size={14} />
                   </a>
                 </>
+              ) : released.file ? (
+                <small>File link unavailable. Reload to retry.</small>
               ) : (
                 <small>Sample record, no file in this demo.</small>
               )}

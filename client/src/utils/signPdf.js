@@ -18,8 +18,11 @@ export function signedName(name) {
 }
 
 export async function stampSignature(pdfUrl, { signature, name, title, date }) {
+  if (!pdfUrl) throw new Error('PDF file link is unavailable.')
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
-  const bytes = await fetch(pdfUrl).then((r) => r.arrayBuffer())
+  const res = await fetch(pdfUrl)
+  if (!res.ok) throw new Error(`Could not load PDF (HTTP ${res.status}).`)
+  const bytes = await res.arrayBuffer()
   const pdf = await PDFDocument.load(bytes)
   const page = pdf.getPages().at(-1)
   const { width } = page.getSize()

@@ -23,10 +23,20 @@ export default function MessagesPage() {
   const selected = conversations.some((c) => c.dept === wanted) ? wanted : null
   const thread = selected ? threads[threadKey(mine, selected)] : null
 
-  // Opening a conversation marks what the other department sent as read, including messages
-  // that arrive while it's open.
+  // Opening a conversation marks what the other department sent as read, but only while
+  // this tab is visible and focused so background tabs don't send "Seen" prematurely.
   useEffect(() => {
-    if (selected) markRead(selected)
+    if (!selected) return undefined
+    const markIfVisible = () => {
+      if (!document.hidden && document.hasFocus()) markRead(selected)
+    }
+    markIfVisible()
+    document.addEventListener('visibilitychange', markIfVisible)
+    window.addEventListener('focus', markIfVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', markIfVisible)
+      window.removeEventListener('focus', markIfVisible)
+    }
   }, [selected, thread, markRead])
 
   const typeLabel = (id) => docTypes.find((t) => t.id === id)?.label ?? id

@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Download, FileText, X } from 'lucide-react'
 import { logAuditEvent } from '../lib/audit.js'
 import { fmtDue, fmtWhen, isOverdue } from '../utils/date.js'
+import { UPLOAD_ACCEPT, UPLOAD_MAX_BYTES } from '../utils/documents.js'
 import { isOpen, REQUEST_STATUS } from '../utils/requests.js'
+
+const ALLOWED_EXTS = UPLOAD_ACCEPT.split(',')
 
 // Release form: attach an existing document, upload a new one, or mark released physically.
 function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCancel }) {
@@ -16,16 +19,22 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
   const [error, setError] = useState('')
 
   function submit() {
+    if (sending) return
     if (mode === 'existing') {
       if (!docId) return setError('Choose the document to release.')
       return onRelease(docId)
     }
     if (mode === 'upload') {
       if (!file) return setError('Choose a file to upload.')
+      if (!ALLOWED_EXTS.some((ext) => file.name.toLowerCase().endsWith(ext))) {
+        return setError('File must be a PDF, JPG, PNG or Word file.')
+      }
+      if (file.size === 0) return setError('The selected file is empty.')
+      if (file.size > UPLOAD_MAX_BYTES) return setError('File is larger than 25 MB.')
       setError('')
       setSending(true)
       return onUpload({ type, title: request.title, refNo: refNo.trim() }, file).catch((err) => {
-        setError(err.message)
+        setError(err?.message || "Couldn't upload the file. Try again.")
         setSending(false)
       })
     }
@@ -61,8 +70,8 @@ function ReleaseForm({ request, documents, docTypes, onRelease, onUpload, onCanc
       {mode === 'upload' && (
         <>
           <label>
-            File (PDF, image or Word)
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" onChange={(e) => setFile(e.target.files[0] ?? null)} />
+            File (PDF, image or Word, up to 25 MB)
+            <input type="file" accept={UPLOAD_ACCEPT} onChange={(e) => { setFile(e.target.files[0] ?? null); setError('') }} />
           </label>
           <div className="form__row">
             <label>
@@ -180,7 +189,7 @@ export default function RequestDetail({ request, documents, store, mine, onClose
                 <strong>{released.title}</strong>
                 <small>{released.refNo || released.id}</small>
               </span>
-              {released.file && (
+              {released.file?.url ? (
                 <a
                   className="btn btn--ghost"
                   href={released.file.url}
@@ -189,7 +198,9 @@ export default function RequestDetail({ request, documents, store, mine, onClose
                 >
                   <Download size={14} /> Open
                 </a>
-              )}
+              ) : released.file ? (
+                <small>File link unavailable</small>
+              ) : null}
             </>
           ) : (
             <span>Released as a paper copy.</span>
