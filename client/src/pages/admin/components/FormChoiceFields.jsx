@@ -35,7 +35,7 @@ export function ScorecardField({ field, value, error, onChange }) {
             return (
               <div key={item.key} className={`scorecard__row ${rating ? '' : 'is-empty'}`}>
                 <span className="scorecard__item">{item.label}</span>
-                <span className="scorecard__pts">{item.points} pts</span>
+                <span className="scorecard__pts">{item.points} {item.points === 1 ? 'pt' : 'pts'}</span>
                 <span className="scorecard__op scorecard__op--x" aria-hidden="true">×</span>
                 <span className="segmented scorecard__scale" role="radiogroup" aria-label={`Rating for ${item.label}`}>
                   {field.scale.map((s) => (

@@ -14,7 +14,7 @@ export const ACCOUNT_DEPARTMENTS = [
   { name: 'Logistics Dept', short: 'Logistics', role: 'Logistics', scope: 'Documents, messages & announcements' },
   { name: 'Police Clearance Dept', short: 'Police Clearance', role: 'Police Clearance', scope: 'Documents, messages & announcements' },
   { name: 'TOC Dept', short: 'TOC', role: 'TOC', scope: 'Documents, messages & announcements' },
-  { name: 'Inves Dept', short: 'Investigation', role: 'Inves', scope: 'Documents, messages & announcements' },
+  { name: 'Inves Dept', short: 'Inves', role: 'Inves', scope: 'Documents, messages & announcements' },
   { name: 'HRAU Dept', short: 'HRAU', role: 'HRAU', scope: 'Documents, messages & announcements' },
   { name: 'WCPD Dept', short: 'WCPD', role: 'WCPD', scope: 'Documents, messages & announcements' },
 ]

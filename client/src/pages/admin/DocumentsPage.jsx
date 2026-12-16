@@ -167,7 +167,7 @@ export default function DocumentsPage() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search title, ref no., department"
+                  placeholder="Search documents"
                   aria-label="Search documents"
                 />
               </label>

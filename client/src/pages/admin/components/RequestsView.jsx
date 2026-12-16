@@ -92,7 +92,7 @@ export default function RequestsView() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by ID, document, department or name"
+              placeholder="Search requests"
               aria-label="Search requests"
             />
           </label>

@@ -67,7 +67,7 @@ export default function AdminDashboard() {
             <p className="summary__value">{total}</p>
           </div>
           <div className="summary__cell">
-            <p className="summary__label">On duty now</p>
+            <p className="summary__label">Marked on duty</p>
             <p className="summary__value">
               {onDuty} <span className="summary__pct">{Math.round((onDuty / Math.max(total, 1)) * 100)}%</span>
             </p>

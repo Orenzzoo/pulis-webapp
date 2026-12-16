@@ -41,7 +41,7 @@ export default function ActivityCard({ index, activity: a, types, roster, canRem
         <div className="form__wide">
           {field('topic', 'Topic / title', <input value={a.topic} onChange={set('topic')} placeholder="e.g. Anti-bullying and online safety" />)}
         </div>
-        {field('venue', 'Venue / barangay', <input value={a.venue} onChange={set('venue')} placeholder="e.g. Brgy. Kaypian barangay hall" />)}
+        {field('venue', 'Venue / barangay', <input value={a.venue} onChange={set('venue')} placeholder="e.g. Brgy. Kaypian hall" />)}
         {field('participants', optional('Participants'), (
           <input value={a.participants} onChange={set('participants')} placeholder="e.g. 120 Grade 9 students" />
         ))}

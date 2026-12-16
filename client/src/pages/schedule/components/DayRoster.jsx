@@ -40,7 +40,7 @@ export default function DayRoster({ schedule, day, personnel, today, onOpenCell 
           </h2>
           <p className="roster__sub">Select a shift to view or update assigned personnel.</p>
         </div>
-        <span className="roster__totals">{onDuty.size} on duty · {off} off</span>
+        <span className="roster__totals">{onDuty.size} scheduled · {off} off</span>
       </header>
 
       {showFilter && (
