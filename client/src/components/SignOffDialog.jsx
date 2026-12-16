@@ -14,7 +14,7 @@ import '../styles/routes.css'
 // file. Documents without a PDF are signed off in PULIS only.
 export default function SignOffDialog({ doc, onSign, onClose }) {
   useEscapeKey(onClose)
-  const { account, updateAccount } = useSession()
+  const { account, saveSignature } = useSession()
   const [redraw, setRedraw] = useState(!account.signature)
   const [drawn, setDrawn] = useState(null)
   const [remember, setRemember] = useState(true)
@@ -45,7 +45,17 @@ export default function SignOffDialog({ doc, onSign, onClose }) {
           throw new Error("Couldn't stamp the PDF. Try again, or check that the file opens.", { cause: err })
         }
       }
-      if (redraw && remember) updateAccount({ signature })
+      // Saving the signature comes before the sign-off; if it fails, nothing is signed and the
+      // lock's error says why (the drawing stays, so the Chief can retry or untick saving it).
+      if (redraw && remember) {
+        try {
+          await saveSignature(signature)
+        } catch (saveErr) {
+          console.error(saveErr)
+          const why = saveErr instanceof Error && saveErr.message ? ` (${saveErr.message})` : ''
+          throw new Error(`Couldn't save your signature${why}. Try again, or uncheck saving it.`, { cause: saveErr })
+        }
+      }
       await onSign(file)
     })
   }

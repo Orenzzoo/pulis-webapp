@@ -14,6 +14,7 @@
 .account-field em { color: var(--danger); font-style: normal; }
 .account-field small { color: var(--muted); }
 .account-field.is-invalid input { border-color: var(--danger); }
+.account-field input[readonly] { background: var(--surface-2); cursor: default; }
 
 .account-profile .form__row {
   display: grid;

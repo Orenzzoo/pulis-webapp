@@ -1,7 +1,7 @@
 import { lazy, useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CircleHelp, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Palette, UserPen } from 'lucide-react'
 import LazyModal from './LazyModal.jsx'
 import WorkspaceViewLink from './WorkspaceViewLink.jsx'
 import { WorkspaceShellContext } from './workspaceShellContext.js'
@@ -145,11 +145,6 @@ export default function ProfileMenu({ embedded = false, compactAppearance }) {
           {!compact && (
             <button type="button" role="menuitem" tabIndex={-1} className="menu__item" onClick={() => openModal('appearance')}>
               <Palette size={16} aria-hidden="true" /> Appearance
-            </button>
-          )}
-          {!embedded && (
-            <button role="menuitem" className="menu__item" disabled title="Coming soon">
-              <CircleHelp size={16} /> Help &amp; support
             </button>
           )}
           {compact && <WorkspaceViewLink />}

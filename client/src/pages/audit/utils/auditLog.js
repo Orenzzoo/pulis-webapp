@@ -42,6 +42,7 @@ export const ACTION_META = {
   'account.password_reset': { label: 'Reset account password', category: 'account', tone: 'warn' },
   'account.disabled': { label: 'Disabled account', category: 'account', tone: 'danger' },
   'account.enabled': { label: 'Enabled account', category: 'account', tone: 'ok' },
+  'profile.signature_saved': { label: 'Saved sign-off signature', category: 'account', tone: 'info' },
   'schedule.save': { label: 'Saved duty schedule', category: 'schedule', tone: 'info' },
   'schedule.delete': { label: 'Deleted duty schedule', category: 'schedule', tone: 'danger' },
   'attendance.mark': { label: 'Marked attendance', category: 'attendance', tone: 'info' },

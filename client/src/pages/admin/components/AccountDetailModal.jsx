@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { isSupabaseEnabled } from '../../../lib/supabase.js'
 import { initials } from '../../../utils/account.js'
 import { useEscapeKey } from '../../../utils/useEscapeKey.js'
+import { loadLiveAccountHistory } from '../store/liveAccountsApi.js'
 import { accountName, departmentScope, generateTempPassword, MIN_TEMP_PASSWORD } from '../utils/accounts.js'
 
 // Centered profile modal opened when clicking View on an account row.
@@ -11,9 +13,53 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
   const [resetErr, setResetErr] = useState('')
   const [actionErr, setActionErr] = useState('')
   const [busy, setBusy] = useState('') // '' | 'reset' | 'toggle'
+  const [liveHistory, setLiveHistory] = useState({ key: null, items: null, error: '' })
   const active = account.status === 'active'
   const fullName = accountName(account)
-  const history = account.history ?? []
+  const historyKey =
+    isSupabaseEnabled && account?.id
+      ? [
+          account.id,
+          account.status,
+          account.mustReset,
+          account.username,
+          account.department,
+          account.rank,
+          account.firstName,
+          account.lastName,
+          account.email,
+          account.mobile,
+        ].join('|')
+      : null
+
+  useEffect(() => {
+    if (!historyKey) return undefined
+    let alive = true
+    loadLiveAccountHistory(account.id, account)
+      .then((items) => {
+        if (alive) setLiveHistory({ key: historyKey, items, error: '' })
+      })
+      .catch((err) => {
+        if (alive) {
+          setLiveHistory({
+            key: historyKey,
+            items: null,
+            error: err instanceof Error && err.message ? err.message : "Couldn't load full history.",
+          })
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [historyKey, account])
+
+  const historyReady = !historyKey || liveHistory.key === historyKey
+  const historyLoading = Boolean(historyKey && !historyReady)
+  const historyError = historyKey && historyReady ? liveHistory.error : ''
+  const history =
+    historyKey && historyReady && Array.isArray(liveHistory.items)
+      ? liveHistory.items
+      : (account.history ?? [])
 
   useEscapeKey(busy ? null : onClose)
 
@@ -184,12 +230,15 @@ export default function AccountDetailModal({ account, onEdit, onResetPassword, o
           )}
 
           <h3 className="detail__history-title">History</h3>
-          {history.length === 0 ? (
+          {historyError && <p className="form__error" role="alert">{historyError}</p>}
+          {historyLoading ? (
+            <p className="form__note">Loading history…</p>
+          ) : history.length === 0 ? (
             <p className="form__note">No activity recorded yet.</p>
           ) : (
             <ol className="accthistory">
               {[...history].reverse().map((h, i) => (
-                <li key={i}>
+                <li key={h.id ?? i}>
                   <strong>{h.action}</strong>
                   <small>
                     {h.by} · {h.at}

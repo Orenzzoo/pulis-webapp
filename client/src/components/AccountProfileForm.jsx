@@ -9,7 +9,6 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
     rank: account.rank,
     firstName: account.firstName,
     lastName: account.lastName,
-    username: account.username,
     email: account.email,
     mobile: account.mobile,
   })
@@ -17,7 +16,7 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
   const { isLiveAuth } = useSession()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  // Saving can fail on the server (connection, taken username); keep the form open and say why.
+  // Saving can fail on the server (connection, permissions); keep the form open and say why.
   const [failed, setFailed] = useState('')
   const [emailMismatch, setEmailMismatch] = useState(false)
 
@@ -32,7 +31,6 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
   const errors = {
     firstName: !form.firstName.trim() && 'Enter a first name.',
     lastName: !form.lastName.trim() && 'Enter a last name.',
-    username: !/^[a-z0-9._]{3,}$/i.test(form.username) && 'Use at least 3 letters, numbers, dots or underscores.',
     email: form.email && (emailMismatch || !/^\S+@\S+\.\S+$/.test(form.email)) && 'Enter an email address in the form name@example.com.',
     mobile: form.mobile && !/^(\+63|0)9\d{9}$/.test(form.mobile.replace(/[\s-]/g, '')) && 'Use 09XXXXXXXXX or +639XXXXXXXXX.',
   }
@@ -81,7 +79,10 @@ export default function AccountProfileForm({ account, onSave, onClose, workspace
       {field('lastName', 'Last name', { autoComplete: 'family-name', 'aria-required': true })}
     </div>
   )
-  const username = field('username', 'Username', { autoComplete: 'username', spellCheck: false, 'aria-required': true })
+  // The username is the sign-in name and stays locked to the account (profiles RLS, 009): only an
+  // Admin changes it. Read-only, not disabled, so it can still be focused, read and copied.
+  const username = <AccountField name="username" value={account.username} label="Username" readOnly
+    hint="Only an Admin can change your username." />
   const contact = (
     <div className="form__row">
       {field('email', 'Email', { type: 'email', autoComplete: 'email', optional: true })}
