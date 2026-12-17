@@ -28,6 +28,10 @@ export default function ScheduleTimeline({ shifts, personnel, now = new Date(), 
     el.scrollLeft = line.offsetLeft - labels - (el.clientWidth - labels) / 2
   }, [])
 
+  if (shifts.length === 0) {
+    return <p className="card__empty">No duty schedule covers today. Operations makes the schedule.</p>
+  }
+
   return (
     <div className="gantt-scroll" ref={scrollRef}>
     <div className="gantt">
