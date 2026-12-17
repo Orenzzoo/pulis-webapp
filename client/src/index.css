@@ -8,6 +8,8 @@
   --blue-soft: #e8effc;
   --gold: #f2c230;
   --gold-soft: #fff6d9;
+  /* Muted gold for thin rules on the station photo (sign-in); --gold stays for small accents. */
+  --brass: #c29a4b;
   --white: #ffffff;
 
   /* surfaces */
