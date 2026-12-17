@@ -30,7 +30,7 @@ import { mapAttendanceRows, mapPersonnelIssues } from './mapAttendance.js'
 import { mapAccountRow } from './mapAccountRow.js'
 
 const EMPTY_LIVE_ATTENDANCE = { key: null, statusRows: [], issueRows: [], error: '' }
-const ATTENDANCE_ROLES = new Set(['admin', 'chief', 'sysadmin'])
+const ATTENDANCE_ROLES = new Set(['admin', 'chief'])
 
 const initialState = (roster) => ({
   personnel: roster,
