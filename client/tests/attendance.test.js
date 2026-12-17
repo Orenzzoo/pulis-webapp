@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDays, countStatuses, dayKey, isValidKey, statusOn } from '../src/pages/admin/utils/attendance.js'
+import { addDays, countStatuses, dayKey, isValidKey, NOT_MARKED, statusOn, summarizeTodayAttendance } from '../src/pages/admin/utils/attendance.js'
 import { adminReducer } from '../src/pages/admin/store/reducer.js'
 
 test('the day key is the Manila date, not the UTC date', () => {
@@ -46,4 +46,33 @@ test('mark all on duty skips people who already have a status', () => {
   assert.equal(next.attendance.D.A.markedBy, 'X')
   assert.deepEqual(next.attendance.D.B, { note: 'late', status: 'on-duty', markedBy: 'Y', markedAt: 't1' })
   assert.equal(next.attendance.D.C.status, 'on-duty')
+})
+
+test('summarizeTodayAttendance skips unscheduled officers from notMarked', () => {
+  const noSchedule = [
+    { id: '1', shiftId: null, status: NOT_MARKED },
+    { id: '2', shiftId: null, status: NOT_MARKED },
+  ]
+  assert.deepEqual(summarizeTodayAttendance(noSchedule), {
+    total: 2,
+    onDuty: 0,
+    absent: 0,
+    awol: 0,
+    notMarked: 0,
+  })
+
+  const mixed = [
+    { id: '1', shiftId: 's1', status: 'on-duty' },
+    { id: '2', shiftId: 's1', status: 'absent' },
+    { id: '3', shiftId: 's1', status: 'awol' },
+    { id: '4', shiftId: 's1', status: NOT_MARKED },
+    { id: '5', shiftId: null, status: NOT_MARKED },
+  ]
+  assert.deepEqual(summarizeTodayAttendance(mixed), {
+    total: 5,
+    onDuty: 1,
+    absent: 1,
+    awol: 1,
+    notMarked: 1,
+  })
 })

@@ -57,3 +57,16 @@ export function countStatuses(attendance, date, people) {
   for (const p of people) counts[statusOn(attendance, date, p.id)]++
   return counts
 }
+
+// Today's roll-call summary for Admin Home: only officers assigned to a shift today can be
+// marked, so unscheduled / off-duty officers (shiftId == null) do not inflate `notMarked`.
+export function summarizeTodayAttendance(personnel) {
+  const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
+  for (const p of personnel) {
+    if (p.status === 'on-duty') counts.onDuty += 1
+    else if (p.status === 'absent') counts.absent += 1
+    else if (p.status === 'awol') counts.awol += 1
+    else if (p.status === NOT_MARKED && p.shiftId != null) counts.notMarked += 1
+  }
+  return counts
+}

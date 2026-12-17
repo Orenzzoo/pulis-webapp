@@ -7,7 +7,7 @@ import { useAdminStore } from './store/useAdminStore.js'
 import { needsAttention, onShiftAt } from './utils/attention.js'
 import { askedOf } from '../../utils/requests.js'
 import { useNow } from './utils/useNow.js'
-import { dayKey, NOT_MARKED } from './utils/attendance.js'
+import { dayKey, summarizeTodayAttendance } from './utils/attendance.js'
 
 function greeting(now) {
   const h = now.getHours()
@@ -22,16 +22,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate()
   const { shifts, personnel, requests, issues } = useAdminStore()
 
-  const { total, onDuty, absent, awol, notMarked } = useMemo(() => {
-    const counts = { total: personnel.length, onDuty: 0, absent: 0, awol: 0, notMarked: 0 }
-    for (const p of personnel) {
-      if (p.status === 'on-duty') counts.onDuty += 1
-      else if (p.status === 'absent') counts.absent += 1
-      else if (p.status === 'awol') counts.awol += 1
-      else if (p.status === NOT_MARKED) counts.notMarked += 1
-    }
-    return counts
-  }, [personnel])
+  const { total, onDuty, absent, awol, notMarked } = useMemo(() => summarizeTodayAttendance(personnel), [personnel])
 
   const now = useNow()
   const nowLabel = now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
