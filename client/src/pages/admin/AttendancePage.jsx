@@ -8,8 +8,10 @@ import {
   addDays,
   ATTENDANCE_STATUSES,
   countStatuses,
+  filteredCrew,
   fmtDayKey,
   isValidKey,
+  keepOnChange,
   NOT_MARKED,
   STATUS_LABEL,
   statusOn,
@@ -51,18 +53,16 @@ export default function AttendancePage() {
   const day = attendance[date] ?? {}
   const counts = useMemo(() => countStatuses(attendance, date, crew), [attendance, date, crew])
   const unmarked = useMemo(() => crew.filter((p) => statusOn(attendance, date, p.id) === NOT_MARKED), [attendance, date, crew])
-  // The filtered rows are picked when the filter is chosen, so someone changed to another status
-  // stays in view until the next click instead of vanishing mid roll call. If Live data finishes
-  // loading after an initial empty snapshot, re-sync once matches appear.
-  const filterKey = filter ? `${date}|${shift.id}|${filter}` : null
-  const matchingIds = useMemo(
-    () => (filter ? crew.filter((p) => statusOn(attendance, date, p.id) === filter).map((p) => p.id) : []),
-    [filter, crew, attendance, date],
-  )
-  const [picked, setPicked] = useState({ key: null, ids: [] })
-  if (filterKey && (picked.key !== filterKey || (picked.ids.length === 0 && matchingIds.length > 0))) {
-    setPicked({ key: filterKey, ids: matchingIds })
-  }
+  // Under a status filter the rows follow current attendance (records that load or change later
+  // appear), and anyone changed away from that status during this roll call stays in view until
+  // the filter, date or batch changes. Clearing the filter forgets them, so choosing it again
+  // starts fresh.
+  const filterKey = filter ? `${date}|${shiftId}|${filter}` : null
+  const [kept, setKept] = useState({ key: null, ids: [] })
+  if (kept.key !== filterKey) setKept({ key: filterKey, ids: [] })
+  const keptIds = kept.key === filterKey ? kept.ids : []
+  const keep = (personnelIds) =>
+    setKept((current) => ({ key: filterKey, ids: keepOnChange(current.key === filterKey ? current.ids : [], attendance, date, filter, personnelIds) }))
   const shiftIdx = shifts.findIndex((s) => s.id === shift.id)
   const prevShift = shiftIdx > 0 ? shifts[shiftIdx - 1] : null
   const nextShift = shiftIdx >= 0 && shiftIdx < shifts.length - 1 ? shifts[shiftIdx + 1] : null
@@ -74,11 +74,12 @@ export default function AttendancePage() {
       })),
     [shifts, personnel, onDay, attendance, date],
   )
-  const shown = filter ? crew.filter((p) => picked.ids.includes(p.id)) : crew
+  const shown = filteredCrew(crew, attendance, date, filter, keptIds)
   const bannerError = actionError || attendanceError
 
   async function handleMark(change) {
     setActionError('')
+    if (change.status) keep([change.personnelId])
     try {
       await markAttendance(change)
     } catch (err) {
@@ -89,6 +90,7 @@ export default function AttendancePage() {
   async function handleMarkAll() {
     if (markingAll || unmarked.length === 0) return
     setActionError('')
+    keep(unmarked.map((p) => p.id))
     setMarkingAll(true)
     try {
       await markAllOnDuty({ date, personnelIds: unmarked.map((p) => p.id) })

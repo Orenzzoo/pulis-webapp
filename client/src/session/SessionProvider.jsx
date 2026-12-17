@@ -5,6 +5,7 @@ import { SessionContext } from './context.js'
 import { USERS } from './mockUsers.js'
 import { isInvalidCredentialsError, MIN_PASSWORD, newPasswordProblem } from './password.js'
 import { buildSelfProfilePatch, mapProfileRow, toAuthEmail } from './profileMap.js'
+import { createSessionTransitions, patchAccount, resolveSessionAccount } from './sessionTransitions.js'
 import { isValidSignatureDataUrl } from './signature.js'
 
 const KEY = 'pulis.userId'
@@ -80,31 +81,40 @@ export default function SessionProvider({ children }) {
   // Prevents onAuthStateChange('SIGNED_IN'/'USER_UPDATED') from duplicating signIn() or clobbering
   // state while must_reset / password updates are in flight.
   const authBusyRef = useRef(false)
+  // Orders hydrate / sign-in / sign-out so a late profile load can't restore an old account.
+  const [transitions] = useState(createSessionTransitions)
 
   useEffect(() => {
     if (!isSupabaseEnabled) return undefined
     let active = true
 
     async function hydrate(session) {
-      if (!session?.user) {
-        if (active) {
-          setLiveAccount(null)
-          setLoading(false)
-        }
-        return
-      }
-      try {
-        const profile = await fetchProfile(session.user.id)
-        if (!profile) await supabase.auth.signOut()
-        if (active) setLiveAccount(profile)
-      } catch {
-        if (active) setLiveAccount(null)
-      } finally {
-        if (active) setLoading(false)
-      }
+      const result = await resolveSessionAccount(transitions, session, {
+        fetchProfile,
+        signOut: () => supabase.auth.signOut(),
+      })
+      // null: a newer sign-in, sign-out or auth event owns the account (and ends loading).
+      if (!active || !result) return
+      setLiveAccount(result.account)
+      setLoading(false)
     }
 
-    supabase.auth.getSession().then(({ data }) => hydrate(data.session))
+    // The stored session is read asynchronously. Its place in the order is taken now, before the
+    // read starts, so an auth event, sign-in or sign-out handled while it is pending makes its
+    // answer outdated: a late answer can't bring back the account that was just signed out.
+    const initial = transitions.begin()
+    const stillInitial = () => active && transitions.isCurrent(initial)
+    supabase.auth.getSession().then(
+      ({ data }) => {
+        if (stillInitial()) hydrate(data?.session ?? null)
+      },
+      () => {
+        // Storage or network failed: nobody is signed in, and the sign-in page can show.
+        if (!stillInitial()) return
+        setLiveAccount(null)
+        setLoading(false)
+      },
+    )
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && authBusyRef.current) return
       hydrate(session)
@@ -114,7 +124,7 @@ export default function SessionProvider({ children }) {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [transitions])
 
   const value = useMemo(() => {
     if (isSupabaseEnabled) {
@@ -128,11 +138,16 @@ export default function SessionProvider({ children }) {
             throw new Error('Enter both your username and password.')
           }
           authBusyRef.current = true
+          // Drops any profile still loading for an earlier session.
+          const ticket = transitions.begin()
           try {
             const { data, error } = await supabase.auth.signInWithPassword({ email, password })
             if (error) throw new Error('Invalid username or password.')
 
             const profile = await fetchProfile(data.user.id)
+            if (!transitions.isCurrent(ticket, data.user.id)) {
+              throw new Error('Sign-in was interrupted. Try again.')
+            }
             if (!profile) {
               await supabase.auth.signOut()
               throw new Error('This account is disabled or missing a profile.')
@@ -147,17 +162,22 @@ export default function SessionProvider({ children }) {
             logAuditEvent('auth.login')
 
             setLiveAccount(profile)
+            setLoading(false)
             return profile
           } finally {
             authBusyRef.current = false
           }
         },
         async signOut() {
+          transitions.begin()
           try {
             await logAuditEvent('auth.logout')
             await supabase.auth.signOut()
           } finally {
+            // Again after the awaits: a profile load that started meanwhile is outdated too.
+            transitions.begin()
             setLiveAccount(null)
+            setLoading(false)
           }
         },
         async updateAccount(fields, { localOnly = false } = {}) {
@@ -171,7 +191,7 @@ export default function SessionProvider({ children }) {
             }
           }
           if (Object.keys(safeFields).length > 0) {
-            setLiveAccount((prev) => (prev ? { ...prev, ...safeFields } : prev))
+            setLiveAccount(patchAccount(liveAccount.id, safeFields))
           }
         },
         async saveSignature(signatureData) {
@@ -183,7 +203,7 @@ export default function SessionProvider({ children }) {
             p_signature_data: signatureData,
           })
           if (error) throw new Error(error.message)
-          setLiveAccount((prev) => (prev ? { ...prev, signature: signatureData } : prev))
+          setLiveAccount(patchAccount(liveAccount.id, { signature: signatureData }))
         },
         async completePasswordReset(newPassword) {
           if (!liveAccount) throw new Error('Your session expired. Sign in again.')
@@ -205,7 +225,7 @@ export default function SessionProvider({ children }) {
             }
 
             const updated = { ...liveAccount, mustReset: false }
-            setLiveAccount(updated)
+            setLiveAccount(patchAccount(liveAccount.id, { mustReset: false }))
             logAuditEvent('auth.password_changed')
             return updated
           } finally {
@@ -291,7 +311,7 @@ export default function SessionProvider({ children }) {
         if (!current) throw new Error('Your session expired. Sign in again.')
       },
     }
-  }, [users, userId, liveAccount, loading])
+  }, [users, userId, liveAccount, loading, transitions])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

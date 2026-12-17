@@ -65,3 +65,18 @@ export function countByStatus(people) {
   for (const p of people) counts[p.status in counts ? p.status : NOT_MARKED]++
   return counts
 }
+
+// Rows under a status filter: everyone whose current status matches (so records that load or
+// change later show up), plus `kept`, the people moved off that status during this roll call,
+// who stay in view until the filter changes instead of vanishing mid-click.
+export function filteredCrew(crew, attendance, date, filter, kept = []) {
+  if (!filter) return crew
+  return crew.filter((p) => statusOn(attendance, date, p.id) === filter || kept.includes(p.id))
+}
+
+// `kept` after a change while filtered: someone leaving the filtered status stays listed.
+export function keepOnChange(kept, attendance, date, filter, personnelIds) {
+  if (!filter) return kept
+  const leaving = personnelIds.filter((id) => statusOn(attendance, date, id) === filter && !kept.includes(id))
+  return leaving.length ? [...kept, ...leaving] : kept
+}
