@@ -17,7 +17,7 @@ const RANGES = [
 // `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
 export default function ReportsPage({ readOnly = false }) {
   const store = useOpsStore()
-  const { interventions, sectors, activities, station } = store
+  const { interventions, sectors, activities, station, loading = false } = store
   const [params, setParams] = useSearchParams()
   const [range, setRange] = useState('all')
   const [sector, setSector] = useState('')
@@ -58,7 +58,7 @@ export default function ReportsPage({ readOnly = false }) {
             {RANGES.map((r) => (
               <button key={r.id} className={range === r.id ? 'is-active' : ''} onClick={() => setRange(r.id)}>
                 {r.label}
-                <span>{count(r.id)}</span>
+                <span>{loading ? '—' : count(r.id)}</span>
               </button>
             ))}
           </nav>
@@ -87,7 +87,12 @@ export default function ReportsPage({ readOnly = false }) {
           </div>
         </div>
 
-        {shown.length === 0 ? (
+        {loading && interventions.length === 0 ? (
+          <div className="empty">
+            <Siren size={28} />
+            <p>Loading reports…</p>
+          </div>
+        ) : shown.length === 0 ? (
           <div className="empty">
             <Siren size={28} />
             <p>{range === 'out' ? 'No team is out right now.' : 'No reports match.'}</p>

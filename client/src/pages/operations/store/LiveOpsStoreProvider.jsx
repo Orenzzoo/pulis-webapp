@@ -78,6 +78,7 @@ export default function LiveOpsStoreProvider({ children }) {
   }), [refresh])
 
   const active = data.userId === userId ? data : EMPTY
+  const loading = Boolean(userId && data.userId !== userId && notice.userId !== userId)
   const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({
@@ -86,9 +87,10 @@ export default function LiveOpsStoreProvider({ children }) {
       activities: ACTIVITIES,
       station: STATION,
       roster: active.roster,
+      loading,
       ...actions,
     }),
-    [active, actions],
+    [active, loading, actions],
   )
 
   return (

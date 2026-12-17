@@ -55,6 +55,7 @@ export default function LivePcrStoreProvider({ children }) {
   }), [refresh])
 
   const active = data.userId === userId ? data : EMPTY
+  const loading = Boolean(userId && data.userId !== userId && notice.userId !== userId)
   const visibleNotice = userId && notice.userId === userId ? notice.text : ''
   const value = useMemo(
     () => ({
@@ -62,9 +63,10 @@ export default function LivePcrStoreProvider({ children }) {
       activityTypes: ACTIVITY_TYPES,
       roster: active.roster,
       station: STATION,
+      loading,
       ...actions,
     }),
-    [active, actions],
+    [active, loading, actions],
   )
 
   return (

@@ -15,7 +15,7 @@ const RANGES = [
 
 // `readOnly` is the Chief's view: no "New report" button and nothing that changes a report.
 export default function ReportsPage({ readOnly = false }) {
-  const { reports, activityTypes, station } = usePcrStore()
+  const { reports, activityTypes, station, loading = false } = usePcrStore()
   const [params, setParams] = useSearchParams()
   const [range, setRange] = useState('all')
   const [type, setType] = useState('')
@@ -53,7 +53,7 @@ export default function ReportsPage({ readOnly = false }) {
             {RANGES.map((r) => (
               <button key={r.id} className={range === r.id ? 'is-active' : ''} onClick={() => setRange(r.id)}>
                 {r.label}
-                <span>{count(r.id)}</span>
+                <span>{loading ? '—' : count(r.id)}</span>
               </button>
             ))}
           </nav>
@@ -76,7 +76,12 @@ export default function ReportsPage({ readOnly = false }) {
           </div>
         </div>
 
-        {shown.length === 0 ? (
+        {loading && reports.length === 0 ? (
+          <div className="empty">
+            <ClipboardList size={28} />
+            <p>Loading reports…</p>
+          </div>
+        ) : shown.length === 0 ? (
           <div className="empty">
             <ClipboardList size={28} />
             <p>No reports match.</p>
