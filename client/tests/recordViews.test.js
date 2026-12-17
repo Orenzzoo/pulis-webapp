@@ -86,6 +86,19 @@ test('document filters: scope, status and search, newest change first', () => {
   assert.deepEqual(filterDocuments(documents, { query: 'memo' }).shown.map((d) => d.id), ['DOC-2'])
 })
 
+test('"On a path" gathers every routed status, and its count matches what it shows', () => {
+  const routed = [
+    ...documents,
+    { ...documents[2], id: 'DOC-6', status: 'returned', updatedAt: at(9) },
+    { ...documents[2], id: 'DOC-7', status: 'ready', updatedAt: at(10) },
+    { ...documents[2], id: 'DOC-8', status: 'printed', updatedAt: at(11) },
+  ]
+  const onPath = filterDocuments(routed, { status: 'on_path', mine: ADMIN })
+  assert.deepEqual(onPath.shown.map((d) => d.id), ['DOC-8', 'DOC-7', 'DOC-6', 'DOC-3'])
+  assert.equal(onPath.counts.on_path, 4)
+  assert.equal(onPath.counts.all, routed.length)
+})
+
 test('approvals queue oldest wait first; an approved document stays open in approvals', () => {
   const later = { ...documents[2], id: 'DOC-9', history: [{ at: at(9) }] }
   assert.deepEqual(approvalQueue([later, documents[2]]).map((d) => d.id), ['DOC-3', 'DOC-9'])

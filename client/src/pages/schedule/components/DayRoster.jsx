@@ -8,7 +8,7 @@ const FILTER_THRESHOLD = 6
 // Shifts for one day as compact clickable cards. Clicking any shift opens CrewModal with its
 // assigned personnel. If a schedule has more than 6 shifts, a search box and "Scheduled only"
 // toggle appear so long shift lists stay easy to scan.
-export default function DayRoster({ schedule, day, personnel, today, onOpenCell }) {
+export default function DayRoster({ schedule, day, personnel, today, onOpenCell, canEdit = false }) {
   const [query, setQuery] = useState('')
   const [nonEmptyOnly, setNonEmptyOnly] = useState(false)
 
@@ -38,9 +38,11 @@ export default function DayRoster({ schedule, day, personnel, today, onOpenCell 
           <h2 id="roster-title" className="card__title">
             On duty {day === today ? 'today, ' : ''}{weekday(day)} {fmtDay(day)}
           </h2>
-          <p className="roster__sub">Select a shift to view or update assigned personnel.</p>
+          <p className="roster__sub">
+            {canEdit ? 'Select a shift to view or update assigned personnel.' : "Select a shift to see who's assigned."}
+          </p>
         </div>
-        <span className="roster__totals">{onDuty.size} on duty · {off} off</span>
+        <span className="roster__totals">{onDuty.size} scheduled · {off} off</span>
       </header>
 
       {showFilter && (

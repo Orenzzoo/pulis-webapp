@@ -195,7 +195,7 @@ export default function DocumentsModule({ kind, admin = null }) {
                 onFilter={setStatus}
                 query={query}
                 onQuery={setQuery}
-                placeholder="Search title, ref no. or department"
+                placeholder="Search documents"
                 searchLabel="Search documents"
               >
                 {kind === 'admin' && (

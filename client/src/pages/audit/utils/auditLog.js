@@ -1,6 +1,8 @@
 // Pure formatting, mapping, and filtering helpers for the read-only Audit Log viewer.
 // Used by both live Supabase reads (public.audit_log) and the offline mock fallback.
 
+import { DOC_STATUS } from '../../../utils/documents.js'
+
 export const PAGE_SIZE = 20
 export const SYSTEM_USER_ID = '__system__'
 
@@ -228,7 +230,9 @@ export function summarizeDetail(entry) {
   if (d.target_name || d.target_username) {
     parts.push([d.target_name, d.target_username && `(${d.target_username})`].filter(Boolean).join(' '))
   }
-  if (d.from && d.to) parts.push(`${d.from} → ${d.to}`)
+  // Only document status changes write from/to (010_audit_log_live.sql); show their labels,
+  // and the raw value for anything without one.
+  if (d.from && d.to) parts.push(`${DOC_STATUS[d.from] ?? d.from} → ${DOC_STATUS[d.to] ?? d.to}`)
   else if (d.status && !parts.length) parts.push(`Status: ${d.status}`)
   if (Array.isArray(d.to_departments) && d.to_departments.length) {
     parts.push(`To ${d.to_departments.length === 1 ? d.to_departments[0] : `${d.to_departments.length} departments`}`)

@@ -129,7 +129,7 @@ export default function RequestsModule() {
           onFilter={setStatus}
           query={query}
           onQuery={setQuery}
-          placeholder="Search ID, document, department or name"
+          placeholder="Search requests"
           searchLabel="Search requests"
         />
         {shown.length === 0 ? (

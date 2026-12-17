@@ -232,7 +232,14 @@ export default function SchedulePage({ canEdit = false }) {
             </p>
           </section>
 
-          <DayRoster schedule={schedule} day={day} personnel={personnel} today={today} onOpenCell={openCell} />
+          <DayRoster
+            schedule={schedule}
+            day={day}
+            personnel={personnel}
+            today={today}
+            onOpenCell={openCell}
+            canEdit={canEdit}
+          />
         </>
       )}
 

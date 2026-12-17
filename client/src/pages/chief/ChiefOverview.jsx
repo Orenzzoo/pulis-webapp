@@ -65,7 +65,7 @@ export default function ChiefOverview() {
       <main className="dash">
         <section className="summary" aria-label="Station at a glance">
           <div className="summary__cell">
-            <p className="summary__label">On duty now</p>
+            <p className="summary__label">Marked on duty</p>
             <p className="summary__value">
               {onDuty} <span className="summary__of">of {total}</span>
             </p>
@@ -80,7 +80,7 @@ export default function ChiefOverview() {
             <p className="summary__value">{teamsOut}</p>
           </Link>
           <div className={`summary__cell ${overdue ? 'is-alert' : ''}`}>
-            <p className="summary__label">Open requests</p>
+            <p className="summary__label">Open requests · station-wide</p>
             <p className="summary__value">
               {openRequests.length} {overdue > 0 && <span className="summary__note">{overdue} overdue</span>}
             </p>

@@ -4,7 +4,7 @@
 // "For our approval".
 
 import { receivedBy } from './activity.js'
-import { matchesDocSearch } from './documents.js'
+import { DOC_TABS, inDocTab, matchesDocSearch } from './documents.js'
 import { isIssued } from './issuances.js'
 import { askedOf, byUrgency, isOpen, matchesSearch, sentBy } from './requests.js'
 import { waitingFor } from './routes.js'
@@ -80,9 +80,9 @@ export function filterDocuments(list, { status = 'all', scope = '', query = '', 
   for (const d of list) {
     const inScope = !scope || (scope === MINE ? d.department === mine : scope === OTHERS ? d.department !== mine : d.department === scope)
     if (!inScope || !matchesDocSearch(d, query)) continue
-    counts.all += 1
-    counts[d.status] = (counts[d.status] ?? 0) + 1
-    if (status === 'all' || d.status === status) shown.push(d)
+    // A tab can gather several statuses ("On a path"), so count per tab, not per status.
+    for (const tab of DOC_TABS) if (inDocTab(d, tab.id)) counts[tab.id] = (counts[tab.id] ?? 0) + 1
+    if (inDocTab(d, status)) shown.push(d)
   }
   shown.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
   return { counts, shown }

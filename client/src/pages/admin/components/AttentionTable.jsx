@@ -34,10 +34,14 @@ function IssueRow({ issue }) {
   return (
     <div className="attention__row" role="row">
       <span role="cell"><span className="kind kind--issue">Issue</span></span>
-      <strong role="cell" className="attention__item">{issue.title}</strong>
-      <span role="cell" className="attention__from">Filed {filed}</span>
+      <span role="cell" className="attention__item attention__item--stack">
+        <strong>{issue.title}</strong>
+        <span className="attention__sub">Filed {filed}</span>
+      </span>
+      {/* An issue has no requester and no deadline, so those columns stay empty for it. */}
+      <span role="cell" className="attention__from attention__muted">—</span>
       <span role="cell"><span className={`tag tag--${ISSUE_TONE[issue.type] ?? 'neutral'}`}>{issue.type}</span></span>
-      <span role="cell" className="attention__due attention__muted">Open</span>
+      <span role="cell" className="attention__due attention__muted">—</span>
     </div>
   )
 }
