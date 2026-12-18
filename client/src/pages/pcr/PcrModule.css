@@ -1,0 +1,333 @@
+/* Concept B PCR: the Daily report desk (DailyReportModule) and the Submitted reports list
+   (ReportsModule, on styles/record-module.css). Every rule is scoped to a pcrx class.
+   The desk follows its own width (container queries), so the sidebar counts:
+   - 1000px and up: form beside a sticky preview column;
+   - 600-999px: the preview and recent reports move under the form;
+   - under 600px: Write and Preview panes, one at a time, buttons in reach at the bottom. */
+.pcrx {
+  /* What sticks to the top of the page over the desk: the preview column sticks below it, and the
+     confirmation heading is scrolled clear of it. On a phone the pinned pane switch adds its height. */
+  --pcrx-panes-height: 46px;
+  --pcrx-sticky-top: var(--shell-header-height, 52px);
+  container: pcrx / inline-size;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: var(--concept-content-width);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+.pcrx__wrap { display: grid; gap: var(--space-4); min-width: 0; }
+.pcrx__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: var(--space-5);
+  align-items: start;
+}
+.pcrx__main, .pcrx__side { display: grid; gap: var(--space-4); min-width: 0; }
+.pcrx__side {
+  /* Sticks below the shell header (the page scrolls under it), like the record inspector. */
+  position: sticky;
+  top: calc(var(--pcrx-sticky-top) + var(--space-4));
+  max-height: calc(100dvh - var(--pcrx-sticky-top) - var(--space-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pcrx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pcrx-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--track);
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
+/* ---------- Today's status ---------- */
+.pcrx-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--warn-border, var(--border));
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.pcrx-today.is-done { border-color: var(--ok-border, var(--border)); background: var(--ok-soft); color: var(--ok); }
+.pcrx-panes { display: none; }
+
+/* ---------- Form ---------- */
+.pcrx-form { display: grid; gap: var(--space-4); min-width: 0; }
+.pcrx-form__fields { display: grid; gap: var(--space-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.pcrx-form__fields:disabled { opacity: .7; }
+.pcrx-card { padding: var(--space-4) var(--space-5); }
+.pcrx-card__title, .pcrx-section-title { margin: 0; font-size: .95rem; font-weight: 600; }
+.pcrx-section-title { display: flex; align-items: center; }
+.pcrx .form { padding: 0; }
+.pcrx-details { display: grid !important; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-3); }
+.pcrx .form label > em.form__error { font-style: normal; }
+.pcrx .form textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 400;
+  resize: vertical;
+}
+.pcrx .form textarea:focus { border-color: var(--blue); box-shadow: var(--ring); outline: none; }
+.pcrx .form [aria-invalid='true'] { border-color: var(--danger); }
+.pcrx .form [aria-invalid='true'] { scroll-margin-block: 96px; }
+.pcrx-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: var(--space-3) 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--info-soft, var(--blue-soft));
+  color: var(--ink-2);
+  font-size: .82rem;
+}
+.pcrx-note svg { flex: none; margin-top: 2px; color: var(--info, var(--accent-text)); }
+
+/* ---------- Activities ---------- */
+.pcrx-acts { display: grid; gap: var(--space-3); min-width: 0; }
+.pcrx-act {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.pcrx-act.is-invalid { border-color: var(--danger); }
+.pcrx-act__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px 10px 14px;
+}
+.pcrx-act:not(.is-collapsed) .pcrx-act__head { border-bottom: 1px solid var(--line); }
+.pcrx-act__num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.pcrx-act__title { flex: 1 1 160px; min-width: 0; overflow: hidden; font-size: .9rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pcrx-act__summary { display: grid; flex: 1 1 200px; gap: 2px; min-width: 0; }
+.pcrx-act__summary strong { overflow: hidden; font-size: .9rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pcrx-act__summary small { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.pcrx-act__tools { display: flex; gap: 4px; margin-inline-start: auto; }
+.pcrx-act__tools .btn { gap: 4px; }
+.pcrx-act__remove { color: var(--danger); }
+.pcrx-act__body { padding: var(--space-4) !important; gap: var(--space-3) !important; }
+.pcrx-act__body[hidden] { display: none !important; }
+.pcrx-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pcrx-add:hover { background: var(--hover); }
+.pcrx-add:disabled { cursor: not-allowed; }
+
+/* ---------- Sticky action bar ---------- */
+.pcrx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-solid, var(--surface));
+  box-shadow: var(--shadow);
+}
+.pcrx-bar__status { flex: 1 1 220px; min-width: 0; }
+.pcrx-bar__status small { color: var(--muted); font-size: .82rem; }
+.pcrx-bar__status .form__error { overflow-wrap: anywhere; }
+.pcrx-bar__status .form__error + .form__error { margin-top: 4px; }
+.pcrx-bar__buttons { display: flex; gap: 8px; margin-inline-start: auto; }
+.pcrx-bar__confirm { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pcrx-bar__confirm span { flex: 1 1 240px; font-size: .86rem; font-weight: 500; }
+
+/* ---------- Preview column ---------- */
+.pcrx__side .msgbox { margin: 0; }
+.pcrx .msgbox :is(h2, h3) { margin: 0; font-size: .9rem; font-weight: 600; }
+.pcrx .msgbox header p { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
+.pcrx .msgbox--draft header { box-shadow: inset 2px 0 0 var(--gold, #f2c14e); }
+.pcrx .msgbox h2:focus { outline: none; }
+.pcrx .msgbox h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcrx-done { display: grid; gap: var(--space-3); padding: var(--space-4); border-color: var(--ok-border, var(--ok)); }
+.pcrx-done > header { display: flex; align-items: flex-start; gap: 10px; }
+.pcrx-done > header > svg { flex: none; margin-top: 2px; color: var(--ok); }
+.pcrx-done > header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pcrx-done h2 { margin: 0; font-size: .98rem; font-weight: 600; scroll-margin-block: calc(var(--pcrx-sticky-top) + var(--space-3)) var(--space-4); }
+.pcrx-done h2:focus { outline: none; }
+.pcrx-done h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcrx-done small { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+.pcrx-done p { margin: 4px 0 0; font-size: .84rem; }
+.pcrx-done .pcrx-done__warn { margin-top: 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--ink); font-size: .82rem; }
+
+.pcrx-recent { padding: 0; overflow: hidden; }
+.pcrx-recent > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.pcrx-recent h2 { display: flex; align-items: center; margin: 0; font-size: .92rem; font-weight: 600; }
+.pcrx-recent header a { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-size: .82rem; font-weight: 600; text-decoration: none; }
+.pcrx-recent ul { margin: 0; padding: 0; list-style: none; }
+.pcrx-recent li + li { border-top: 1px solid var(--line); }
+.pcrx-recent li a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+.pcrx-recent li a:hover { background: var(--hover); }
+.pcrx-recent li a > span { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.pcrx-recent li strong { font-size: .86rem; font-weight: 600; }
+.pcrx-recent li small { overflow: hidden; color: var(--faint); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.pcrx-recent li svg { flex: none; color: var(--faint); }
+.pcrx-recent__empty { margin: 0; padding: var(--space-5) var(--space-4); color: var(--faint); font-size: .86rem; text-align: center; }
+
+.pcrx :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+.pcrx-reports :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A preview column over a busy page needs to be nearly solid, even in glass. */
+:root[data-glass] .pcrx-bar { background: color-mix(in srgb, var(--surface-solid, #fff) 94%, transparent); }
+
+/* ---------- Tablet: the preview goes under the form ---------- */
+@container pcrx (max-width: 999px) {
+  .pcrx__grid { grid-template-columns: minmax(0, 1fr); }
+  .pcrx__side { position: static; max-height: none; overflow: visible; }
+}
+@container pcrx (max-width: 719px) {
+  .pcrx-details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pcrx-details > label:first-child { grid-column: 1 / -1; }
+}
+
+/* ---------- Phone: Write and Preview panes ---------- */
+@container pcrx (max-width: 599px) {
+  .pcrx__wrap {
+    --pcrx-sticky-top: calc(var(--shell-header-height, 52px) + var(--pcrx-panes-height));
+    gap: var(--space-3);
+  }
+  /* Pinned just under the shell header, at a known height the scroll margins above add in. */
+  .pcrx-panes {
+    display: flex;
+    flex-wrap: nowrap;
+    position: sticky;
+    top: var(--shell-header-height, 52px);
+    z-index: 6;
+    height: var(--pcrx-panes-height);
+    box-sizing: border-box;
+  }
+  .pcrx-panes button { flex: 1; height: auto; min-height: 0; }
+  .pcrx[data-pane='write'] .pcrx__side,
+  .pcrx[data-pane='preview'] .pcrx__main { display: none; }
+  .pcrx-card { padding: var(--space-4); }
+  .pcrx-details,
+  .pcrx .form--grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .pcrx .form input,
+  .pcrx .form select,
+  .pcrx .chips input,
+  .pcrx .btn,
+  .pcrx .msgbox header .btn { min-height: 44px; }
+  .pcrx-act__head { padding: 8px 8px 8px 12px; }
+  .pcrx-act__tools .btn { min-width: 44px; }
+  .pcrx-act__tools .btn span { display: none; }
+  .pcrx-bar { margin-inline: calc(-1 * var(--space-3)); border-radius: 0; border-inline: 0; padding: 10px var(--space-3); }
+  .pcrx-bar__buttons,
+  .pcrx-bar__confirm { flex: 1 1 100%; }
+  .pcrx-bar__buttons .btn,
+  .pcrx-bar__confirm .btn { flex: 1; }
+  .pcrx-today { width: 100%; justify-content: center; box-sizing: border-box; }
+}
+@media (max-width: 699px) {
+  .pcrx { padding: var(--space-4) var(--space-3) var(--space-6); }
+}
+
+/* ---------- Submitted reports (list + inspector) ---------- */
+.pcrx-rows .recrow__dot { background: var(--accent-soft); }
+.pcrx-rows .recrow.is-selected .recrow__dot { background: var(--accent); }
+.pcrx-foot { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: .8rem; }
+.pcrx-nomatch { display: grid; justify-items: center; padding-bottom: var(--space-5); }
+.pcrx-nomatch .recmod__empty { padding-bottom: var(--space-3); }
+.pcrx-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: .86rem;
+}
+.pcrx-detail .detail__head h2 { margin-bottom: 0; }
+.pcrx-detail__acts h3 { margin: 0 0 8px; font-size: .92rem; font-weight: 600; }
+.pcrx-detail__acts ol { display: grid; gap: 10px; margin: 0; padding-inline-start: 20px; }
+.pcrx-detail__acts li { display: grid; gap: 2px; font-size: .86rem; }
+.pcrx-detail__acts li strong { font-weight: 600; }
+.pcrx-detail__acts small { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+@container recmod (max-width: 639px) {
+  .pcrx-detail .detail__facts { grid-template-columns: 1fr; gap: 2px; }
+  .pcrx-detail .detail__facts dd { margin-bottom: 8px; }
+  .pcrx-detail .msgbox header .btn { min-height: 44px; }
+  .pcrx-reports .recmod__scope { flex: 1 1 140px; }
+}
+@media (forced-colors: active) {
+  .pcrx-act.is-invalid, .pcrx-bar { border-color: CanvasText; }
+}

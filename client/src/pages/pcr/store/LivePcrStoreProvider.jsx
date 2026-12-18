@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { PcrStoreContext } from './context.js'
 import { loadPcrData, submitPcrReport, watchPcr } from './livePcrApi.js'
+import { refreshNotice, submitThenRefresh } from './submitReport.js'
 import { ACTIVITY_TYPES } from '../data/mockPcr.js'
 import { STATION } from '../../../data/station.js'
 import { useSession } from '../../../session/useSession.js'
@@ -10,7 +11,8 @@ import '../../../styles/records.css'
 const EMPTY = { userId: null, reports: [], roster: [] }
 
 // PCR daily activity reports from Supabase, updated live via Realtime.
-// submitReport() throws on server failure so the form keeps its fields and shows why.
+// submitReport() throws only when the write fails, so the form keeps its fields and shows why. A
+// write that succeeded but whose list reload failed still counts as submitted (submitReport.js).
 export default function LivePcrStoreProvider({ children }) {
   const { account } = useSession()
   const userId = account?.id ?? null
@@ -48,11 +50,11 @@ export default function LivePcrStoreProvider({ children }) {
 
   const actions = useMemo(() => ({
     async submitReport(fields) {
-      const dbId = await submitPcrReport(fields)
-      const next = await refresh()
-      return next.reports.find((r) => r.dbId === dbId) ?? { ...fields, id: dbId, dbId, submittedAt: new Date().toISOString() }
+      const { report, refreshError } = await submitThenRefresh(fields, { submit: submitPcrReport, refresh })
+      if (refreshError) setNotice({ userId, text: refreshNotice(refreshError) })
+      return report
     },
-  }), [refresh])
+  }), [refresh, userId])
 
   const active = data.userId === userId ? data : EMPTY
   const visibleNotice = userId && notice.userId === userId ? notice.text : ''

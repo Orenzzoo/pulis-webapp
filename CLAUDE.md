@@ -65,7 +65,7 @@ client/src/
   pages/department/          pages every department role reuses: DeptDocumentsPage (uploads + requests),
                              MessagesPage (/<role>/messages, Admin included)
   pages/pcr/                 PCR role (/pcr): daily activity report + submitted reports list; pages/chief/ = Chief (/chief), read-only
-    PcrLayout.jsx, DailyReportPage.jsx (/pcr), ReportsPage.jsx (/pcr/reports), Pcr.css
+    PcrLayout.jsx, DailyReportModule.jsx (/pcr), ReportsModule.jsx (/pcr/reports), PcrModule.css
     components/  store/  data/  utils/
 ```
 - Departments (official, from the station): Admin, PCR, Logistics, Police Clearance, TOC, Inves,

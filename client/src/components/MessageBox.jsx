@@ -12,9 +12,9 @@ function withHashtagBreaks(text) {
 
 // Report text styled like a chat bubble, with a button to copy it for Viber.
 // `placeholder` replaces the text (and the Copy button) while there is nothing worth copying yet.
-// `hint` is the line under a draft's title.
+// `hint` is the line under a draft's title. `copyable={false}` leaves Copy out (PCR's unsubmitted draft).
 export default function MessageBox({
-  title, text, workspace, headingRef, draft = false, placeholder, hint = 'Log the departure to save this report.',
+  title, text, workspace, headingRef, draft = false, placeholder, hint = 'Log the departure to save this report.', copyable = true,
 }) {
   const [feedback, setFeedback] = useState(null)
   const reset = useRef(null)
@@ -44,7 +44,7 @@ export default function MessageBox({
             <p>{hint}</p>
           </div>
         ) : <Heading ref={headingRef} tabIndex={headingRef && workspace ? -1 : undefined}>{title}</Heading>}
-        {!placeholder && (
+        {!placeholder && copyable && (
           <button type="button" className={`btn btn--sm ${copied ? 'btn--ok' : 'btn--ghost'}`} onClick={copy}
             aria-label={workspace ? `Copy ${title.toLowerCase()}` : undefined}>
             {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}

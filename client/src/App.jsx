@@ -17,8 +17,8 @@ const AttendancePage = lazy(() => import('./pages/admin/AttendancePage.jsx'))
 const OperationsLayout = lazy(() => import('./pages/operations/OperationsLayout.jsx'))
 const InterventionsModule = lazy(() => import('./pages/operations/InterventionsModule.jsx'))
 const PcrLayout = lazy(() => import('./pages/pcr/PcrLayout.jsx'))
-const DailyReportPage = lazy(() => import('./pages/pcr/DailyReportPage.jsx'))
-const PcrReportsPage = lazy(() => import('./pages/pcr/ReportsPage.jsx'))
+const PcrDailyReport = lazy(() => import('./pages/pcr/DailyReportModule.jsx'))
+const PcrReports = lazy(() => import('./pages/pcr/ReportsModule.jsx'))
 const DeptDocumentsPage = lazy(() => import('./pages/department/DeptDocumentsPage.jsx'))
 const RequestsModule = lazy(() => import('./components/records/RequestsModule.jsx'))
 const MessagesPage = lazy(() => import('./pages/department/MessagesPage.jsx'))
@@ -59,8 +59,8 @@ export default function App() {
             <Route path="announcements" element={<AnnouncementsPage />} />
           </Route>
           <Route path="/pcr" element={<PcrLayout />}>
-            <Route index element={<DailyReportPage />} />
-            <Route path="reports" element={<PcrReportsPage />} />
+            <Route index element={<PcrDailyReport />} />
+            <Route path="reports" element={<PcrReports />} />
             <Route path="requests" element={<RequestsModule />} />
             <Route path="documents" element={<DeptDocumentsPage />} />
             <Route path="messages" element={<MessagesPage />} />
@@ -83,7 +83,7 @@ export default function App() {
             <Route path="documents" element={<DeptDocumentsPage stationWide />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="operations" element={<InterventionsModule readOnly />} />
-            <Route path="pcr" element={<PcrReportsPage readOnly />} />
+            <Route path="pcr" element={<PcrReports readOnly />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="announcements" element={<ChiefAnnouncementsPage />} />
             <Route path="audit-log" element={<AuditLogPage />} />

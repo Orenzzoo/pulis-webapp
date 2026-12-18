@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildSearchItems, groupResults, resultsSummary, searchItems } from '../src/utils/search.js'
-import { cameFromWorkspace, searchTarget } from '../src/utils/workspaceNavigation.js'
+import { buildSearchItems, groupResults, pcrReportItems, resultsSummary, searchItems } from '../src/utils/search.js'
 import { searchNav } from '../src/search/useWorkspaceSearch.js'
 import * as admin from '../src/pages/admin/utils/navigation.js'
 import * as ops from '../src/pages/operations/utils/navigation.js'
@@ -67,7 +66,7 @@ test('a path document opens For our approval, an own upload opens Our uploads', 
 })
 
 test('PCR sees only what its own pages list', () => {
-  const items = itemsFor({ role: 'PCR', department: 'PCR Dept' }, searchNav(pcr.WORKSPACE_NAV), 'PCR Dept')
+  const items = itemsFor({ role: 'PCR', department: 'PCR Dept' }, pcr.SHELL_NAV, 'PCR Dept')
   assert.deepEqual(keys(items, 'documents'), [])
   assert.deepEqual(keys(items, 'requests'), [])
   assert.deepEqual(keys(items, 'announcements'), [])
@@ -86,30 +85,21 @@ test('the Chief searches station-wide, like the Chief pages', () => {
   assert.equal(keys(items, 'documents').length, 3)
 })
 
-test('workspace pages keep the workspace layout in search results', () => {
-  assert.equal(searchTarget('/pcr/reports?id=R-1', pcr.WORKSPACE_NAV).search, 'id=R-1&layout=workspace')
-})
-
-test('Concept B pages open without the layout, with from=workspace for the way back', () => {
-  const doc = searchTarget('/pcr/documents?view=approvals&id=DOC-1', pcr.WORKSPACE_NAV)
-  assert.equal(doc.pathname, '/pcr/documents')
-  const params = new URLSearchParams(doc.search)
-  assert.equal(params.get('from'), 'workspace')
-  assert.equal(params.get('id'), 'DOC-1')
-  assert.equal(params.get('view'), 'approvals')
-  assert.equal(params.has('layout'), false)
-  assert.equal(cameFromWorkspace(params), true)
-
-  const chat = searchTarget('/pcr/messages?with=Inves%20Dept', pcr.WORKSPACE_NAV)
-  assert.equal(new URLSearchParams(chat.search).get('with'), 'Inves Dept')
-  assert.equal(new URLSearchParams(chat.search).get('from'), 'workspace')
-  assert.equal(new URLSearchParams(searchTarget('/pcr/announcements', pcr.WORKSPACE_NAV).search).has('layout'), false)
+test('PCR search opens reports, pages and records on their Concept B pages, with no layout', () => {
+  const reports = [{ id: 'PCR-0007', date: '2026-12-17', preparedBy: 'PCpl Sample', notedBy: 'PCpt Sample',
+    activities: [{ type: 'Barangay visitation', topic: 'Crime prevention tips', venue: 'Brgy. Sample hall', details: '', personnel: [] }] }]
+  const found = searchItems(pcrReportItems(reports, '/pcr/reports', 'Submitted reports'), 'crime prevention')
+  assert.deepEqual(found.map((i) => [i.to, i.where.join(' / ')]), [['/pcr/reports?id=PCR-0007', 'Submitted reports / Daily activity reports']])
+  const items = itemsFor({ role: 'PCR', department: 'PCR Dept' }, pcr.SHELL_NAV, 'PCR Dept')
+  const pages = items.filter((i) => i.group === 'pages').map((i) => i.to)
+  assert.deepEqual(pages, pcr.SHELL_NAV.map((n) => n.to))
+  for (const item of items) assert.doesNotMatch(item.to, /layout=|from=workspace/, item.key)
 })
 
 test('the workspace nav feeds the shared search as labels', () => {
   assert.deepEqual(searchNav([{ title: 'Overview', to: '/admin' }, { title: 'Requests', to: '/admin/requests' }]),
     [{ label: 'Overview', to: '/admin' }, { label: 'Requests', to: '/admin/requests' }])
-  const pages = itemsFor({ role: 'PCR', department: 'PCR Dept' }, searchNav(pcr.WORKSPACE_NAV), 'PCR Dept').filter((i) => i.group === 'pages')
+  const pages = itemsFor({ role: 'PCR', department: 'PCR Dept' }, pcr.SHELL_NAV, 'PCR Dept').filter((i) => i.group === 'pages')
   assert.ok(pages.some((p) => p.title === 'Submitted reports'))
   assert.equal(groupResults(searchItems(pages, 'submit'))[0].id, 'pages')
 })

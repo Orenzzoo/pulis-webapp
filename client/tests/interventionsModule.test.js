@@ -96,8 +96,9 @@ test('the retired Operations Workspace files are gone and nothing in the sidebar
     'components/InterventionModal.jsx', 'components/InterventionDetail.jsx', 'components/ReportDetails.jsx', 'components/WorkspaceReports.jsx']) {
     assert.equal(existsSync(new URL(file, dir)), false, file)
   }
-  // PCR still shares these styles.
-  for (const file of ['Interventions.css', 'WorkspaceOperations.css']) assert.equal(existsSync(new URL(file, dir)), true, file)
+  // The Interventions module keeps its own styles; the Workspace ones went with the PCR Workspace.
+  assert.equal(existsSync(new URL('Interventions.css', dir)), true)
+  assert.equal(existsSync(new URL('WorkspaceOperations.css', dir)), false)
   assert.equal(NAV.some((n) => n.to === '/operations/reports'), false)
 })
 

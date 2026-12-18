@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  cameFromWorkspace, classicDestination, pageWorkspaceDestination, retiredWorkspaceRedirect, showsWorkspace, withoutWorkspace,
+  cameFromWorkspace, classicDestination, pageWorkspaceDestination, showsWorkspace, withoutWorkspace,
 } from '../src/utils/workspaceNavigation.js'
-import { CLASSIC_PAGES, NAV, RETIRED_WORKSPACE_PAGES, WORKSPACE_NAV } from '../src/pages/pcr/utils/navigation.js'
-import { withId } from '../src/pages/pcr/utils/workspaceFocus.js'
+import { SHELL_NAV } from '../src/pages/pcr/utils/navigation.js'
+import { pcrLegacyRedirect, reportsSearch } from '../src/pages/pcr/utils/pcrView.js'
 
 test('the workspace view needs a shell, a non-station-wide page and the layout parameter', () => {
   const on = new URLSearchParams('layout=workspace')
@@ -33,22 +33,25 @@ test('links between pages of one role keep layout and unrelated params, drop pag
   assert.equal(to.search, 'foo=1&foo=2&layout=workspace')
 })
 
-test('classic links from the PCR workspace keep the way back', () => {
-  assert.deepEqual(classicDestination('/pcr/messages'), { pathname: '/pcr/messages', search: 'from=workspace' })
-})
-
-test('PCR destinations stay under /pcr; Documents, Requests, Messages and Announcements open Concept B', () => {
-  assert.ok(WORKSPACE_NAV.every((d) => d.to === '/pcr' || d.to.startsWith('/pcr/')))
-  assert.deepEqual(WORKSPACE_NAV.filter((d) => d.classic).map((d) => d.to), Object.keys(CLASSIC_PAGES))
-  assert.deepEqual(WORKSPACE_NAV.map((d) => d.to), NAV.map((d) => d.to))
-  assert.deepEqual(WORKSPACE_NAV.map((d) => d.badge), NAV.map((d) => d.badge))
+test('the PCR sidebar is the Concept B one: two report pages, then the shared record pages, all under /pcr', () => {
+  assert.deepEqual(SHELL_NAV.map((d) => [d.group, d.label, d.to]), [
+    ['Reports', 'Daily report', '/pcr'],
+    ['Reports', 'Submitted reports', '/pcr/reports'],
+    ['Records & communication', 'Documents', '/pcr/documents'],
+    ['Records & communication', 'Requests', '/pcr/requests'],
+    ['Records & communication', 'Messages', '/pcr/messages'],
+    ['Records & communication', 'Announcements', '/pcr/announcements'],
+  ])
+  assert.equal(SHELL_NAV[0].end, true, 'Daily report is not highlighted on Submitted reports')
+  assert.deepEqual(SHELL_NAV.map((d) => d.badge ?? null), [null, null, 'documents', 'requests', 'messages', 'announcements'])
+  assert.ok(SHELL_NAV.every((d) => typeof d.Icon === 'function' || typeof d.Icon === 'object'))
 })
 
 test('selecting and closing a PCR report changes only id', () => {
-  const params = new URLSearchParams('layout=workspace&foo=1&foo=2')
-  const open = withId(params, 'PCR-0001')
-  assert.equal(open.toString(), 'layout=workspace&foo=1&foo=2&id=PCR-0001')
-  assert.equal(withId(open, null).toString(), 'layout=workspace&foo=1&foo=2')
+  const params = new URLSearchParams('foo=1&foo=2&range=week')
+  const open = reportsSearch(params, { range: 'week', id: 'PCR-0001' })
+  assert.equal(open, '?foo=1&foo=2&range=week&id=PCR-0001')
+  assert.equal(reportsSearch(new URLSearchParams(open), { range: 'week', id: null }), '?foo=1&foo=2&range=week')
 })
 
 test('every legacy Admin workspace link opens the same Concept B page, parameters and hash kept', () => {
@@ -62,19 +65,22 @@ test('every legacy Admin workspace link opens the same Concept B page, parameter
   assert.equal(go('/admin?layout=classic'), null)
 })
 
-test('legacy PCR workspace links to Documents and Requests open Concept B', () => {
-  const go = (url, pages) => { const u = new URL(url, 'http://x'); return retiredWorkspaceRedirect({ pathname: u.pathname, search: u.search, hash: u.hash }, pages) }
-  assert.deepEqual(go('/PCR/Requests/?a=1&layout=workspace&a=2', RETIRED_WORKSPACE_PAGES), { pathname: '/pcr/requests', search: 'a=1&a=2', hash: '' })
-  assert.deepEqual(go('/pcr/documents?layout=workspace', RETIRED_WORKSPACE_PAGES), { pathname: '/pcr/documents', search: '', hash: '' })
-  assert.deepEqual(go('/pcr/requests?id=REQ-1&layout=workspace', RETIRED_WORKSPACE_PAGES), { pathname: '/pcr/requests', search: 'id=REQ-1', hash: '' })
-  // Its report pages keep the workspace.
-  assert.equal(go('/pcr?layout=workspace', RETIRED_WORKSPACE_PAGES), null)
-  assert.equal(go('/pcr/documents', RETIRED_WORKSPACE_PAGES), null)
-})
-
-test('the PCR workspace sends Documents and Requests to Concept B, with a way back', () => {
-  for (const path of RETIRED_WORKSPACE_PAGES) {
-    assert.equal(WORKSPACE_NAV.find((d) => d.to === path).classic, true, path)
-    assert.ok(CLASSIC_PAGES[path], path)
-  }
+test('every legacy PCR Workspace link opens the same Concept B page, parameters and hash kept', () => {
+  const go = (url) => { const u = new URL(url, 'http://x'); return pcrLegacyRedirect({ pathname: u.pathname, search: u.search, hash: u.hash }) }
+  assert.deepEqual(go('/pcr/requests?a=1&layout=workspace&a=2'), { pathname: '/pcr/requests', search: 'a=1&a=2', hash: '' })
+  assert.deepEqual(go('/pcr/documents?layout=workspace'), { pathname: '/pcr/documents', search: '', hash: '' })
+  assert.deepEqual(go('/pcr/requests?id=REQ-1&layout=workspace'), { pathname: '/pcr/requests', search: 'id=REQ-1', hash: '' })
+  assert.deepEqual(go('/pcr/messages?layout=workspace&with=Inves%20Dept'), { pathname: '/pcr/messages', search: 'with=Inves+Dept', hash: '' })
+  // Paths keep their spelling; routes match them without regard to case or a trailing slash.
+  assert.deepEqual(go('/PCR/Requests/?a=1&layout=workspace'), { pathname: '/PCR/Requests/', search: 'a=1', hash: '' })
+  // The report pages have no Workspace any more either.
+  assert.deepEqual(go('/pcr?layout=workspace'), { pathname: '/pcr', search: '', hash: '' })
+  assert.deepEqual(go('/pcr/reports?layout=workspace&range=week#detail'), { pathname: '/pcr/reports', search: 'range=week', hash: '#detail' })
+  // A report opened on the old Daily report page opens in Submitted reports, layout or not.
+  assert.deepEqual(go('/pcr?layout=workspace&id=PCR-0001#detail'), { pathname: '/pcr/reports', search: '?id=PCR-0001', hash: '#detail' })
+  assert.deepEqual(go('/pcr?id=PCR-0001&foo=1'), { pathname: '/pcr/reports', search: '?id=PCR-0001&foo=1', hash: '' })
+  // Current links stay where they are.
+  assert.equal(go('/pcr'), null)
+  assert.equal(go('/pcr/documents'), null)
+  assert.equal(go('/pcr/reports?id=PCR-0001'), null)
 })

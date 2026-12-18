@@ -1,4 +1,4 @@
-/* Report pages (Operations intervention report, PCR daily report): a form on the left,
+/* Report pages (Operations intervention report; PCR has its own PcrModule.css): a form on the left,
    live group-chat preview and recent items on the right. Class names come from the first
    page that used them (Operations). */
 .ops {
